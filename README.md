@@ -16,3 +16,5 @@ FinVision helps founders in Egypt ask questions about their business and review 
 The [data guide](data/README.md) lists the files, their sources, and which work uses them.
 
 Track Phase 1 work on the [FinVision project board](https://github.com/users/Abdelrhman-Ameen/projects/1).
+
+The [evaluation reports](reports/rag_model_comparison/) include local model benchmarks and their question sets.

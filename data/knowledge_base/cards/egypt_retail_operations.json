@@ -1,0 +1,465 @@
+[
+  {
+    "id": "retail-primary-versus-secondary",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Entrepreneurship §8.2 primary and secondary research",
+    "source": "https://openstax.org/books/entrepreneurship/pages/8-2-market-research-market-opportunity-recognition-and-target-market",
+    "locator": "OpenStax Entrepreneurship §8.2 primary and secondary research",
+    "tags": [
+      "retail:demand",
+      "بحث ميداني",
+      "عينة",
+      "سؤال",
+      "primary research"
+    ],
+    "title_ar": "الفرق بين بحث السوق المكتبي وتجربة البيع",
+    "finding_ar": "أبحاث السوق تفرق بين البيانات المنشورة والبيانات اللي صاحب المشروع يجمعها من العميل نفسه.",
+    "application_ar": "ابدأ بإحصاء مناسب للفئة، واختبر الافتراض الأخطر في الموقع على قدم المساواة مع بديل تاني.",
+    "limit_ar": "عينة من زبائن شارع مختلف قد لا تفسر شراء الجمهور المستهدف.",
+    "text_en": "Use secondary data for context and primary research to test the assumptions that drive a local decision."
+  },
+  {
+    "id": "retail-grocery-format-context",
+    "kind": "descriptive",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2026,
+    "scope": "Egypt; USDA FAS Cairo Retail Foods Annual EG2026-0010, retail channels",
+    "source": "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Retail+Foods+Annual_Cairo_Egypt_EG2026-0010.pdf",
+    "locator": "USDA FAS Cairo Retail Foods Annual EG2026-0010, retail channels",
+    "tags": [
+      "retail:demand",
+      "بقالة",
+      "غذاء",
+      "هايبر",
+      "independent grocer"
+    ],
+    "title_ar": "سوق الغذاء المصري وقنوات التجزئة",
+    "finding_ar": "تقرير مكتب USDA في القاهرة يراجع قنوات التجزئة الغذائية المصرية وتنوع مشغليها.",
+    "application_ar": "في البقالة أو الغذاء قارن تشكيلتك وحجم العبوة والسعر مع الخيارات المحلية قبل تحديد الطلب.",
+    "limit_ar": "لا تستخدم وصف الغذاء لتقدير طلب اللعب أو أدوات المدرسة، أو رقم أرباح متجر محدد.",
+    "text_en": "USDA's Egypt food report describes food retail channels. Validate product and store-level demand separately."
+  },
+  {
+    "id": "retail-segment-targeting",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Marketing §5.5, selecting target markets",
+    "source": "https://openstax.org/books/principles-marketing/pages/5-5-selecting-target-markets",
+    "locator": "OpenStax Principles of Marketing §5.5, selecting target markets",
+    "tags": [
+      "retail:demand",
+      "شريحة",
+      "جمهور",
+      "شراء",
+      "target segment"
+    ],
+    "title_ar": "فرق الشريحة الكبيرة عن الشريحة اللي تقدر توصلها",
+    "finding_ar": "اختيار الشريحة المستهدفة يوازن بين حجمها وإمكانية الوصول إليها والقدرة على خدمتها.",
+    "application_ar": "ابدأ بنوع مشترٍ واضح وقناة وصول قابلة للقياس. جرب عرضًا محددًا وقارن كلفة الوصول بالهامش.",
+    "limit_ar": "حجم السوق الظاهر لا يعني قابلية الوصول لكل أفراده.",
+    "text_en": "Select a reachable customer segment, then test access costs and conversion for that segment."
+  },
+  {
+    "id": "retail-capacity-step-cost",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Managerial Accounting §2.2, fixed and variable costs",
+    "source": "https://openstax.org/books/principles-managerial-accounting/pages/2-2-identify-and-apply-basic-cost-behavior-patterns",
+    "locator": "OpenStax Managerial Accounting §2.2, fixed and variable costs",
+    "tags": [
+      "retail:location",
+      "مساحة",
+      "تكاليف ثابتة",
+      "سعة",
+      "relevant range"
+    ],
+    "title_ar": "الإيجار والمرتبات ممكن يقفزوا لو وسّعت السعة",
+    "finding_ar": "التكاليف الثابتة تظل ثابتة داخل نطاق تشغيل، وقد تتغير عند الانتقال لمساحة أو وردية أكبر.",
+    "application_ar": "احسب نقطة التعادل لكل مساحة ونطاق تشغيل بشكل منفصل، وضم العامل أو التخزين الإضافي في نطاقه.",
+    "limit_ar": "التكلفة الثابتة الحالية لا تنطبق بالضرورة بعد تغيير حجم التشغيل.",
+    "text_en": "Model fixed costs separately within each practical capacity range."
+  },
+  {
+    "id": "retail-station-shopping-mission",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Entrepreneurship §8.2 primary and secondary research",
+    "source": "https://openstax.org/books/entrepreneurship/pages/8-2-market-research-market-opportunity-recognition-and-target-market",
+    "locator": "OpenStax Entrepreneurship §8.2 primary and secondary research",
+    "tags": [
+      "retail:location",
+      "محطة",
+      "مدرسة",
+      "شارع",
+      "وقوف",
+      "passage"
+    ],
+    "title_ar": "اللي رايح محطة يمكن همه السرعة",
+    "finding_ar": "بحث العميل والموقع يفرق بين أنواع المشترين واحتياجهم وعوامل سهولة الوصول.",
+    "application_ar": "قارن اللي بيعدي مستعجل باللي يقدر يقف ويشتري. سجل وقت الوقوف والتعامل الفعلي لكل فئة بدل إجمالي المرور فقط.",
+    "limit_ar": "ملاحظة وقت ذروة واحد ما تمثلش طلب الأسبوع كله.",
+    "text_en": "Test customers' purchase purpose and convenience across more than one comparable window."
+  },
+  {
+    "id": "retail-stocktake-losses",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; Australian government, manage your inventory",
+    "source": "https://business.gov.au/products-and-services/inventory-management/manage-your-inventory",
+    "locator": "Australian government, manage your inventory",
+    "tags": [
+      "retail:inventory",
+      "جرد",
+      "سرقة",
+      "تالف",
+      "barcode",
+      "shrinkage"
+    ],
+    "title_ar": "فرق بين المخزون على النظام والموجود فعلًا",
+    "finding_ar": "إدارة المخزون تعتمد على سجلات الاستلام والبيع ومراجعة الكمية الفعلية بالفحص والجرد.",
+    "application_ar": "ابدأ بجدول لكل صنف فيه المتوقع والموجود والتالف والمرتجع. عالج سبب فرق الجرد قبل زيادة الطلبات.",
+    "limit_ar": "فرق الجرد لا يثبت سرقة أو فساد من غير مراجعة الحركة والأوراق.",
+    "text_en": "Compare system stock with a physical stocktake and investigate spoilage, returns and receiving errors."
+  },
+  {
+    "id": "retail-perishable-ordering",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; US EPA, prevent wasted food through source reduction",
+    "source": "https://www.epa.gov/sustainable-management-food/prevent-wasted-food-through-source-reduction",
+    "locator": "US EPA, prevent wasted food through source reduction",
+    "tags": [
+      "retail:inventory",
+      "تلف",
+      "هدر",
+      "تاريخ صلاحية",
+      "shrink"
+    ],
+    "title_ar": "قياس الهدر قبل تغيير كمية الشراء",
+    "finding_ar": "الحد من الهدر يبدأ بتتبع مصدره وضبط الشراء وتحضير الكميات حسب الاستهلاك.",
+    "application_ar": "زن الفاقد وسجل سببه ووقت حدوثه، وعدّل حجم الدفعة لأصناف بتفسد قبل البيع.",
+    "limit_ar": "انخفاض مشتريات يوم واحد ممكن يعكس نقص عرض، فتابع النفاد والطلبات المرفوضة.",
+    "text_en": "Track weight and cause of waste before adjusting purchase quantities or prep batch size."
+  },
+  {
+    "id": "retail-verify-finance-provider",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; FRA register of licensed microfinance companies",
+    "source": "https://www.fra.gov.eg/portals/microfinance/companies/index.html",
+    "locator": "FRA register of licensed microfinance companies",
+    "tags": [
+      "retail:cash",
+      "قرض",
+      "تمويل متناهي الصغر",
+      "شركة",
+      "microfinance"
+    ],
+    "title_ar": "تحقق من الجهة اللي بتعرض تمويل متناهي صغر",
+    "finding_ar": "الرقابة المالية تتيح سجلًا لشركات التمويل متناهي الصغر المرخص لها.",
+    "application_ar": "ابحث عن اسم مقدم التمويل في السجل وقارن إجمالي المبلغ المدفوع ومواعيد الأقساط والحالات اللي يتأخر فيها التحصيل.",
+    "limit_ar": "وجود الشركة في السجل لا يثبت أن العرض مناسب أو أن العميل سيقبل.",
+    "text_en": "Verify the provider against the FRA register and compare written terms and timing before applying."
+  },
+  {
+    "id": "retail-base-downside-plan",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Entrepreneurship §9.4",
+    "source": "https://openstax.org/books/entrepreneurship/pages/9-4-developing-startup-financial-statements-and-projections",
+    "locator": "OpenStax Entrepreneurship §9.4",
+    "tags": [
+      "retail:cash",
+      "سيناريو",
+      "تدفق",
+      "ضغط",
+      "runway"
+    ],
+    "title_ar": "اعمل نسخة هبوط قبل التزام بمصاريف جديدة",
+    "finding_ar": "الافتراضات التشغيلية والمالية تتترجم لتوقعات ممكن تعديلها عند تغيير المبيعات والأيام والتكلفة.",
+    "application_ar": "اعمل جدول أساسي وسيناريو أقل في المبيعات أو أبطأ في التحصيل. اعرض صاحب الشغل على أول شهر يظهر فيه عجز.",
+    "limit_ar": "إذا الافتراضات متذبذبة، الناتج سيناريو وليس توقعًا مؤكدًا.",
+    "text_en": "Submit a baseline and a downside case showing the first cash shortfall and which assumptions changed."
+  },
+  {
+    "id": "retail-fintech-providers",
+    "kind": "descriptive",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2025,
+    "scope": "Egypt; Egyptian FinTech Landscape 2024 report, published 2025",
+    "source": "https://mcit.gov.eg/Upcont/Documents/Reports%20and%20Documents_1332025000_Egyptian_FinTech_Landscape_2024_13032025.pdf",
+    "locator": "Egyptian FinTech Landscape 2024 report, published 2025",
+    "tags": [
+      "retail:payments",
+      "فينتك",
+      "بوابة",
+      "محفظة",
+      "POS"
+    ],
+    "title_ar": "فرّق بين مقدم خدمة مالية وطريقة قبول الدفع",
+    "finding_ar": "تقرير التكنولوجيا المالية المصري يصف فئات الحلول والمشاركين في المنظومة في الفترة المغطاة.",
+    "application_ar": "حدد هل محتاج قبول بطاقة أو محفظة أو بوابة أونلاين أو إدارة فواتير، واشتري الخدمة اللي تحل مشكلة واحدة واضحة.",
+    "limit_ar": "أعداد أو أمثلة مقدمي الحلول لا تثبت توفر عرض بعينه ولا رسوم السوق الحالية.",
+    "text_en": "Egypt's fintech landscape is context on solution categories. Compare actual acceptance and settlement terms from providers."
+  },
+  {
+    "id": "retail-pos-registration-resources",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; ETA POS portal FAQ, equipment registration and user workflow",
+    "source": "https://pos.eta.gov.eg/ar/faqs",
+    "locator": "ETA POS portal FAQ, equipment registration and user workflow",
+    "tags": [
+      "retail:payments",
+      "شراء جهاز",
+      "تسجيل",
+      "مزود",
+      "نقاط البيع"
+    ],
+    "title_ar": "إيصال الإلكترونيات ونقطة البيع المعتمدة",
+    "finding_ar": "بوابة نقطة البيع لمصلحة الضرائب تعرض أسئلة التسجيل والتعامل مع الأجهزة المستخدمة في منظومة الإيصال.",
+    "application_ar": "راجع التوافق مع نظامك الحالي والمورد، واختبر مزامنة المرتجعات والإيصالات مع سجلات المحل.",
+    "limit_ar": "اتفاق البنك على ماكينة دفع مسار مختلف عن موقف الجهاز أو النشاط لدى المصلحة.",
+    "text_en": "Consult the Egyptian Tax Authority's POS portal for e-receipt setup and verify specific hardware compliance."
+  },
+  {
+    "id": "retail-returns-policy",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; Egyptian Consumer Protection Agency FAQ, replacement and return",
+    "source": "https://cpa.gov.eg/ar-EG/%D8%A7%D8%B3%D8%A6%D9%84%D8%A9-%D9%85%D8%AA%D9%83%D8%B1%D8%B1%D8%A9",
+    "locator": "Egyptian Consumer Protection Agency FAQ, replacement and return",
+    "tags": [
+      "retail:channels",
+      "رفض الاسترجاع",
+      "فاتورة",
+      "حقوق المستهلك",
+      "returns"
+    ],
+    "title_ar": "أثر سياسة الاستبدال على البيع والتحصيل",
+    "finding_ar": "جهاز حماية المستهلك المصري يوضح حقوق الاستبدال والاسترجاع وما يرتبط بها من شروط واستثناءات.",
+    "application_ar": "اكتب السياسة بشكل واضح حسب نوع البضاعة وارصد مدة ظهور المرتجع وتكلفته وخطوات استرداد المدفوع.",
+    "limit_ar": "الاستثناءات تختلف حسب السلعة والحالة. راجع المصدر المختص عند تحديد التزام قانوني.",
+    "text_en": "Review the CPA return guidance and track the actual cost, timing and product categories of returns."
+  },
+  {
+    "id": "retail-cosmetics-notification",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; Egyptian Drug Authority, Regulatory Guide for Cosmetics Notification",
+    "source": "https://www.edaegypt.gov.eg/media/1zjbwa1w/regulatory-guide-for-cosmetics-notification.pdf",
+    "locator": "Egyptian Drug Authority, Regulatory Guide for Cosmetics Notification",
+    "tags": [
+      "retail:regulation",
+      "مستحضرات",
+      "تجميل",
+      "إخطار",
+      "EDA"
+    ],
+    "title_ar": "منتجات تجميل ومسار الإخطار",
+    "finding_ar": "دليل هيئة الدواء المصرية يشرح مسار إخطار مستحضرات التجميل وفق قواعد الهيئة.",
+    "application_ar": "اطلب بيانات المنتج من المورد وتحقق من نطاق مسؤوليتك إذا كنت تبيع محليًا أو تستورد أو تضع العلامة الخاصة بك.",
+    "limit_ar": "إخطار المنتج يختلف عن ترخيص موقع البيع. راجع النسخة السارية من الدليل.",
+    "text_en": "Use the EDA cosmetics notification guide to verify the applicable product and operator responsibilities."
+  },
+  {
+    "id": "retail-points-of-sale",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; ETA POS portal FAQ, equipment registration and user workflow",
+    "source": "https://pos.eta.gov.eg/ar/faqs",
+    "locator": "ETA POS portal FAQ, equipment registration and user workflow",
+    "tags": [
+      "retail:tax",
+      "كاشير",
+      "ترميز الأصناف",
+      "إيصال",
+      "POS"
+    ],
+    "title_ar": "راجع تجهيز الإيصال مع نظام المخزون",
+    "finding_ar": "مصلحة الضرائب تقدم إرشادات تشغيل حسابات وتسجيل نقاط البيع لمنظومة الإيصال.",
+    "application_ar": "قارن نظام كاشير يدعم الربط ومراجعة الإيصالات المرتجعة وتحديث الأصناف. اطلب تجربة على فاتورة غير فعلية قبل التعاقد.",
+    "limit_ar": "متطلبات المراحل والمواصفات تتغير. تأكد من الموقف الفعلي مع المصلحة.",
+    "text_en": "Validate e-receipt support in the POS and test the return and reconciliation workflow before making a purchase."
+  },
+  {
+    "id": "retail-incremental-selling",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Marketing §15.1, personal selling",
+    "source": "https://openstax.org/books/principles-marketing/pages/15-1-personal-selling-and-its-role-in-the-promotion-mix",
+    "locator": "OpenStax Principles of Marketing §15.1, personal selling",
+    "tags": [
+      "retail:staff",
+      "موظف",
+      "مبيعات",
+      "تحويل",
+      "staffing"
+    ],
+    "title_ar": "قارِن موظف المبيعات بمشكلة تحويل الزوار",
+    "finding_ar": "البيع الشخصي وسيلة لفهم احتياج العملاء وتوضيح القيمة وإتمام التعامل، ونتيجته تتحدد بظروفه.",
+    "application_ar": "اختبر هل دعم الوردية يرفع معاملات مدفوعة، أو يخفف وقت انتظار. راقب مساهمة المبيعات الإضافية مقابل التكلفة الكاملة.",
+    "limit_ar": "زيادة زيارات المحل ممكن تسبب زيادة المبيعات نفسها. قارن ورديات بأحجام مرور قريبة.",
+    "text_en": "Measure whether extra staff improves paid conversion or waiting time under comparable traffic."
+  },
+  {
+    "id": "retail-collect-buyer-feedback",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Entrepreneurship §8.2 primary and secondary research",
+    "source": "https://openstax.org/books/entrepreneurship/pages/8-2-market-research-market-opportunity-recognition-and-target-market",
+    "locator": "OpenStax Entrepreneurship §8.2 primary and secondary research",
+    "tags": [
+      "retail:customers",
+      "رضا",
+      "استطلاع",
+      "رجوع",
+      "feedback"
+    ],
+    "title_ar": "راجِع سبب رجوع العملاء بالأرقام",
+    "finding_ar": "البحث الأولي يجمع بيانات من الجمهور المستهدف عشان تختبر فرضية عن التجربة أو العرض.",
+    "application_ar": "اسأل مجموعة رجعت ومجموعة ما رجعتش بنفس الأسئلة. قارن السبب وحجم الطلب وتاريخ آخر شراء.",
+    "limit_ar": "بيانات العميل الشخصية تحتاج إدارة مناسبة؛ احتفظ باللي لازم للقياس فقط.",
+    "text_en": "Pair purchase cohorts with voluntary feedback to identify reasons behind repeat behavior."
+  },
+  {
+    "id": "retail-prep-waste-measure",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; US EPA, prevent wasted food through source reduction",
+    "source": "https://www.epa.gov/sustainable-management-food/prevent-wasted-food-through-source-reduction",
+    "locator": "US EPA, prevent wasted food through source reduction",
+    "tags": [
+      "retail:food",
+      "وردية",
+      "هدر",
+      "مطبخ",
+      "ضبط فاقد"
+    ],
+    "title_ar": "قِس منين الهدر بيحصل في المحل",
+    "finding_ar": "خفض الهدر يبدأ بقياس الطعام المتبقي وتحديد مصدره قبل تدخل زي تقليل إعداد أو تعديل شراء.",
+    "application_ar": "افصل بين فاقد التحضير وما اتعمل واترمى والمرتجع من العميل. تابع الوزن لكل مية طلب أو لكل دفعة إنتاج.",
+    "limit_ar": "أسعار مدخلات البلد لا تقيس الهدر الفيزيائي في مطبخ.",
+    "text_en": "Track preparation waste, overproduction and returns separately, using an output-normalized rate."
+  },
+  {
+    "id": "retail-pack-sizes-local",
+    "kind": "descriptive",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2026,
+    "scope": "Egypt; USDA FAS Cairo Retail Foods Annual EG2026-0010, retail channels",
+    "source": "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Retail+Foods+Annual_Cairo_Egypt_EG2026-0010.pdf",
+    "locator": "USDA FAS Cairo Retail Foods Annual EG2026-0010, retail channels",
+    "tags": [
+      "retail:food",
+      "غذاء",
+      "عبوة",
+      "سوبرماركت",
+      "pack sizes"
+    ],
+    "title_ar": "تشكيلة الغذاء والعبوات في نموذج المحل",
+    "finding_ar": "تقرير القاهرة يصف منافذ الغذاء الحديثة والتقليدية وخصائص سلسلة التوزيع.",
+    "application_ar": "جرب عبوات وأحجام مختلفة مع زباين فعليين. احسب هامش العبوة وتواتر الشراء وتكلفة التالف.",
+    "limit_ar": "وصف قناة بيع مصرية لا يُفسر قبول صنف أو سعر بعينه في شارع محدد.",
+    "text_en": "Use Egypt food-channel context to design a test of pack size, repeat purchases, margin and shrink."
+  },
+  {
+    "id": "retail-inventory-procurement-cycle",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; Australian government, manage your inventory",
+    "source": "https://business.gov.au/products-and-services/inventory-management/manage-your-inventory",
+    "locator": "Australian government, manage your inventory",
+    "tags": [
+      "retail:suppliers",
+      "استلام",
+      "رفض",
+      "مورد",
+      "damaged supply"
+    ],
+    "title_ar": "خلّي فرق الموردين ظاهر في سجل الاستلام",
+    "finding_ar": "إدارة المخزون تربط الطلب والاستلام بالحركة الفعلية للمنتج.",
+    "application_ar": "سجل طلب كل مورد، وقت الوعد والاستلام الصالح للبيع، والفروق والدفعات المرفوضة. استخدم البيانات لمقارنة الشراء التالي.",
+    "limit_ar": "السعر على الفاتورة مش تكلفة كل قطعة سليمة لو جزء تالف أو التسليم غير مكتمل.",
+    "text_en": "Compare suppliers using promise-to-receipt time, accepted quantity and saleable unit cost."
+  },
+  {
+    "id": "retail-egypt-grocery-channel-shares",
+    "kind": "descriptive",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2026,
+    "scope": "Egypt; USDA FAS Cairo Retail Foods Annual EG2026-0010, retail channels",
+    "source": "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Retail+Foods+Annual_Cairo_Egypt_EG2026-0010.pdf",
+    "locator": "USDA FAS Cairo Retail Foods Annual EG2026-0010, Figure 1",
+    "tags": [
+      "retail:channels",
+      "بقالة",
+      "غذاء",
+      "البقالات المحلية",
+      "حصة القناة",
+      "grocery retail share"
+    ],
+    "title_ar": "توزيع مبيعات الغذاء في مصر حسب القناة في تقرير 2026",
+    "finding_ar": "تقدير الشكل الأول في تقرير USDA لسوق التجزئة الغذائية في مصر في 2026 يضع البقالات المحلية الصغيرة عند 64% والسوبرماركت عند 10% وتجارة الغذاء الإلكترونية عند 1% من المبيعات حسب القناة في الشكل.",
+    "application_ar": "استخدم الحصص كسياق لفهم اختلاف أشكال شراء الغذاء، وراجع بدائل الشراء في المنطقة قبل تقدير مبيعات محل.",
+    "limit_ar": "هذه حصص تقديرية لقنوات الغذاء في مصر، وليست حصة كل الأغذية لكل حي أو حصة متوقعة لمتجر جديد أو بيانات عن سلع أخرى.",
+    "text_en": "Figure 1 of Egypt Retail Foods Annual 2026 estimates small local grocers at 64%, supermarkets at 10% and food e-commerce at 1% of Egyptian food-retail sales by channel. This is sector-level context."
+  }
+]

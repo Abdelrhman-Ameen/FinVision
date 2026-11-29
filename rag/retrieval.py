@@ -5,11 +5,12 @@ from contextlib import closing
 import hashlib
 import json
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+from uuid import UUID, uuid4
 
 import numpy as np
 
-from .data_tools import rag_library
+from rag.data_tools import rag_library
 
 from .book_search import book_query
 from .embeddings import EMBEDDING_SIZE, MAX_TOKENS, REVISION, LocalEmbeddings, download_model
@@ -74,6 +75,9 @@ def load_vectors(path: Path, records: list[dict], revision: str) -> np.ndarray:
             raise ValueError("The knowledge base changed. Run prepare to rebuild the index.")
         if index["ids"].tolist() != [record["id"] for record in records]:
             raise ValueError("The vector index and the source records do not match. Run prepare.")
+        if (str(index["embedding_schema"].item()) != EMBEDDING_SCHEMA or
+                index["hashes"].tolist() != [hashlib.sha256(vector_text(r).encode()).hexdigest() for r in records]):
+            raise ValueError("Evidence and embeddings do not match. Run prepare.")
         vectors = index["vectors"]
     if vectors.dtype != np.float32 or vectors.shape != (len(records), EMBEDDING_SIZE):
         raise ValueError("Invalid embedding index dimensions. Run prepare.")
@@ -82,12 +86,20 @@ def load_vectors(path: Path, records: list[dict], revision: str) -> np.ndarray:
     return vectors
 
 
+def active_index(cache: Path) -> Path:
+    pointer = cache / "public-index"
+    if not pointer.exists():
+        return cache  # Existing flat-layout installations remain usable.
+    return cache / "public-indexes" / UUID(pointer.read_text("ascii")).hex
+
+
 def prepare(cache: Path) -> dict:
     cache.mkdir(parents=True, exist_ok=True)
     download_model(cache / "model")
     revision = corpus_revision()
-    database = cache / DATABASE
-    vector_file = cache / VECTORS
+    active = active_index(cache)
+    database = active / DATABASE
+    vector_file = active / VECTORS
     previous = {}
     if database.is_file() and vector_file.is_file():
         count, representatives = semantic_records(database)
@@ -109,6 +121,29 @@ def prepare(cache: Path) -> dict:
         except (OSError, KeyError, ValueError):
             pass
 
+    generations = cache / "public-indexes"
+    generations.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=generations) as working:
+        stage = Path(working) / "index"
+        stage.mkdir()
+        result = build_generation(cache, stage, revision, previous)
+        if corpus_revision() != revision:
+            raise ValueError("Sources changed during indexing. Run prepare again.")
+        generation = uuid4().hex
+        with NamedTemporaryFile(dir=cache, delete=False) as marker:
+            pointer = Path(marker.name)
+        try:
+            pointer.write_text(generation, encoding="ascii")
+            stage.rename(generations / generation)
+            pointer.replace(cache / "public-index")
+        finally:
+            pointer.unlink(missing_ok=True)
+        return result
+
+
+def build_generation(cache, stage, revision, previous):
+    database = stage / DATABASE
+    vector_file = stage / VECTORS
     rag_library.build_index(database)
     count, representatives = semantic_records(database)
     texts = [vector_text(record) for record in representatives]
@@ -129,7 +164,7 @@ def prepare(cache: Path) -> dict:
             matrix[batch] = encoder.encode([texts[index] for index in batch])
             if position % (batch_size * 10) == 0:
                 print(f"Embedded {position + len(batch)}/{len(missing)} source representatives", flush=True)
-    with NamedTemporaryFile(dir=cache, delete=False) as stream:
+    with NamedTemporaryFile(dir=stage, delete=False) as stream:
         temporary = Path(stream.name)
         try:
             np.savez_compressed(
@@ -148,23 +183,96 @@ def prepare(cache: Path) -> dict:
 
 class HybridRetriever:
     def __init__(self, cache: Path):
-        self.database = cache / DATABASE
+        active = active_index(cache)
+        self.database = active / DATABASE
         self.indexed_records, self.representatives = semantic_records(self.database)
-        self.vectors = load_vectors(cache / VECTORS, self.representatives, corpus_revision())
+        with np.load(active / VECTORS, allow_pickle=False) as index:
+            revision = str(index["revision"].item())
+        self.vectors = load_vectors(active / VECTORS, self.representatives, revision)
         self.by_id = {record["id"]: record for record in self.representatives}
         self.encoder = LocalEmbeddings(cache / "model")
 
-    def search(self, question: str, country: str = "EGY", limit: int = RESULTS) -> list[dict]:
+    def check_facet(self, question, country, planned):
+        """Correct a mismatched topic only when the evidence strongly supports another one."""
+        ignored = set(rag_library.words("مصر مصري محل متجر شركة بيع مشروع اسعار مصرية ارقام تشغيل small store business shop price egypt"))
+        terms = set(rag_library.words(question)) - ignored
+        pool = []
+        for i, row in enumerate(self.representatives):
+            topics = [tag.removeprefix("retail:") for tag in row["terms"] if tag.startswith("retail:")]
+            if topics and (country in row["regions"] or "GLOBAL" in row["regions"]):
+                overlap = terms.intersection(rag_library.words(" ".join(tag for tag in row["terms"] if not tag.startswith("retail:"))))
+                pool.append((i, topics[0], len(overlap)))
+        if not pool:
+            return planned
+        vector = self.encoder.encode([question], query=True)[0]
+        similarity = self.vectors[[i for i, _, _ in pool]] @ vector
+        rankings = {}
+        for (_, facet, overlap), score in zip(pool, similarity, strict=True):
+            adjusted = float(score) + .022 * min(overlap, 4)
+            rankings[facet] = max(rankings.get(facet, (0,0)), (adjusted, overlap))
+        strongest, (score, overlap) = max(rankings.items(), key=lambda pair: pair[1])
+        if strongest == planned or overlap < 2:
+            return planned
+        if strongest in {"regulation","tax"} and planned not in {"regulation","tax","payments"}:
+            return planned
+        planned_score = rankings.get(planned, (0,0))[0]
+        if planned == "general":
+            return strongest if score >= .90 else planned
+        return strongest if score >= .85 and score - planned_score >= .028 else planned
+
+    def focused_search(self, question, country, facet, limit):
+        """Rank verified cards for the requested decision by relevance, geography and source diversity."""
+        pool = [(i, row) for i, row in enumerate(self.representatives)
+                if f"retail:{facet}" in row["terms"] and (country in row["regions"] or "GLOBAL" in row["regions"])]
+        if not pool:
+            return []
+        vector = self.encoder.encode([question], query=True)[0]
+        similarity = self.vectors[[i for i, _ in pool]] @ vector
+        query_terms = set(rag_library.words(question))
+        ranked = []
+        for (_, row), score in zip(pool, similarity, strict=True):
+            overlap = query_terms.intersection(rag_library.words(" ".join(row["terms"])))
+            geography = 0.035 if country in row["regions"] else 0
+            ranked.append((float(score) + min(len(overlap), 5)*.014 + geography, row))
+        ranked.sort(key=lambda entry: (-entry[0], entry[1]["id"]))
+        selected, duplicates, websites = [], [], set()
+        for _, row in ranked:
+            bucket = selected if row["source"] not in websites else duplicates
+            bucket.append(row)
+            websites.add(row["source"])
+        candidates = selected + duplicates
+        count = min(limit, 4)
+        result = candidates[:count]
+        if count >= 3 and facet not in {"regulation","tax"}:
+            methods = [row for row in candidates if row["kind"] == "practice"]
+            if methods and not any(row["kind"] == "practice" for row in result[:3]):
+                result[2] = methods[0]
+                result = list(dict.fromkeys(row["id"] for row in result))
+                by_id = {row["id"]:row for row in candidates}
+                return [by_id[key] for key in result]
+        return result
+
+    def search(self, question: str, country: str = "EGY", limit: int = RESULTS, *, facet="general",
+               search_terms="", use_decision_profile=True) -> list[dict]:
         if limit <= 0 or not rag_library.words(question):
             return []
         if book_request := book_query(question):
             terms, egypt = book_request
             with closing(rag_library.connect_readonly(self.database)) as db:
                 return rag_library.rank(db, terms, limit=limit, country=country, book_search=True, egypt_books=egypt)
-        route = decision_route(question)
+        focused_query = f"{question}\n{search_terms}" if search_terms else question
+        focused = self.focused_search(focused_query, country, facet, limit) if facet != "general" else []
+        if focused and not search_terms and use_decision_profile:
+            return focused
+        route = decision_route(question) if use_decision_profile else None
         anchor_ids, expansion, scenario = search_profile(route, country)
+        if route == "retail_feasibility":
+            # These two records support market testing and unit economics across retail sectors.
+            # A country match alone cannot make a commodity or macro report evidence of shop profitability.
+            return [self.by_id[key] for key in anchor_ids if key in self.by_id][:limit]
         food_sector = route in {"profit", "branch"}
-        expanded_question = f"{question}\n{expansion}" if expansion else question
+        search_queries = list(dict.fromkeys(filter(None, (question, expansion, search_terms))))
+        expanded_question = "\n".join(search_queries)
         with closing(rag_library.connect_readonly(self.database)) as db:
             lexical = rag_library.rank(db, expanded_question, limit=25, country=country,
                                        sector="food" if food_sector else None, scenario=scenario)
@@ -175,7 +283,7 @@ class HybridRetriever:
                     "SELECT document_id FROM source_topics WHERE topic = 'topic:food' INTERSECT "
                     "SELECT document_id FROM source_topics WHERE topic = ?", (f"scenario:{scenario}",)
                 )}
-        queries = self.encoder.encode([question, expansion] if expansion else [question], query=True)
+        queries = self.encoder.encode(search_queries, query=True)
         similarities = (self.vectors @ queries.T).max(axis=1)
         dense = np.argsort(-similarities, kind="stable")[:50]
         combined = defaultdict(float)
@@ -198,7 +306,8 @@ class HybridRetriever:
             ),
         )
         result, sources = [], set()
-        for identifier in [*(key for key in anchor_ids if key in self.by_id), *best]:
+        focused_ids = [item["id"] for item in focused[:max(1, limit // 2)]]
+        for identifier in [*(key for key in anchor_ids if key in self.by_id), *focused_ids, *best, *(r["id"] for r in focused)]:
             record = contextual[identifier] if identifier in contextual else self.by_id[identifier]
             if record["document_id"] not in sources:
                 result.append(record)

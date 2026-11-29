@@ -6,7 +6,13 @@ const timeline = byId("timeline");
 const sourcesPanel = byId("sources");
 const sourceToggle = byId("source-toggle");
 const compact = matchMedia("(max-width: 800px)");
+const chatEvents = "application/x-ndjson";
+const searchMessages = {
+  knowledge_base: "بدور على مصادر في قاعدة المعرفة…",
+  web: "بدور على مصادر للسؤال على النت…",
+};
 let previous = [];
+let pendingClarification = "";
 let current = null;
 
 function element(tag, text = "", className = "") {
@@ -75,7 +81,8 @@ function sourceCards(sources, references, active) {
     detail.append(details);
     const excerpt = element("p", source.excerpt);
     excerpt.dir = "auto";
-    detail.append(excerpt, link("افتح المصدر", source.url));
+    detail.append(excerpt);
+    if (source.url) detail.append(link("افتح المصدر", source.url));
     if (source.license) {
       detail.append(link("رخصة المصدر", source.license));
       detail.append(element("small", [source.rights_holder, source.modifications].filter(Boolean).join(" · ")));
@@ -103,6 +110,7 @@ function addMessage(text, style) {
 }
 
 function showAnswer(result, placeholder) {
+  placeholder.removeAttribute("role");
   placeholder.className = "message answer";
   placeholder.replaceChildren();
   for (const block of result.blocks) {
@@ -137,6 +145,38 @@ function enableSend() {
   counter.textContent = `${question.value.length} / ${question.maxLength}`;
 }
 
+async function readChatResponse(response, onSearch) {
+  if (!response.headers.get("Content-Type")?.startsWith(chatEvents) || !response.body) {
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error?.message || result.detail || "الطلب ماكملش.");
+    return result;
+  }
+
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pendingLine = "";
+  try {
+    while (true) {
+      const {value, done} = await reader.read();
+      if (done) throw new Error("الرد ماكملش. جرّب تاني.");
+      const lines = (pendingLine + value).split("\n");
+      pendingLine = lines.pop();
+      for (const line of lines) {
+        if (!line) continue;
+        const event = JSON.parse(line);
+        if (event.type === "search") onSearch(event.source);
+        if (event.type === "result") {
+          if (event.http_status >= 400) {
+            throw new Error(event.data.error?.message || event.data.detail || "الطلب ماكملش.");
+          }
+          return event.data;
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 async function send(event) {
   event.preventDefault();
   const text = question.value.trim();
@@ -148,22 +188,30 @@ async function send(event) {
   enableSend();
   byId("welcome").hidden = true;
   addMessage(text, "ask");
-  const placeholder = addMessage("بدور على مصادر للسؤال…", "pending");
+  const placeholder = addMessage("بجهّز الرد…", "pending");
+  placeholder.setAttribute("role", "status");
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({question: text, previous_questions: context}),
+      headers: {"Content-Type": "application/json", Accept: chatEvents},
+      body: JSON.stringify({question: text, previous_questions: context, pending_clarification: pendingClarification}),
       signal: request.signal,
     });
+    const result = await readChatResponse(response, (source) => {
+      if (request === current && searchMessages[source]) placeholder.textContent = searchMessages[source];
+    });
     if (request !== current) return;
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error?.message || result.detail || "الطلب ماكملش.");
-    if (result.route !== "conversation") previous = [...context, text].slice(-3);
+    if (result.context_update) {
+      previous = result.context_update.previous_questions;
+      pendingClarification = result.context_update.pending_clarification;
+    } else if (result.route !== "conversation") {
+      previous = [...context, text].slice(-3);
+    }
     showAnswer(result, placeholder);
   } catch (error) {
     if (request !== current || error.name === "AbortError") return;
     placeholder.className = "message error";
+    placeholder.removeAttribute("role");
     placeholder.textContent = error instanceof TypeError ? "الاتصال بالسيرفر اتقطع. جرّب تاني." : error.message;
     if (!question.value.trim()) question.value = text;
   } finally {
@@ -196,6 +244,7 @@ byId("reset").addEventListener("click", () => {
   current?.abort();
   current = null;
   previous = [];
+  pendingClarification = "";
   question.value = "";
   byId("messages").replaceChildren();
   byId("welcome").hidden = false;
@@ -216,7 +265,7 @@ fetch("/api/status")
     const text = byId("availability-text");
     availability.title = status.model;
     if (status.provider === "ollama") {
-      text.textContent = status.ready ? "شغّال محليًا" : "موديل Gemma المحلي مش متاح";
+      text.textContent = status.ready ? "شغّال محليًا" : "الموديل المحلي مش متاح";
     } else {
       text.textContent = status.ready ? "Gemini · جاهز" : "مفتاح Gemini محتاج إعداد";
     }

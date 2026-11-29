@@ -1,0 +1,47 @@
+[
+  {
+    "id": "eg-startup-technology-mix-2026",
+    "kind": "descriptive",
+    "regions": ["EGY"],
+    "year": 2026,
+    "scope": "Egypt, shares of startup creation by sector in 2021–2025",
+    "source": "https://mcit.gov.eg/Upcont/Documents/Reports%20and%20Documents_2192026000_Egypt_Startup_Ecosystem_Report_2026_21092026.pdf#page=8",
+    "locator": "Egypt Startup Ecosystem Report 2026, Sector Mix, p. 8",
+    "tags": ["assessment:sector", "technology", "tech", "software", "تكنولوجيا", "تقنية", "برمجيات"],
+    "title_ar": "توزيع تأسيس الشركات التكنولوجية الناشئة في مصر",
+    "finding_ar": "في توزيع تأسيس الشركات الناشئة في مصر خلال 2021–2025، كان الذكاء الاصطناعي والبيانات والتحليلات 23%، والتكنولوجيا المالية 21%، وبرمجيات الشركات وSaaS حوالي 13% حسب التقرير.",
+    "application_ar": "في شركة برمجيات مثلاً، شوف كام عميل بيدفع ويجدّد، وقارن تكلفة جلب العميل باللي بيفضل من اشتراكه بعد تكلفة الخدمة.",
+    "limit_ar": "الحصص بتقيس تأسيس الشركات. الإيرادات والعائد والمنافسة محتاجين بيانات عن النشاط والشركات اللي هتقارنها.",
+    "text_en": "Across startups created in Egypt in 2021–2025, the report places AI/data/analytics at 23%, fintech at 21%, and enterprise software and SaaS at 13%. For a software company, screen for paying customers, renewals, acquisition costs and contribution after servicing customers."
+  },
+  {
+    "id": "eg-startup-fintech-market-2026",
+    "kind": "descriptive",
+    "regions": ["EGY"],
+    "year": 2026,
+    "scope": "Egypt fintech startup sector and observed exit ecosystem",
+    "source": "https://mcit.gov.eg/Upcont/Documents/Reports%20and%20Documents_2192026000_Egypt_Startup_Ecosystem_Report_2026_21092026.pdf#page=55",
+    "locator": "Egypt Startup Ecosystem Report 2026, Exits Distribution, p. 55",
+    "tags": ["assessment:sector", "fintech", "digital payments", "payments", "تكنولوجيا مالية", "التكنولوجيا المالية", "مدفوعات"],
+    "title_ar": "نشاط التخارج في التكنولوجيا المالية المصرية",
+    "finding_ar": "التكنولوجيا المالية كانت أكبر قطاع حسب حصة التخارجات في العينة اللي رصدها تقرير Startup Genome في مصر. التقرير يناقش دور البنية التنظيمية في المدفوعات والإقراض والتمويل متناهي الصغر.",
+    "application_ar": "لو الشركة بتقدم مدفوعات، افحص الجهة اللي بتنفذ العملية، وضع الترخيص أو الشراكة، وهامش المعاملة بعد الرسوم والخسائر.",
+    "limit_ar": "حصة القطاع من التخارجات المرصودة لا تحدد فرص تخارج شركة جديدة أو سعره.",
+    "text_en": "Fintech had the largest share of exits in the Egypt report's dataset. For a payments business, examine the licensing or partner structure and margins net of fees and losses."
+  },
+  {
+    "id": "eg-startup-agritech-market-2026",
+    "kind": "descriptive",
+    "regions": ["EGY"],
+    "year": 2026,
+    "scope": "Egypt agritech and new food startups, comparative sector assessment",
+    "source": "https://mcit.gov.eg/Upcont/Documents/Reports%20and%20Documents_2192026000_Egypt_Startup_Ecosystem_Report_2026_21092026.pdf#page=38",
+    "locator": "Egypt Startup Ecosystem Report 2026, Sector Funding and Scale, p. 38",
+    "tags": ["assessment:sector", "agritech", "agricultural technology", "foodtech", "تكنولوجيا زراعية", "تكنولوجيا الغذاء"],
+    "title_ar": "فجوة التمويل في التكنولوجيا الزراعية في مصر",
+    "finding_ar": "تقييم Startup Genome وصف التكنولوجيا الزراعية والأغذية الجديدة في مصر بأن عندها فجوة تمويل كبيرة مقارنة بالأهمية اللي التقرير شايفها للقطاع.",
+    "application_ar": "في مشروع بيبيع للمزارعين، راجع هل المنتج بيتباع فعلاً على مدار الموسم، وامتى المدفوعات بتتحصّل وقد إيه التشغيل محتاج يبقى ممول قبل التحصيل.",
+    "limit_ar": "التقييم يغطي الشركات الناشئة في النشاط ده. عوائد الاستثمار في الزراعة عمومًا أو في شركة محددة تحتاج بيانات مختلفة.",
+    "text_en": "Startup Genome identifies a funding gap in Egyptian agritech and new-food startups relative to their strategic importance. Check paid adoption over a growing season and how operations are financed before collections."
+  }
+]

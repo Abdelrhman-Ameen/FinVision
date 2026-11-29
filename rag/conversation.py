@@ -1,9 +1,11 @@
 """Route standalone conversational turns before evidence retrieval."""
 
+from datetime import datetime
 import re
 import unicodedata
+from zoneinfo import ZoneInfo
 
-from .data_tools.rag_library import ARABIC
+from rag.data_tools.rag_library import ARABIC
 
 
 # Match the whole turn so that a greeting or thanks followed by a question still reaches RAG.
@@ -21,9 +23,17 @@ TURNS = {
         "thanks": ("العفو!", "شكرا|شكرا ليك|شكرا جدا|متشكر|متشكر جدا|تسلم|تسلمي|تسلم إيدك|ميرسي"),
         "acknowledgment": ("تمام.", "تمام|تمام كده|تمام فهمت|ماشي|أوكي|أوك|طيب|آه|أيوه|فهمت|واضح"),
         "farewell": ("مع السلامة!", "باي|مع السلامة|تصبح على خير|أشوفك بعدين"),
+        "identity": (
+            "أنا دليل المؤسس، مساعد FinVision لأصحاب المشاريع.",
+            "إنت مين|مين إنت|إنت أصلاً مين|مين حضرتك|إيه اسمك|اسمك إيه|عرفني بنفسك|إنت عبارة عن إيه",
+        ),
+        "date": (
+            "",
+            "النهارده يوم إيه|النهارده إيه|إيه تاريخ النهارده|تاريخ النهارده|تاريخ النهارده كام|النهارده كام|النهارده كام في الشهر|إحنا يوم إيه",
+        ),
         "help": (
             "أقدر أساعدك بأسئلة عن السوق والتمويل والتسعير والتوسع. قولّي بتفكر في إيه.",
-            "بتعمل إيه|إنت بتعمل إيه|إنت مين|أقدر أسألك عن إيه|ممكن تساعدني|ساعدني",
+            "بتعمل إيه|إنت بتعمل إيه|أقدر أسألك عن إيه|ممكن تساعدني|ساعدني",
         ),
         "clarification": ("اتفضل، قولّي سؤالك.", "عندي سؤال|عندي استفسار|ممكن أسأل|ممكن سؤال|عايز أسأل"),
     },
@@ -33,8 +43,10 @@ TURNS = {
         "thanks": ("You're welcome!", "thanks|thank you|thanks a lot|thanks so much|thank you so much|many thanks"),
         "acknowledgment": ("Got it.", "ok|okay|got it|understood|sounds good|makes sense"),
         "farewell": ("See you!", "bye|goodbye|see you|see you later|good night"),
+        "identity": ("I'm the FinVision assistant for business owners.", "who are you|whats your name|what is your name|introduce yourself"),
+        "date": ("", "what day is it|what day is it today|whats the date|what is the date|whats todays date|what is todays date|todays date"),
         "help": ("I can help with market research, funding, pricing, and expansion. What are you working on?",
-                 "what can you do|who are you|how can you help|can you help me|help me"),
+                 "what can you do|how can you help|can you help me|help me"),
         "clarification": ("Go ahead. What's your question?", "i have a question|can i ask you something|can i ask a question"),
     },
 }
@@ -43,6 +55,7 @@ TURNS = {
 def normalize(message: str) -> str:
     text = unicodedata.normalize("NFKC", message)
     text = re.sub(r"[\u0640\u064B-\u065F\u0670\u200B-\u200D'’]", "", text).translate(ARABIC).casefold()
+    text = re.sub(r"\bانهارده\b", "النهارده", text)
     return " ".join(re.findall(r"[^\W_]+", text))
 
 
@@ -52,7 +65,19 @@ PHRASES = {
     for intent, (_, variants) in turns.items()
     for phrase in variants.split("|")
 }
-GREETINGS = tuple(phrase for phrase, (_, intent) in PHRASES.items() if intent in {"greeting", "salaam"})
+LEAD_INS = tuple(
+    phrase for phrase, (_, intent) in PHRASES.items()
+    if intent in {"greeting", "salaam", "acknowledgment"}
+)
+WEEKDAYS_AR = ("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")
+MONTHS_AR = ("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
+
+
+def today_reply(locale: str) -> str:
+    today = datetime.now(ZoneInfo("Africa/Cairo")).date()
+    if locale == "ar":
+        return f"النهارده {WEEKDAYS_AR[today.weekday()]} {today.day} {MONTHS_AR[today.month - 1]} {today.year} بتوقيت القاهرة."
+    return f"Today in Cairo is {today:%A, %B} {today.day}, {today.year}."
 
 
 def conversational_turn(message: str) -> tuple[str, str] | None:
@@ -61,12 +86,13 @@ def conversational_turn(message: str) -> tuple[str, str] | None:
         return "clarification", TURNS["ar"]["clarification"][0]
     matched = PHRASES.get(text)
     if matched is None:
-        # Entirely social combinations such as "أهلاً، إزيك؟" also bypass retrieval.
-        for greeting in GREETINGS:
-            if text.startswith(greeting + " ") and text[len(greeting) + 1:] in PHRASES:
-                matched = PHRASES[greeting]
+        # The remainder must also be an entire conversational turn.
+        for prefix in LEAD_INS:
+            if text.startswith(prefix + " ") and (tail := PHRASES.get(text[len(prefix) + 1:])):
+                lead = PHRASES[prefix]
+                matched = lead if lead[1] in {"greeting", "salaam"} and tail[1] not in {"identity", "date"} else tail
                 break
     if matched:
         locale, intent = matched
-        return intent, TURNS[locale][intent][0]
+        return intent, today_reply(locale) if intent == "date" else TURNS[locale][intent][0]
     return None

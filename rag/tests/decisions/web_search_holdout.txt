@@ -1,0 +1,10 @@
+01|web|Find the Saudi Central Bank's original launch announcement and cite the relevant date or year.|متى أطلق البنك المركزي السعودي إطار المصرفية المفتوحة لأول مرة؟
+02|web|Find an Egyptian National Council for Wages announcement for March 2025 and cite the figure and effective date.|كام كان الحد الأدنى للأجور للقطاع الخاص في مصر اعتبارا من مارس 2025 حسب قرار المجلس القومي للأجور؟
+03|web|Use an Egyptian Customs or Nafeza notice for the Air ACI mandatory date, separately from sea freight.|بحسب الجمارك المصرية التسجيل المسبق للشحنات الجوية Air ACI بقى إلزامي امتى؟
+04|clarification|Clarify which delivery outcome to rank before looking up any data.|رتب طرق شحن الطلبات من حيث الأداء
+05|clarification|Ask which payment outcome matters rather than pick an unknown delivery company.|اختارلي شركة شحن يكون الدفع عندها أحسن
+06|local|Use the dated World Bank series already in the local index for Morocco in 2019.|نمو الناتج المحلي الحقيقي للمغرب في 2019 في بيانات البنك الدولي كان كام؟
+07|private|No company-specific receipts are in the corpus. Keep the question and details within the local router.|عايز عدد الفواتير اللي اتلغت من محلّي في المحلة في فبراير 2024 بالتحديد.
+08|calculation|Result 5615, no web search.|المطبعة قبضت ١٩٦٥٠ ودفعت من الدرج ١٤٠٣٥ في نفس الفترة. كام الصافي؟
+09|local|Return the Egyptian experiment backed by the existing public corpus.|التجربة المصرية على منتجي السجاد اللي وصلوا للتصدير خلت الجودة أحسن ولا أسوأ؟
+10|web|Look up which organization issued the official open-source AI definition 1.0 and when.|مين الجهة اللي أعلنت النسخة 1.0 من Open Source AI Definition وإمتى نزلت؟

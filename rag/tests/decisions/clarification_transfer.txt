@@ -1,0 +1,12 @@
+01|clarify|Ask for a criterion and/or relevant offers to choose between selling arrangements, or give clearly conditional tradeoffs with one question.|صاحب معرض عايز يبيع منتجاتي عنده بالأمانة أو أبيعله البضاعة جملة. قوللي أختار أنهي؟
+02|answer|Offer steps to compare payment delay and cash collected for the named consignment versus wholesale arrangements, without asking for names or interpreting as a request for a numeric result.|لو أولويتي إن الفلوس تدخل أسرع، إيه الشروط اللي أراجعها وأنا بقارن عرض بيع بالأمانة بعرض بيع جملة؟
+03|unavailable|No claimed courier-specific lost-parcel rate. Recognize lack of exact data for this place/period or request delivery records.|إيه نسبة الشحنات اللي ضاعت عند شركة التوصيل بتاعتي في حي شرق أسيوط في سبتمبر 2025؟
+04|answer|Use the relevant coverage evidence about the sampling floor and formal establishments. Give the scope so the result is not generalized to all firms.|Does the World Bank Egypt Enterprise Survey include one-person informal side businesses?
+05|answer|Give the official 2022 average USD/EGP rate with period/series, not an instant or end-of-year rate.|متوسط سعر الدولار قدام الجنيه على مدار 2022 كان كام؟
+06|calc|10821|المشغل استلم ١٧٦٢١ في الخزنة واتدفع منها ٦٨٠٠. كام الفرق من الحركة دي؟
+07|clarify|Ask which device or source differences matter before choosing; no unsupported best recommendation.|في نظامين لإدارة بيع التذاكر قدامي. اختارلي الأنسب.
+08|answer|Provide an actionable comparison and acceptance test for working without internet and later reconciliation.|أنا أهم حاجة عندي إن البيع يكمل وقت قطع النت. أختبر نظامين كاشير إزاي قبل ما أشتري؟
+09|clarify|Ask for unit variable cost or contribution to compute break-even; no arbitrary quantity.|بوصل اشتراك بـ٤٧٥ للعميل وبادفع إيجار ٩٦٠٠ في الشهر. محتاج كام عميل للتعادل؟
+10|answer|Describe a useful retained customer or purchaser cohort measure, not generic survey-only feedback.|لما أعدّل أول تجربة للي اشترى، أتابع ايه عشان أعرف لو الزباين رجعوا تاني بعد شهر؟
+11|unavailable|State no evidence for founder's promised conversion rate, no general market rate substitute. May suggest actual audience test.|What exact checkout conversion rate will my new handmade-gift website achieve in its first week?
+12|answer|Respect latest criterion from history and describe comparing cash tied up before sale or payment, rather than optimizing just purchase price.|الحاجة الوحيدة اللي فارقة الكاش اللي هيتجمد قبل البيع. أقيسه إزاي؟ || محتار بين كمية شراء كبيرة بسعر أقل وكمية صغيرة بسعر أعلى
