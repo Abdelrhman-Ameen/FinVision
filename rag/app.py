@@ -24,7 +24,7 @@ from rag.data_tools.rag_library import COUNTRY_TERMS, connect_readonly
 
 from .cash_plan import FINANCIAL_GOAL_PROMPT, cash_plan, is_financial_input, profit_with_exchange_rate
 from .book_search import book_list_request, book_query
-from .conversation import conversational_turn, normalize as normalize_conversation
+from .conversation import DEVELOPER_URL, conversational_turn, normalize as normalize_conversation
 from .food_decisions import decision_brief, decision_route
 from .evidence_guard import (
     guard_draft, investment_question, market_assessment, practical_fallback, review_grounding, school_economics,
@@ -291,11 +291,14 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
     async def respond(request: Request, payload: ChatInput, started: float, request_id: str, report_search):
         if turn := conversational_turn(payload.question):
             intent, text = turn
-            return JSONResponse({
+            answer = {
                 "status": "answered", "route": "conversation", "intent": intent,
                 "blocks": [{"text": text, "citations": []}], "limitations": "",
                 "sources": [], "references": [],
-            }, headers={"X-Request-ID": request_id})
+            }
+            if intent == "identity":
+                answer["developer_url"] = DEVELOPER_URL
+            return JSONResponse(answer, headers={"X-Request-ID": request_id})
 
         previous = [item for item in payload.previous_questions if not conversational_turn(item)]
         pending = payload.pending_clarification

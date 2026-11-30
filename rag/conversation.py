@@ -8,6 +8,8 @@ from zoneinfo import ZoneInfo
 from rag.data_tools.rag_library import ARABIC
 
 
+DEVELOPER_URL = "https://github.com/Abdelrhman-Ameen"
+
 # Match the whole turn so that a greeting or thanks followed by a question still reaches RAG.
 TURNS = {
     "ar": {
@@ -24,8 +26,9 @@ TURNS = {
         "acknowledgment": ("تمام.", "تمام|تمام كده|تمام فهمت|ماشي|أوكي|أوك|طيب|آه|أيوه|فهمت|واضح"),
         "farewell": ("مع السلامة!", "باي|مع السلامة|تصبح على خير|أشوفك بعدين"),
         "identity": (
-            "أنا دليل المؤسس، مساعد FinVision لأصحاب المشاريع.",
-            "إنت مين|مين إنت|إنت أصلاً مين|مين حضرتك|إيه اسمك|اسمك إيه|عرفني بنفسك|إنت عبارة عن إيه",
+            "أنا FinChat، مساعد FinVision لأصحاب المشاريع. عملني بشمهندس عبدالرحمن أمين، وهو اللي بيطوّرني.",
+            "إنت مين|مين إنت|إنت أصلاً مين|مين حضرتك|إيه اسمك|اسمك إيه|عرفني بنفسك|إنت عبارة عن إيه|"
+            "مين عملك|مين اللي عملك|مين الي عملك|مين مطورك|مين طورك|من طورك|مين برمجك|مين اللي برمجك",
         ),
         "date": (
             "",
@@ -43,7 +46,10 @@ TURNS = {
         "thanks": ("You're welcome!", "thanks|thank you|thanks a lot|thanks so much|thank you so much|many thanks"),
         "acknowledgment": ("Got it.", "ok|okay|got it|understood|sounds good|makes sense"),
         "farewell": ("See you!", "bye|goodbye|see you|see you later|good night"),
-        "identity": ("I'm the FinVision assistant for business owners.", "who are you|whats your name|what is your name|introduce yourself"),
+        "identity": (
+            "I'm FinChat, the FinVision assistant for business owners. Abdelrhman Ameen built me and continues to develop me.",
+            "who are you|whats your name|what is your name|introduce yourself|who built you|who made you|who developed you",
+        ),
         "date": ("", "what day is it|what day is it today|whats the date|what is the date|whats todays date|what is todays date|todays date"),
         "help": ("I can help with market research, funding, pricing, and expansion. What are you working on?",
                  "what can you do|how can you help|can you help me|help me"),

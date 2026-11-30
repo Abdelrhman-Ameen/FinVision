@@ -129,6 +129,13 @@ function showAnswer(result, placeholder) {
     }
     placeholder.append(paragraph);
   }
+  if (result.intent === "identity" && result.developer_url) {
+    const profile = element("p", "", "answer-block");
+    const developer = link("GitHub · Abdelrhman-Ameen", result.developer_url);
+    developer.dir = "ltr";
+    profile.append(developer);
+    placeholder.append(profile);
+  }
   if (result.limitations) {
     const limit = element("p", result.limitations, "limit");
     limit.dir = "auto";

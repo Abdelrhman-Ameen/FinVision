@@ -79,7 +79,7 @@ def test_end_to_end_chat_has_numbered_trusted_sources_and_no_key_in_content(data
     with client:
         page = client.get("/")
         assert page.status_code == 200
-        assert "دليل المؤسس" in page.text
+        assert "FinChat" in page.text
         assert client.get("/assets/chat.js").status_code == 200
         status = client.get("/api/status")
         assert status.json()["api_configured"] is True
@@ -201,10 +201,12 @@ def test_research_decision_uses_missing_inputs_separately_from_missing_evidence(
     ("أهــلاً، إزيّك؟ 👋", "greeting", "أهلاً!"),
     ("السَّلام عليكم ورحمة الله وبركاته", "salaam", "وعليكم السلام!"),
     ("إزيك؟", "check_in", "جاهز أساعدك"),
-    ("انت مين؟", "identity", "أنا دليل المؤسس"),
-    ("ايوه انت مين؟", "identity", "أنا دليل المؤسس"),
-    ("أهلاً، مين حضرتك؟", "identity", "أنا دليل المؤسس"),
-    ("Okay, what's your name?", "identity", "FinVision assistant"),
+    ("انت مين؟", "identity", "أنا FinChat"),
+    ("ايوه انت مين؟", "identity", "أنا FinChat"),
+    ("أهلاً، مين حضرتك؟", "identity", "أنا FinChat"),
+    ("مين اللي عملك؟", "identity", "بشمهندس عبدالرحمن أمين"),
+    ("Okay, what's your name?", "identity", "I'm FinChat"),
+    ("Who built you?", "identity", "Abdelrhman Ameen"),
     ("انهارده يوم ايه؟", "date", "بتوقيت القاهرة"),
     ("What's today's date?", "date", "Today in Cairo"),
     ("تمام، فهمت", "acknowledgment", "تمام."),
@@ -222,6 +224,12 @@ def test_conversation_bypasses_retrieval_and_generation(database, message, inten
     assert answer["route"] == "conversation"
     assert answer["intent"] == intent
     assert text in answer["blocks"][0]["text"]
+    if intent == "identity":
+        creator = "Abdelrhman Ameen" if message.isascii() else "عبدالرحمن أمين"
+        assert creator in answer["blocks"][0]["text"]
+        assert answer["developer_url"] == "https://github.com/Abdelrhman-Ameen"
+    else:
+        assert "developer_url" not in answer
     assert answer["blocks"][0]["citations"] == answer["sources"] == answer["references"] == []
     assert library.queries == []
 

@@ -1,4 +1,4 @@
-# دليل المؤسس
+# FinChat
 
 The localhost chatbot answers questions from the project's public knowledge base. Its FastAPI server retrieves evidence locally and can generate cited responses with Gemma via Ollama or with Gemini 3.5 Flash-Lite. Questions about supported annual indicators use exact dated observations from the local data snapshot.
 
