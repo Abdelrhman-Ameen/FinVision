@@ -13,6 +13,7 @@ from .cash_plan import FINANCIAL_GOAL_PROMPT, TRANSLATION, is_financial_input
 from .conversation import normalize as normalize_conversation
 from .generation import GenerationProblem, numbers, wrong_language
 from .indicators import DIGITS, YEAR, annual_request, known_metrics, named_countries
+from .planner import break_even_followup
 from .web_search import web_subject
 
 
@@ -76,6 +77,8 @@ CALCULATION_GOAL = re.compile(
     r"\b(?:احسب(?:لي|ها)?|عشان احسب|اطرح|اقسم|الصافي|صافي|العجز|الفائض|هامش|نقطه التعادل|"
     r"calculate|subtract|divide|surplus|shortfall|profit margin|break even)\b", re.I,
 )
+UNIT_CONFIRMATION = re.compile(r"(?:ايوه\s+|نعم\s+)?(?:لكل|عن كل|per)\s+[\w-]+(?:\s+[\w-]+){0,2}[.!؟?]?", re.I)
+UNIT_CLARIFICATION = re.compile(r"(?:لكل|لكل وحده|per)\s+[^؟?]+(?:ام|ولا|or)\s+", re.I)
 
 
 @dataclass(frozen=True)
@@ -88,6 +91,7 @@ class ResolvedTurn:
     remember: bool = True
     observations: tuple[str, ...] = ()
     event_reference: str = ""
+    calculation_input: str = ""
 
     def context_update(self, previous: list[str], next_clarification: str, *, raw: str = "") -> dict:
         history = list(previous)
@@ -155,6 +159,13 @@ async def resolve_turn(generator, raw: str, previous: list[str], pending: str, *
     dependent = bool(DEPENDENT.search(dated))
     if not semantic:
         return ResolvedTurn(current, explicit)
+    if not explicit and (parent := break_even_followup(current, previous)):
+        return ResolvedTurn(current, False, "followup", (parent,))
+    if (not explicit and UNIT_CONFIRMATION.fullmatch(reference_text(current))
+            and UNIT_CLARIFICATION.search(reference_text(pending))):
+        parent = next((item for item in reversed(previous) if len(numbers(item)) >= 2), "")
+        if parent:
+            return ResolvedTurn(parent, False, "followup", (parent,), calculation_input=parent)
     if (not explicit and previous and pending == FINANCIAL_GOAL_PROMPT
             and is_financial_input(previous[-1]) and CALCULATION_GOAL.search(reference_text(current))):
         return ResolvedTurn(current, explicit, "followup", (previous[-1],))

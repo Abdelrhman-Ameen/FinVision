@@ -89,7 +89,7 @@ TIME_UNITS = {
     "year": r"سنه|سنوات|سنين|years?",
 }
 CADENCES = {
-    "day": r"يومي(?:ا)?|(?:كل|في ال)\s*يوم|(?:daily|per day|a day)",
+    "day": r"يومي(?:ا)?|(?:ل?كل|في ال)\s*يوم|(?:daily|per day|a day)",
     "week": r"اسبوعي(?:ا)?|(?:كل|في ال)\s*اسبوع|(?:weekly|per week|a week)",
     "month": r"شهري(?:ا)?|(?:كل|في ال)\s*شهر|(?:monthly|per month|a month)",
     "year": r"سنوي(?:ا)?|(?:كل|في ال)\s*سنه|(?:annual(?:ly)?|yearly|per year|a year)",
@@ -164,7 +164,7 @@ class Amount:
     installment_count: bool = False
 
 
-def collect_amounts(question, previous):
+def collect_amounts(question, previous, *, right_context=26):
     amounts = []
     for turn, text in enumerate([question, *reversed(previous)], 1):
         text = text.translate(TRANSLATION).replace("ـ", "")
@@ -187,7 +187,7 @@ def collect_amounts(question, previous):
             currency = CURRENCY.get((match["unit"] or match["prefix"] or "").strip().lower(), "")
             literal = text[match.start():match.end()].strip()
             left = max(matches[i-1].end() if i else 0, match.start()-44)
-            right = min(matches[i+1].start() if i+1 < len(matches) else len(text), match.end()+26)
+            right = min(matches[i+1].start() if i+1 < len(matches) else len(text), match.end()+right_context)
             context = text[left:right].strip()
             time_unit = ""
             after = text[match.end():right]
@@ -214,8 +214,66 @@ def planning_prompt(question, previous, amounts):
 
 COMPOUND_QUESTION = re.compile(
     r"(?:[؟?]\s*و?\s*|\s+و)(?=(?:ا?زاي|إزاي|إيه|ايه|هل|ليه|كيف|ما هو|ما هي)\b)"
+    r"|(?:[؟?]\s*|\s+)(?:و?بعد (?:ما\s+(?:تحسب\w*|تطلع\w*)|الحساب|الحسبة|كده|ذلك)\s*[،,:]?\s*|وبعدين\s+)"
+    r"(?=(?:شوف|دور|ابحث|هات|قولي|قول لي)\b)"
+    r"|(?:[?]\s*|\s+)then\s+(?=(?:find|look up|search|check|tell me)\b)"
     r"|(?:\s+and\s+|[?]\s*)(?=(?:how|what|why|which|where|can|should)\b)", re.I,
 )
+PUBLIC_RESEARCH = re.compile(
+    r"(?<!\w)(?:دور|ابحث|هات|شوف|find|look up|search for)\s+[^.!؟?\n]{0,90}?"
+    r"(?:دراس[هة]|بيانات|مصدر|بيان|قرار|تقرير|بحث|study|data|source|report)\b", re.I,
+)
+PRACTICAL_FOLLOWUP = re.compile(
+    r"(?:[.!؟?،,]\s*|\s+)(?:و?بعد (?:كده|ذلك)[،,:]?\s+)?"
+    r"(?=(?:و?قول(?:ي|\s+لي)?|tell me|show me)\s+(?:أعمل|اعمل|ازاي|إزاي|اختبار|how)\b"
+    r"|و?(?:إيه|ايه) (?:اللي|الى) لازم (?:أقيس|اقيس)\w*)",
+    re.I,
+)
+BREAK_EVEN_REQUEST = re.compile(r"تعادل|اغطي (?:التكاليف|المصاريف)|cover (?:the |my )?costs|break.even", re.I)
+UNCHANGED_INPUTS = re.compile(r"\b(?:نفس|زي ما هي|same|unchanged)\b", re.I)
+BREAK_EVEN_LABELS = {
+    "price": re.compile(r"هاجر|هأجر|ايجار|تاجير|ابيع|ببيع|بيع|هاخد|سعر|charge|rent|price", re.I),
+    "variable": re.compile(r"تشغيل\w*|[هبي]?يكلف\w*|تكلف\w*|هصرف|(?:unit|variable|operating) cost", re.I),
+    "fixed": re.compile(r"(?:مصاريف|تكاليف)\s*(?:ال)?ثابت\w*|ثابت شهري|fixed (?:costs|expenses)", re.I),
+}
+
+
+def requested_public_research(question):
+    match = PUBLIC_RESEARCH.search(question)
+    if not match:
+        return "", ""
+    clause = question[match.start():].strip()
+    if divider := PRACTICAL_FOLLOWUP.search(clause):
+        return clause[:divider.start()].strip(" ،,؟?."), clause[divider.end():].strip()
+    return clause, ""
+
+
+def break_even_roles(amounts, turn):
+    roles = {}
+    for index, (source_turn, amount) in enumerate(amounts, 1):
+        if source_turn != turn or amount.percent or amount.time_unit:
+            return {}
+        clause = re.split(r"[،,.؟?]", amount.context.partition(amount.literal)[0])[-1]
+        labels = [(match.end(), role) for role, pattern in BREAK_EVEN_LABELS.items() for match in pattern.finditer(clause)]
+        if not labels:
+            return {}
+        role = max(labels)[1]
+        if role in roles:
+            return {}
+        roles[role] = index
+    return roles
+
+
+def break_even_followup(question, previous):
+    if not previous or not UNCHANGED_INPUTS.search(question.translate(TRANSLATION)):
+        return ""
+    newest = collect_amounts(question, [])
+    if len(newest) != 1 or set(break_even_roles(newest, 1)) != {"variable"}:
+        return ""
+    parent = previous[-1]
+    if not BREAK_EVEN_REQUEST.search(parent.translate(TRANSLATION)):
+        return ""
+    return parent if set(break_even_roles(collect_amounts(parent, []), 1)) == {"price", "variable", "fixed"} else ""
 
 
 async def route_turn(generator, question, previous):
@@ -349,6 +407,17 @@ async def review_followup(generator, question, previous, followup):
 
 async def plan_question(generator, question, previous, *, evidence_only=False):
     amounts = collect_amounts(question, previous)
+    if not evidence_only:
+        newest = break_even_roles([item for item in amounts if item[0] == 1], 1)
+        if len(amounts) == 3 and set(newest) == {"price", "variable", "fixed"} and BREAK_EVEN_REQUEST.search(
+            question.translate(TRANSLATION)
+        ):
+            return Plan(intent="calculate", facet="cash", operation="break_even", issue="none", operands=newest), amounts
+        if break_even_followup(question, previous) and len(previous) == 1:
+            inherited = break_even_roles(amounts[1:], 2)
+            indices = {role: index + 1 for role, index in inherited.items()}
+            indices["variable"] = 1
+            return Plan(intent="calculate", facet="cash", operation="break_even", issue="none", operands=indices), amounts
     data = planning_prompt(question, previous, amounts)
     schema = Plan.model_json_schema()
     schema["properties"].pop("operands")
@@ -553,6 +622,8 @@ def execute(plan, amounts, question):
               if role in (*ROLE_LABELS,"extra") and 1 <= i <= len(amounts)}
     needed = OPERATIONS[operation]
     if operation == "break_even" and {"price","variable"} <= picked.keys():
+        if picked["price"].cadence and picked["variable"].cadence and picked["price"].cadence != picked["variable"].cadence:
+            return "", issue_messages["period"][lang]
         known = picked.get("contribution")
         derived = picked["price"].value - picked["variable"].value
         if known and known not in (picked["price"],picked["variable"]) and known.value != derived:
@@ -693,6 +764,14 @@ def execute(plan, amounts, question):
     elif operation not in {"break_even","runway","save_time"} and currency:
         suffix = " " + currency_name(currency, arabic)
     label = fixed_labels[operation][lang]
+    if (operation == "break_even" and "price" in picked and picked["price"].cadence == "day"
+            and re.search(r"تاجير|ايجار|\brent(?:al|ing)?\b", basis, re.I)):
+        if arabic:
+            label = "إجمالي أيام التأجير للتعادل" + (" شهريًا" if picked["fixed"].cadence == "month" else "")
+        else:
+            label = "total rental days to break even" + (" per month" if picked["fixed"].cadence == "month" else "")
+    elif operation == "break_even" and re.search(r"\b(?:لكل زياره|للزياره|كام زياره|per visit)\b", basis, re.I):
+        label = ("عدد الزيارات المطلوبة للتعادل", "Visits needed to break even")[lang]
     if arabic:
         return f"حسب أرقامك، {label} {fmt(value)}{suffix}. الحسبة هي {expression}.", ""
     return f"From your figures, {label.lower()} is {fmt(value)}{suffix}. The calculation is {expression}.", ""

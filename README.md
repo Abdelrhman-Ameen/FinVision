@@ -8,7 +8,8 @@ FinVision helps founders in Egypt ask questions about their business and review 
 
 | I want to | Go to |
 | --- | --- |
-| Run or test the chatbot | [RAG setup](rag/README.md) |
+| Run or test the chatbot | [How to run](HOW_TO_RUN.md) |
+| Follow a chat request through the system | [RAG state diagram](docs/diagrams/rag-chat-request.md) |
 | Trace a chatbot source or update evidence | [Knowledge base](data/knowledge_base/README.md) |
 | Work on bankruptcy prediction | [Poland bankruptcy data](data/poland/README.md) |
 | Find Egypt and regional economic indicators | [World Bank data](data/world-bank/README.md) |

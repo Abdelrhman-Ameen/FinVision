@@ -1,13 +1,72 @@
+# Local configuration and credentials
 .local/
-.venv/
 .env
 .env.*
 *.env
+secrets/
+credentials/
+credentials.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+!.env.example
+!.env.*.example
+!*.env.example
+
+# Python environments, caches, build output and test coverage
+.venv/
+venv/
+env/
 __pycache__/
-.pytest_cache/
 *.py[cod]
-*.sqlite*
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pytype/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Local RAG indexes, model files and downloads
+.cache/
+.huggingface/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
 *.npz
 *.onnx
+*.onnx.data
+*.safetensors
+*.gguf
 
-/.local/
+# Logs, temporary files and local outputs
+*.log
+logs/
+tmp/
+temp/
+.local-data/
+output/
+outputs/
+
+# IDE and operating system files
+.vscode/
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*~

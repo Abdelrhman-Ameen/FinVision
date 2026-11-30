@@ -2,6 +2,7 @@
 
 from asyncio import timeout
 from dataclasses import dataclass
+from datetime import date
 from hashlib import sha256
 from ipaddress import ip_address
 import json
@@ -63,6 +64,17 @@ def _sensitive(text):
     return bool(SENSITIVE.search(_normalized(text)))
 
 
+def public_research_query(isolated_request):
+    """Use the explicitly requested public topic as a fallback to a model rewrite."""
+    clause = re.split(r"[.!؟?]+\s*|[،,]\s*(?=و?قول|و?عايز|و?اذكر)|\s+(?=وقول|وبعد|بعد كده)",
+                      isolated_request, maxsplit=1)[0].strip(" ،,.؟?")
+    clause = " ".join(clause.split())
+    if (not 3 <= len(clause.split()) <= 30 or len(clause) > 200 or _sensitive(clause)
+            or set(numbers(clause)) - set(YEAR.findall(_normalized(clause)))):
+        return ""
+    return clause
+
+
 @dataclass(frozen=True)
 class PublicContext:
     signal: str
@@ -70,6 +82,7 @@ class PublicContext:
     question: str
     domains: tuple[str, ...]
     guidance: str
+    policy_release: bool = False
 
     def official_sources(self, records):
         return [record for record in records if (host := urlsplit(record["source"]).hostname)
@@ -78,16 +91,17 @@ class PublicContext:
 
 PUBLIC_CONTEXT_TOPICS = (
     PublicContext(
-        r"(?:البنك المركزي|لجنه السياسه النقديه|central bank of egypt|cbe|monetary policy committee).*"
+        r"(?:(?:البنك|للبنك) المركزي|لجنه السياسه النقديه|central bank of egypt|cbe|monetary policy committee).*"
         r"(?:اجتماع|قرار|الفايده|الفائده|meeting|decision|policy rate|interest rate)|"
         r"(?:اجتماع|قرار|الفايده|الفائده|meeting|decision|policy rate|interest rate).*"
-        r"(?:البنك المركزي|لجنه السياسه النقديه|central bank of egypt|cbe|monetary policy committee)",
+        r"(?:(?:البنك|للبنك) المركزي|لجنه السياسه النقديه|central bank of egypt|cbe|monetary policy committee)",
         "site:cbe.org.eg Central Bank of Egypt latest Monetary Policy Committee decision MPC press release overnight lending rate",
         "إيه آخر قرار منشور للجنة السياسة النقدية بالبنك المركزي المصري؟ اذكر تاريخ الاجتماع واتجاه القرار وسعر الإقراض لليلة واحدة.",
         ("cbe.org.eg",),
         "بالنسبة لتمويل مشروعك، العبرة بسعر البنك وشروط إعادة التسعير في العرض أو العقد. "
         "لو السعر ثابت، راجع مدة التثبيت. لو متغير ومربوط بمؤشر، راجع المؤشر والهامش وميعاد المراجعة. "
         "لو لسه مقدم على التمويل، اطلب عرض محدث. التمويل ثابت ولا متغير، والعرض اتثبت ولا لسه؟",
+        policy_release=True,
     ),
     PublicContext(
         r"\b(?:التضخم|تضخم|inflation|cpi)\b",
@@ -109,10 +123,10 @@ CURRENT_PUBLIC_CONTEXT = re.compile(
 )
 
 
-def public_context_lookup(question, country):
+def public_context_lookup(question, country, *, independent_analysis=False):
     """Build a public-only lookup from fixed topic configuration, without copying user text."""
     text = " ".join(_normalized(question).split())
-    if (country != "EGY" or not _sensitive(text) or not CURRENT_PUBLIC_CONTEXT.search(text)
+    if (country != "EGY" or not (_sensitive(text) or independent_analysis) or not CURRENT_PUBLIC_CONTEXT.search(text)
             or YEAR.search(text) or set(named_countries(question)) - {"EGY"}):
         return None
     matches = [topic for topic in PUBLIC_CONTEXT_TOPICS if re.search(topic.signal, text, re.I)]
@@ -121,7 +135,56 @@ def public_context_lookup(question, country):
     topic = matches[0]
     if re.search(r"[ء-ي]", question):
         return topic
-    return PublicContext(topic.signal, topic.query, topic.query.split(" ", 1)[1], topic.domains, "")
+    return PublicContext(topic.signal, topic.query, topic.query.split(" ", 1)[1], topic.domains, "", topic.policy_release)
+
+
+POLICY_ACTION = re.compile(
+    r"decided to\s+(?:(?P<change>raise|cut|increase|lower|reduce)\s+(?:the\s+)?"
+    r"(?:CBE[’']s\s+)?key policy rates\s+by\s+(?P<points>\d+)\s*(?:bps|basis points)"
+    r"|(?:keep|maintain)\s+(?:its\s+|the\s+)?key policy rates\s+unchanged)", re.I,
+)
+POLICY_RATES = re.compile(
+    r"overnight deposit rate,\s*(?:the\s+)?overnight lending rate,?\s+and\s+"
+    r"(?:the\s+)?rate of the main operation[^.]{0,65}?\s"
+    r"\d+(?:\.\d+)?\s*(?:percent|%)\s*,\s*(\d+(?:\.\d+)?)\s*(?:percent|%)"
+    r"\s*,\s*and\s+\d+(?:\.\d+)?\s*(?:percent|%)\s*,?\s*respectively", re.I,
+)
+POLICY_MONTHS_AR = ("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس",
+                    "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
+
+
+def official_policy_decision(records, arabic):
+    """Read the dated decision from an official release with an explicit action."""
+    decisions = []
+    for record in records:
+        if not re.search(r"(?:mpc|monetary policy committee).*press release|press release.*(?:mpc|monetary policy committee)",
+                         record["title"], re.I):
+            continue
+        dates = specific_dates(record["title"])
+        action = POLICY_ACTION.search(record["text"])
+        if len(dates) == 1 and action:
+            day = next(iter(dates))
+            if day <= date.today():
+                decisions.append((day, record, action))
+    if not decisions:
+        return None
+    day, record, action = max(decisions, key=lambda decision: decision[0])
+    move = action["change"]
+    rate = POLICY_RATES.search(record["text"])
+    if arabic:
+        day_text = f"{day.day} {POLICY_MONTHS_AR[day.month - 1]} {day.year}"
+        direction = ("رفعت" if move.lower() in {"raise", "increase"} else "خفضت") if move else "ثبّتت"
+        change = f" بواقع {action['points']} نقطة أساس" if move else ""
+        text = f"في بيان {day_text}، لجنة السياسة النقدية بالبنك المركزي المصري {direction} أسعار العائد الأساسية{change}."
+        if rate:
+            text += f" سعر الإقراض لليلة واحدة في البيان {rate[1]}٪."
+    else:
+        direction = ("raised" if move.lower() in {"raise", "increase"} else "cut") if move else "held"
+        change = f" by {action['points']} basis points" if move else " unchanged"
+        text = f"On {day.isoformat()}, the Central Bank of Egypt's MPC {direction} its key rates{change}."
+        if rate:
+            text += f" The release sets the overnight lending rate at {rate[1]}%."
+    return text, record
 
 
 def web_subject(question, previous):

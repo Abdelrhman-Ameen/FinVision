@@ -1003,6 +1003,9 @@ def test_mixed_reply_keeps_calculation_when_generator_fails(database):
         elif len(calls) == 3:
             plan = {"interpretation":"Discuss collection methods.", "intent":"research",
                     "facet":"cash","operation":"none","issue":"none"}
+        elif len(calls) == 4:
+            plan = {"deliverable":"method","request":"How to organize collections.","missing_detail":"",
+                    "clarification":"","search_terms":"cash collection methods"}
         else:
             return httpx.Response(500)
         return httpx.Response(200, json={"done":True,"done_reason":"stop","message":{"content":json.dumps(plan)}})
@@ -1014,7 +1017,7 @@ def test_mixed_reply_keeps_calculation_when_generator_fails(database):
         body = client.post("/api/chat",json={"question":"جمعت ٦٣ ألف ودفعت ٥٧ ألف. كام الباقي وإزاي أرتّب التحصيل؟"}).json()
     assert body["route"] == "calculation_and_retrieval" and body["status"] == "partial"
     assert "6,000" in body["blocks"][0]["text"] and body["blocks"][0]["citations"] == []
-    assert body["sources"] == [] and len(calls) == 4
+    assert body["sources"] == [] and "blocks" in calls[-1]["format"]["properties"]
 
 
 def test_explicit_sale_and_purchase_labels_override_swapped_model_roles():

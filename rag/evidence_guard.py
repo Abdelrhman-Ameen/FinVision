@@ -1,6 +1,7 @@
 """Keep locations and quantities attached to their evidence before releasing a generated answer."""
 import json
 import re
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -173,7 +174,8 @@ def check_block(block, records, question, country, arabic):
     if re.search(r"حسب (?:افتراضك|الأرقام اللي ذكرتها)|لو افترضنا|assuming your|using your stated", text, re.I):
         measured -= quantities(question)
     places = list(dict.fromkeys(p for r in cited for p in locations(r)))
-    local_claim = country in named_countries(text)
+    claim_countries = set(named_countries(text))
+    local_claim = country in claim_countries
     scales = scaled_amounts(text)
     for value in measured:
         supported = []
@@ -185,9 +187,21 @@ def check_block(block, records, question, country, arabic):
                 continue
             if value not in quantities(source_text):
                 continue
-            if r.get("origin") == "web" and not GLOBAL.search(source_text):
-                # The semantic review checks the scope of each web claim against its cited excerpt.
-                supported.append(r)
+            if r.get("origin") == "web":
+                # Apply scope checks to the sentence with the figure. An official local
+                # release may have an unrelated paragraph about global conditions.
+                for sentence in re.split(r"(?<=[.!?])\s+|\n+", source_text):
+                    if value not in quantities(sentence):
+                        continue
+                    if {pair for pair in scales if pair[0] == value} - scaled_amounts(sentence):
+                        continue
+                    scope = set(named_countries(sentence))
+                    if GLOBAL.search(sentence) and (claim_countries or not GLOBAL.search(text)):
+                        continue
+                    if scope and claim_countries and not scope.intersection(claim_countries):
+                        continue
+                    supported.append(r)
+                    break
                 continue
             if r.get("origin") != "curated":
                 # Catalogue tags describe the publication. A figure within it can be global.
@@ -198,7 +212,7 @@ def check_block(block, records, question, country, arabic):
                     scope = set(named_countries(sentence))
                     if GLOBAL.search(sentence) and (local_claim or not GLOBAL.search(text)):
                         continue
-                    if not GLOBAL.search(sentence) and not scope.intersection(named_countries(text)):
+                    if not GLOBAL.search(sentence) and not scope.intersection(claim_countries):
                         continue
                     if local_claim and country not in scope:
                         continue
@@ -291,6 +305,62 @@ def guard_draft(draft, records, question, country, arabic):
     return Draft(status="partial" if safe else "insufficient", blocks=safe, limitations=message)
 
 
+PUBLICATION_REQUEST = re.compile(r"\b(?:دراس[هة]|ورق[هة] بحثي[هة]|study|paper|research)\b", re.I)
+PUBLICATION_DATE = re.compile(
+    r"(?:published(?: online)?|publication[: ]+|تاريخ النشر)[^.\n]{0,28}?(?<!\d)((?:19|20)\d{2})\b", re.I,
+)
+DOI_PATH = re.compile(r"/(?:doi/(?:abs/|full/|pdf/)?)?10\.\d{4,9}/[^\s]+", re.I)
+PUBLICATION_STOP = set(words(
+    "study research report paper recent data egyptian egypt egyptians current publication find search "
+    "دراسة بحث مصدر حديث حديثة مصر مصرية مصري بيانات دور شوف"
+))
+
+
+def publication_terms(text):
+    return {re.sub(r"(?<=[a-z])(?<!s)(?:es|s)$|(?<=ss)es$", "", word) for word in words(text)} - PUBLICATION_STOP
+
+
+def publication_reference(request, search_terms, records, arabic):
+    """Return verifiable publication metadata when a requested paper's narrative could not be grounded."""
+    if not PUBLICATION_REQUEST.search(request):
+        return None
+    topics = [publication_terms(topic) for topic in (request, search_terms) if topic]
+    years = set(re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", request.translate(ARABIC_DIGITS)))
+    requested_places = set(named_countries(request))
+    if re.search(r"\b(?:مصر(?:ي[ةه]?)?|egypt(?:ian)?)\b", request, re.I):
+        requested_places.add("EGY")
+    if not requested_places:
+        requested_places.update(named_countries(search_terms))
+    matches = []
+    for index, record in enumerate(records, 1):
+        if not DOI_PATH.match(urlsplit(record["source"]).path):
+            continue
+        title_terms = publication_terms(record["title"])
+        overlap = max((len(topic & title_terms) for topic in topics), default=0)
+        if overlap < 3 or not any(len(topic & title_terms) >= max(3, (len(topic) + 1) // 2) for topic in topics):
+            continue
+        year = str(record.get("published") or "")[:4]
+        if not re.fullmatch(r"(?:19|20)\d{2}", year):
+            dated = PUBLICATION_DATE.search(record["text"][:1000])
+            title_years = set(re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", record["title"]))
+            year = dated[1] if dated else next(iter(title_years)) if len(title_years) == 1 else ""
+        if year and (not years or year in years):
+            source_text = f"{record['title']}\n{record['text']}"
+            source_places = set(named_countries(source_text))
+            if re.search(r"\b(?:مصري[ةه]?|egyptian)\b", source_text, re.I):
+                source_places.add("EGY")
+            if requested_places and not requested_places <= source_places:
+                continue
+            matches.append((overlap, year, -index, record["title"]))
+    if not matches:
+        return None
+    _, year, index, title = max(matches)
+    text = f"دراسة منشورة سنة {year} بعنوان «{title}»." if arabic else f"Published in {year}: “{title}”."
+    return Draft(status="partial", blocks=[AnswerBlock(text=text, citations=[-index])],
+                 limitations=("العنوان ونطاقه موثّقين في المرجع. ما عنديش نتيجة مؤكدة أقدر أنقلها منه."
+                              if arabic else "The source establishes the publication and its scope. Its findings are not verified here."))
+
+
 class EvidenceReview(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     supported_blocks: list[int] = Field(max_length=5)
@@ -304,7 +374,8 @@ async def review_grounding(generator, draft, records, question, request, previou
     ]
     source_ids = sorted({citation for block in draft.blocks for citation in block.citations})
     evidence = [
-        {"id": index, "scope": records[index - 1].get("scope", ""), "text": records[index - 1]["text"][:1400]}
+        {"id": index, "title": records[index - 1]["title"], "published": records[index - 1].get("published"),
+         "scope": records[index - 1].get("scope", ""), "text": records[index - 1]["text"][:1650]}
         for index in source_ids
     ]
     data = json.dumps({"question": question, "request": request, "previous": previous, "country": country,
@@ -320,14 +391,20 @@ async def review_grounding(generator, draft, records, question, request, previou
     )
     if lookup:
         instructions += (" This is a factual request. Advice about collecting data is not the requested fact. "
-                         "Reject any estimate for a different entity or unsupported forecast. A source specifying "
-                         "which groups a survey covers can answer a question about coverage.")
+                         "Reject any estimate for a different entity or unsupported forecast. "
+                         "If the user asks to find a source or study, its existence, publication year and topic answer "
+                         "part of the request when shown by its title or excerpt. Do not require a numeric finding "
+                         "if the user did not ask for one. A covered study population can answer a request about scope. "
+                         "Reject a total stated for multiple activities if it is attributed to just one of them. "
+                         "Check the distinction between a broader place and a subarea with a similar name.")
     else:
         instructions += (" For a practical question, a general method may apply across locations when it gives a step "
                          "for the user's actual goal and is labeled as a method. Reject invented cash timings, costs, "
                          "requirements or outcomes and logically inconsistent formulas. Shared vocabulary is insufficient.")
     try:
-        result = await generator.structured(instructions, data, EvidenceReview.model_json_schema())
+        schema = EvidenceReview.model_json_schema()
+        schema["properties"]["supported_blocks"]["items"]["enum"] = [block["id"] for block in blocks]
+        result = await generator.structured(instructions, data, schema)
         reviewed = set(EvidenceReview.model_validate_json(result).supported_blocks)
     except (GenerationProblem, ValueError):
         reviewed = set()
