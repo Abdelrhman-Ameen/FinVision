@@ -43,4 +43,4 @@ flowchart TD
 
 Solid arrows show request and result paths. Dotted arrows show data inputs. The router can combine paths when a question needs more than one tool. SHAP explains model scores. The simulation shows its assumptions and the cash-flow changes they produce.
 
-Track Phase 1 work on the [FinVision project board](https://github.com/users/Abdelrhman-Ameen/projects/1).
+Phase 1 work on the [FinVision project board](https://github.com/users/Abdelrhman-Ameen/projects/1).
