@@ -357,7 +357,8 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
         previous = history if not config.semantic_planner or turn.state == "fallback" else []
         query = retrieval_query(question, previous) if previous and not explicit_web else question
         country = infer_country(question, infer_country(query, payload.country))
-        public_context = public_context_lookup(raw_question, country)
+        public_context = public_context_lookup(raw_question, country, independent_analysis=explicit_web,
+                                               include_guidance=not explicit_web)
         if turn.observations:
             report_search("knowledge_base")
             observed = {}

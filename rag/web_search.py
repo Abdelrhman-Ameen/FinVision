@@ -1,7 +1,7 @@
 """Bounded search for public facts that are missing from the local evidence."""
 
 from asyncio import timeout
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from hashlib import sha256
 from ipaddress import ip_address
@@ -92,8 +92,8 @@ class PublicContext:
 PUBLIC_CONTEXT_TOPICS = (
     PublicContext(
         r"(?:(?:البنك|للبنك) المركزي|لجنه السياسه النقديه|central bank of egypt|cbe|monetary policy committee).*"
-        r"(?:اجتماع|قرار|الفايده|الفائده|meeting|decision|policy rate|interest rate)|"
-        r"(?:اجتماع|قرار|الفايده|الفائده|meeting|decision|policy rate|interest rate).*"
+        r"(?:اجتماع|قرار|بيان|الفايده|الفائده|meeting|decision|press release|policy rate|interest rate)|"
+        r"(?:اجتماع|قرار|بيان|الفايده|الفائده|meeting|decision|press release|policy rate|interest rate).*"
         r"(?:(?:البنك|للبنك) المركزي|لجنه السياسه النقديه|central bank of egypt|cbe|monetary policy committee)",
         "site:cbe.org.eg Central Bank of Egypt latest Monetary Policy Committee decision MPC press release overnight lending rate",
         "إيه آخر قرار منشور للجنة السياسة النقدية بالبنك المركزي المصري؟ اذكر تاريخ الاجتماع واتجاه القرار وسعر الإقراض لليلة واحدة.",
@@ -123,7 +123,7 @@ CURRENT_PUBLIC_CONTEXT = re.compile(
 )
 
 
-def public_context_lookup(question, country, *, independent_analysis=False):
+def public_context_lookup(question, country, *, independent_analysis=False, include_guidance=True):
     """Build a public-only lookup from fixed topic configuration, without copying user text."""
     text = " ".join(_normalized(question).split())
     if (country != "EGY" or not (_sensitive(text) or independent_analysis) or not CURRENT_PUBLIC_CONTEXT.search(text)
@@ -134,7 +134,7 @@ def public_context_lookup(question, country, *, independent_analysis=False):
         return None
     topic = matches[0]
     if re.search(r"[ء-ي]", question):
-        return topic
+        return topic if include_guidance else replace(topic, guidance="")
     return PublicContext(topic.signal, topic.query, topic.query.split(" ", 1)[1], topic.domains, "", topic.policy_release)
 
 

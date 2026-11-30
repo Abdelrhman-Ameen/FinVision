@@ -9,7 +9,7 @@ from rag.evidence_guard import check_block, publication_reference
 from rag.generation import AnswerBlock
 from rag.planner import execute, plan_question, requested_public_research
 from rag.turn_context import resolve_turn
-from rag.web_search import official_policy_decision, public_research_query
+from rag.web_search import official_policy_decision, public_context_lookup, public_research_query
 
 
 def test_commissions_and_channel_fees_are_weighted_from_quoted_operands():
@@ -126,3 +126,10 @@ def test_relevant_doi_fallback_reports_metadata_without_assuming_results():
     assert draft.status == "partial"
     assert not publication_reference(request.replace("مصرية", "أردنية"),
                                      "Jordan dairy delivery transport temperatures", [paper], True)
+
+
+def test_explicit_public_policy_lookup_uses_the_official_topic_without_company_guidance():
+    topic = public_context_lookup("سيرش على النت عن آخر بيان للجنة السياسة النقدية من البنك المركزي المصري",
+                                  "EGY", independent_analysis=True, include_guidance=False)
+    assert topic and topic.policy_release and topic.domains == ("cbe.org.eg",)
+    assert not topic.guidance
