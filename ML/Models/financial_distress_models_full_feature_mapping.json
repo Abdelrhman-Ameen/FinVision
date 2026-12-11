@@ -1,0 +1,3993 @@
+{
+  "title": "Financial Distress Models — Thresholds, Metrics, Engineered Features, Formulas, and Reverse Inputs",
+  "dataset": "Polish Companies Bankruptcy 1-Year",
+  "target": "class",
+  "feature_basis": {
+    "description": "The model features listed here are the original engineered financial ratios/indicators before reverse feature mapping.",
+    "uci_identifier_note": "X identifiers refer to the original UCI feature identifiers retained in the current 62-feature matrix.",
+    "excluded_features": [
+      "X21",
+      "X37"
+    ],
+    "formula_source_note": "Formula text is copied from the reviewed feature dependency matrix's UCI formula descriptions. Entries flagged for review remain unverified and should not be treated as confirmed accounting implementation formulas."
+  },
+  "reverse_input_definition": "reverse_features_user_inputs lists the distinct input labels appearing in the formulas for that model. These are the likely financial statement fields a user or data-ingestion layer would need to provide to calculate the engineered features. This is not a claim that every item is a directly disclosed primary line item or that all items apply to every industry.",
+  "evaluation_notes": [
+    "Model 1 metrics and threshold 0.46 come from the previously reported evaluation supplied in the conversation.",
+    "Models 2-5 old/new thresholds and metrics come from the latest saved-model retest table supplied in the conversation.",
+    "Model 1 OOF F1 is null because it was not present in the supplied evaluation summary.",
+    "Threshold selection for Models 2-5 was performed from OOF predictions; test metrics are evaluation results at the selected threshold."
+  ],
+  "models": {
+    "Model 1 - Original 62-Feature Baseline": {
+      "feature_count": 62,
+      "best_threshold": 0.46,
+      "threshold_source": "Previously reported best threshold; threshold-selection procedure details are not included in the current result summary.",
+      "metrics": {
+        "test_f1": 0.8,
+        "test_precision": 0.9268,
+        "test_recall": 0.7037,
+        "test_roc_auc": 0.9711,
+        "test_pr_auc": 0.8286,
+        "oof_f1": null
+      },
+      "engineered_features_used": [
+        {
+          "uci_id": "X1",
+          "feature_name": "net_profit_total_assets",
+          "formula": "Net profit / total assets",
+          "raw_financial_inputs": [
+            "Net profit",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X2",
+          "feature_name": "total_liabilities_total_assets",
+          "formula": "Total liabilities / total assets",
+          "raw_financial_inputs": [
+            "Total liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X3",
+          "feature_name": "working_capital_total_assets",
+          "formula": "Working capital / total assets",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X4",
+          "feature_name": "current_assets_short_term_liabilities",
+          "formula": "Current assets / short-term liabilities",
+          "raw_financial_inputs": [
+            "Current assets",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X5",
+          "feature_name": "cash_securities_receivables_minus_short_term_liabilities_over_operating_expenses_minus_depreciation_times_365",
+          "formula": "[(Cash + short-term securities + receivables - short-term liabilities) / (operating expenses - depreciation)] × 365",
+          "raw_financial_inputs": [
+            "Cash",
+            "short-term securities",
+            "receivables",
+            "short-term liabilities",
+            "operating expenses",
+            "depreciation"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X6",
+          "feature_name": "retained_earnings_total_assets",
+          "formula": "Retained earnings / total assets",
+          "raw_financial_inputs": [
+            "Retained earnings",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X7",
+          "feature_name": "ebit_total_assets",
+          "formula": "EBIT / total assets",
+          "raw_financial_inputs": [
+            "EBIT",
+            "total assets"
+          ],
+          "formula_review_status": "Mapping verification",
+          "formula_review_note": "UCI calls the numerator EBIT; mapping it to Egyptian statement lines may require reconciliation with operating profit and finance/non-operating items.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X8",
+          "feature_name": "book_value_equity_total_liabilities",
+          "formula": "Book value of equity / total liabilities",
+          "raw_financial_inputs": [
+            "Book value of equity",
+            "total liabilities"
+          ],
+          "formula_review_status": "Mapping verification",
+          "formula_review_note": "Book value of equity may map to reported equity/net assets, but confirm the source accounting definition and any minority-interest treatment.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X9",
+          "feature_name": "sales_total_assets",
+          "formula": "Sales / total assets",
+          "raw_financial_inputs": [
+            "Sales",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X10",
+          "feature_name": "equity_total_assets",
+          "formula": "Equity / total assets",
+          "raw_financial_inputs": [
+            "Equity",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X11",
+          "feature_name": "gross_profit_extraordinary_items_financial_expenses_total_assets",
+          "formula": "(Gross profit + extraordinary items + financial expenses) / total assets",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "extraordinary items",
+            "financial expenses",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X12",
+          "feature_name": "gross_profit_short_term_liabilities",
+          "formula": "Gross profit / short-term liabilities",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X13",
+          "feature_name": "gross_profit_plus_depreciation_sales",
+          "formula": "(Gross profit + depreciation) / sales",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "depreciation",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X14",
+          "feature_name": "gross_profit_plus_interest_total_assets",
+          "formula": "(Gross profit + interest) / total assets",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "interest",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X15",
+          "feature_name": "total_liabilities_times_365_over_gross_profit_plus_depreciation",
+          "formula": "(Total liabilities × 365) / (gross profit + depreciation)",
+          "raw_financial_inputs": [
+            "Total liabilities",
+            "gross profit",
+            "depreciation"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X16",
+          "feature_name": "gross_profit_plus_depreciation_total_liabilities",
+          "formula": "(Gross profit + depreciation) / total liabilities",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "depreciation",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X17",
+          "feature_name": "total_assets_total_liabilities",
+          "formula": "Total assets / total liabilities",
+          "raw_financial_inputs": [
+            "Total assets",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X18",
+          "feature_name": "gross_profit_total_assets",
+          "formula": "Gross profit / total assets",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X19",
+          "feature_name": "gross_profit_sales",
+          "formula": "Gross profit / sales",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X20",
+          "feature_name": "inventory_times_365_sales",
+          "formula": "(Inventory × 365) / sales",
+          "raw_financial_inputs": [
+            "Inventory",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X22",
+          "feature_name": "operating_profit_total_assets",
+          "formula": "Profit on operating activities / total assets",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X23",
+          "feature_name": "net_profit_sales",
+          "formula": "Net profit / sales",
+          "raw_financial_inputs": [
+            "Net profit",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X24",
+          "feature_name": "gross_profit_3_years_total_assets",
+          "formula": "Gross profit (in 3 years) / total assets",
+          "raw_financial_inputs": [
+            "Gross profit for three years",
+            "total assets (reference year)"
+          ],
+          "formula_review_status": "Needs definition verification",
+          "formula_review_note": "UCI says gross profit (in 3 years) / total assets, but does not fully specify whether the numerator is a sum, average, or a particular 3-year aggregation. Requires 3-year history.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X25",
+          "feature_name": "equity_minus_share_capital_total_assets",
+          "formula": "(Equity - share capital) / total assets",
+          "raw_financial_inputs": [
+            "Equity",
+            "share capital",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X26",
+          "feature_name": "net_profit_plus_depreciation_total_liabilities",
+          "formula": "(Net profit + depreciation) / total liabilities",
+          "raw_financial_inputs": [
+            "Net profit",
+            "depreciation",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X27",
+          "feature_name": "operating_profit_financial_expenses",
+          "formula": "Operating profit / financial expenses",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "financial expenses"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X28",
+          "feature_name": "working_capital_fixed_assets",
+          "formula": "Working capital / fixed assets",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X29",
+          "feature_name": "log_total_assets",
+          "formula": "Logarithm of total assets",
+          "raw_financial_inputs": [
+            "Total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X30",
+          "feature_name": "total_liabilities_minus_cash_sales",
+          "formula": "(Total liabilities - cash) / sales",
+          "raw_financial_inputs": [
+            "Total liabilities",
+            "cash",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X31",
+          "feature_name": "gross_profit_plus_interest_sales",
+          "formula": "(Gross profit + interest) / sales",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "interest",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X32",
+          "feature_name": "current_liabilities_times_365_cost_of_products_sold",
+          "formula": "(Current liabilities × 365) / cost of products sold",
+          "raw_financial_inputs": [
+            "Current liabilities",
+            "cost of products sold"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X33",
+          "feature_name": "operating_expenses_short_term_liabilities",
+          "formula": "Operating expenses / short-term liabilities",
+          "raw_financial_inputs": [
+            "Operating expenses",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X34",
+          "feature_name": "operating_expenses_total_liabilities",
+          "formula": "Operating expenses / total liabilities",
+          "raw_financial_inputs": [
+            "Operating expenses",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X35",
+          "feature_name": "profit_on_sales_total_assets",
+          "formula": "Profit on sales / total assets",
+          "raw_financial_inputs": [
+            "Profit on sales",
+            "total assets"
+          ],
+          "formula_review_status": "Mapping verification",
+          "formula_review_note": "Profit on sales is not necessarily a single consistently named line in every Egyptian statement. Confirm exact construction.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X36",
+          "feature_name": "total_sales_total_assets",
+          "formula": "Total sales / total assets",
+          "raw_financial_inputs": [
+            "Total sales",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X38",
+          "feature_name": "constant_capital_total_assets",
+          "formula": "Constant capital / total assets",
+          "raw_financial_inputs": [
+            "Constant capital",
+            "total assets"
+          ],
+          "formula_review_status": "Needs accounting-definition verification",
+          "formula_review_note": "UCI names constant capital but does not define its exact component composition in the attribute description. Do not assume a formula such as equity + long-term debt without source confirmation.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X39",
+          "feature_name": "profit_on_sales_sales",
+          "formula": "Profit on sales / sales",
+          "raw_financial_inputs": [
+            "Profit on sales",
+            "sales"
+          ],
+          "formula_review_status": "Mapping verification",
+          "formula_review_note": "Profit on sales is not necessarily a single consistently named line in every Egyptian statement. Confirm exact construction.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X40",
+          "feature_name": "current_assets_minus_inventory_minus_receivables_short_term_liabilities",
+          "formula": "(Current assets - inventory - receivables) / short-term liabilities",
+          "raw_financial_inputs": [
+            "Current assets",
+            "inventory",
+            "receivables",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X41",
+          "feature_name": "total_liabilities_over_operating_profit_plus_depreciation_times_12_over_365",
+          "formula": "Total liabilities / [(operating profit + depreciation) × (12/365)]",
+          "raw_financial_inputs": [
+            "Total liabilities",
+            "operating profit",
+            "depreciation"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X42",
+          "feature_name": "operating_profit_sales",
+          "formula": "Operating profit / sales",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X43",
+          "feature_name": "receivables_plus_inventory_turnover_days",
+          "formula": "Receivables + inventory turnover in days",
+          "raw_financial_inputs": [
+            "Receivables",
+            "inventory",
+            "sales",
+            "cost of products sold (exact component convention to verify)"
+          ],
+          "formula_review_status": "Insufficient formula detail",
+          "formula_review_note": "UCI describes rotation receivables + inventory turnover in days, but does not spell out the exact arithmetic. Do not calculate from raw statements until the original feature-construction definition is verified.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X44",
+          "feature_name": "receivables_times_365_sales",
+          "formula": "(Receivables × 365) / sales",
+          "raw_financial_inputs": [
+            "Receivables",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X45",
+          "feature_name": "net_profit_inventory",
+          "formula": "Net profit / inventory",
+          "raw_financial_inputs": [
+            "Net profit",
+            "inventory"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X46",
+          "feature_name": "current_assets_minus_inventory_short_term_liabilities",
+          "formula": "(Current assets - inventory) / short-term liabilities",
+          "raw_financial_inputs": [
+            "Current assets",
+            "inventory",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X47",
+          "feature_name": "inventory_times_365_cost_of_products_sold",
+          "formula": "(Inventory × 365) / cost of products sold",
+          "raw_financial_inputs": [
+            "Inventory",
+            "cost of products sold"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X48",
+          "feature_name": "ebitda_total_assets",
+          "formula": "EBITDA (profit on operating activities - depreciation) / total assets",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "depreciation",
+            "total assets"
+          ],
+          "formula_review_status": "Accounting-convention verification",
+          "formula_review_note": "UCI wording labels EBITDA as (profit on operating activities - depreciation) / total assets. This wording may conflict with common EBITDA conventions. Preserve the source wording and verify before recomputing.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X49",
+          "feature_name": "ebitda_sales",
+          "formula": "EBITDA (profit on operating activities - depreciation) / sales",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "depreciation",
+            "sales"
+          ],
+          "formula_review_status": "Accounting-convention verification",
+          "formula_review_note": "UCI wording labels EBITDA as (profit on operating activities - depreciation) / sales. This wording may conflict with common EBITDA conventions. Preserve the source wording and verify before recomputing.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X50",
+          "feature_name": "current_assets_total_liabilities",
+          "formula": "Current assets / total liabilities",
+          "raw_financial_inputs": [
+            "Current assets",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X51",
+          "feature_name": "short_term_liabilities_total_assets",
+          "formula": "Short-term liabilities / total assets",
+          "raw_financial_inputs": [
+            "Short-term liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X52",
+          "feature_name": "short_term_liabilities_times_365_cost_of_products_sold",
+          "formula": "(Short-term liabilities × 365) / cost of products sold",
+          "raw_financial_inputs": [
+            "Short-term liabilities",
+            "cost of products sold"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X53",
+          "feature_name": "equity_fixed_assets",
+          "formula": "Equity / fixed assets",
+          "raw_financial_inputs": [
+            "Equity",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X54",
+          "feature_name": "constant_capital_fixed_assets",
+          "formula": "Constant capital / fixed assets",
+          "raw_financial_inputs": [
+            "Constant capital",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X55",
+          "feature_name": "working_capital",
+          "formula": "Working capital",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X56",
+          "feature_name": "sales_minus_cost_of_products_sold_sales",
+          "formula": "(Sales - cost of products sold) / sales",
+          "raw_financial_inputs": [
+            "Sales",
+            "cost of products sold"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X57",
+          "feature_name": "current_assets_minus_inventory_minus_short_term_liabilities_over_sales_minus_gross_profit_minus_depreciation",
+          "formula": "(Current assets - inventory - short-term liabilities) / (sales - gross profit - depreciation)",
+          "raw_financial_inputs": [
+            "Current assets",
+            "inventory",
+            "short-term liabilities",
+            "sales",
+            "gross profit",
+            "depreciation"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X58",
+          "feature_name": "total_costs_total_sales",
+          "formula": "Total costs / total sales",
+          "raw_financial_inputs": [
+            "Total costs",
+            "total sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X59",
+          "feature_name": "long_term_liabilities_equity",
+          "formula": "Long-term liabilities / equity",
+          "raw_financial_inputs": [
+            "Long-term liabilities",
+            "equity"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X60",
+          "feature_name": "sales_inventory",
+          "formula": "Sales / inventory",
+          "raw_financial_inputs": [
+            "Sales",
+            "inventory"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X61",
+          "feature_name": "sales_receivables",
+          "formula": "Sales / receivables",
+          "raw_financial_inputs": [
+            "Sales",
+            "receivables"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X62",
+          "feature_name": "short_term_liabilities_times_365_sales",
+          "formula": "(Short-term liabilities × 365) / sales",
+          "raw_financial_inputs": [
+            "Short-term liabilities",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X63",
+          "feature_name": "sales_short_term_liabilities",
+          "formula": "Sales / short-term liabilities",
+          "raw_financial_inputs": [
+            "Sales",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X64",
+          "feature_name": "sales_fixed_assets",
+          "formula": "Sales / fixed assets",
+          "raw_financial_inputs": [
+            "Sales",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        }
+      ],
+      "engineered_feature_names_grouped": [
+        {
+          "uci_id": "X1",
+          "feature_name": "net_profit_total_assets"
+        },
+        {
+          "uci_id": "X2",
+          "feature_name": "total_liabilities_total_assets"
+        },
+        {
+          "uci_id": "X3",
+          "feature_name": "working_capital_total_assets"
+        },
+        {
+          "uci_id": "X4",
+          "feature_name": "current_assets_short_term_liabilities"
+        },
+        {
+          "uci_id": "X5",
+          "feature_name": "cash_securities_receivables_minus_short_term_liabilities_over_operating_expenses_minus_depreciation_times_365"
+        },
+        {
+          "uci_id": "X6",
+          "feature_name": "retained_earnings_total_assets"
+        },
+        {
+          "uci_id": "X7",
+          "feature_name": "ebit_total_assets"
+        },
+        {
+          "uci_id": "X8",
+          "feature_name": "book_value_equity_total_liabilities"
+        },
+        {
+          "uci_id": "X9",
+          "feature_name": "sales_total_assets"
+        },
+        {
+          "uci_id": "X10",
+          "feature_name": "equity_total_assets"
+        },
+        {
+          "uci_id": "X11",
+          "feature_name": "gross_profit_extraordinary_items_financial_expenses_total_assets"
+        },
+        {
+          "uci_id": "X12",
+          "feature_name": "gross_profit_short_term_liabilities"
+        },
+        {
+          "uci_id": "X13",
+          "feature_name": "gross_profit_plus_depreciation_sales"
+        },
+        {
+          "uci_id": "X14",
+          "feature_name": "gross_profit_plus_interest_total_assets"
+        },
+        {
+          "uci_id": "X15",
+          "feature_name": "total_liabilities_times_365_over_gross_profit_plus_depreciation"
+        },
+        {
+          "uci_id": "X16",
+          "feature_name": "gross_profit_plus_depreciation_total_liabilities"
+        },
+        {
+          "uci_id": "X17",
+          "feature_name": "total_assets_total_liabilities"
+        },
+        {
+          "uci_id": "X18",
+          "feature_name": "gross_profit_total_assets"
+        },
+        {
+          "uci_id": "X19",
+          "feature_name": "gross_profit_sales"
+        },
+        {
+          "uci_id": "X20",
+          "feature_name": "inventory_times_365_sales"
+        },
+        {
+          "uci_id": "X22",
+          "feature_name": "operating_profit_total_assets"
+        },
+        {
+          "uci_id": "X23",
+          "feature_name": "net_profit_sales"
+        },
+        {
+          "uci_id": "X24",
+          "feature_name": "gross_profit_3_years_total_assets"
+        },
+        {
+          "uci_id": "X25",
+          "feature_name": "equity_minus_share_capital_total_assets"
+        },
+        {
+          "uci_id": "X26",
+          "feature_name": "net_profit_plus_depreciation_total_liabilities"
+        },
+        {
+          "uci_id": "X27",
+          "feature_name": "operating_profit_financial_expenses"
+        },
+        {
+          "uci_id": "X28",
+          "feature_name": "working_capital_fixed_assets"
+        },
+        {
+          "uci_id": "X29",
+          "feature_name": "log_total_assets"
+        },
+        {
+          "uci_id": "X30",
+          "feature_name": "total_liabilities_minus_cash_sales"
+        },
+        {
+          "uci_id": "X31",
+          "feature_name": "gross_profit_plus_interest_sales"
+        },
+        {
+          "uci_id": "X32",
+          "feature_name": "current_liabilities_times_365_cost_of_products_sold"
+        },
+        {
+          "uci_id": "X33",
+          "feature_name": "operating_expenses_short_term_liabilities"
+        },
+        {
+          "uci_id": "X34",
+          "feature_name": "operating_expenses_total_liabilities"
+        },
+        {
+          "uci_id": "X35",
+          "feature_name": "profit_on_sales_total_assets"
+        },
+        {
+          "uci_id": "X36",
+          "feature_name": "total_sales_total_assets"
+        },
+        {
+          "uci_id": "X38",
+          "feature_name": "constant_capital_total_assets"
+        },
+        {
+          "uci_id": "X39",
+          "feature_name": "profit_on_sales_sales"
+        },
+        {
+          "uci_id": "X40",
+          "feature_name": "current_assets_minus_inventory_minus_receivables_short_term_liabilities"
+        },
+        {
+          "uci_id": "X41",
+          "feature_name": "total_liabilities_over_operating_profit_plus_depreciation_times_12_over_365"
+        },
+        {
+          "uci_id": "X42",
+          "feature_name": "operating_profit_sales"
+        },
+        {
+          "uci_id": "X43",
+          "feature_name": "receivables_plus_inventory_turnover_days"
+        },
+        {
+          "uci_id": "X44",
+          "feature_name": "receivables_times_365_sales"
+        },
+        {
+          "uci_id": "X45",
+          "feature_name": "net_profit_inventory"
+        },
+        {
+          "uci_id": "X46",
+          "feature_name": "current_assets_minus_inventory_short_term_liabilities"
+        },
+        {
+          "uci_id": "X47",
+          "feature_name": "inventory_times_365_cost_of_products_sold"
+        },
+        {
+          "uci_id": "X48",
+          "feature_name": "ebitda_total_assets"
+        },
+        {
+          "uci_id": "X49",
+          "feature_name": "ebitda_sales"
+        },
+        {
+          "uci_id": "X50",
+          "feature_name": "current_assets_total_liabilities"
+        },
+        {
+          "uci_id": "X51",
+          "feature_name": "short_term_liabilities_total_assets"
+        },
+        {
+          "uci_id": "X52",
+          "feature_name": "short_term_liabilities_times_365_cost_of_products_sold"
+        },
+        {
+          "uci_id": "X53",
+          "feature_name": "equity_fixed_assets"
+        },
+        {
+          "uci_id": "X54",
+          "feature_name": "constant_capital_fixed_assets"
+        },
+        {
+          "uci_id": "X55",
+          "feature_name": "working_capital"
+        },
+        {
+          "uci_id": "X56",
+          "feature_name": "sales_minus_cost_of_products_sold_sales"
+        },
+        {
+          "uci_id": "X57",
+          "feature_name": "current_assets_minus_inventory_minus_short_term_liabilities_over_sales_minus_gross_profit_minus_depreciation"
+        },
+        {
+          "uci_id": "X58",
+          "feature_name": "total_costs_total_sales"
+        },
+        {
+          "uci_id": "X59",
+          "feature_name": "long_term_liabilities_equity"
+        },
+        {
+          "uci_id": "X60",
+          "feature_name": "sales_inventory"
+        },
+        {
+          "uci_id": "X61",
+          "feature_name": "sales_receivables"
+        },
+        {
+          "uci_id": "X62",
+          "feature_name": "short_term_liabilities_times_365_sales"
+        },
+        {
+          "uci_id": "X63",
+          "feature_name": "sales_short_term_liabilities"
+        },
+        {
+          "uci_id": "X64",
+          "feature_name": "sales_fixed_assets"
+        }
+      ],
+      "reverse_features_user_inputs": [
+        {
+          "input_name": "Net profit",
+          "mentioned_as": [
+            "Net profit"
+          ]
+        },
+        {
+          "input_name": "total assets",
+          "mentioned_as": [
+            "total assets",
+            "Total assets"
+          ]
+        },
+        {
+          "input_name": "Total liabilities",
+          "mentioned_as": [
+            "Total liabilities",
+            "total liabilities"
+          ]
+        },
+        {
+          "input_name": "Current assets",
+          "mentioned_as": [
+            "Current assets"
+          ]
+        },
+        {
+          "input_name": "current liabilities",
+          "mentioned_as": [
+            "current liabilities",
+            "Current liabilities"
+          ]
+        },
+        {
+          "input_name": "short-term liabilities",
+          "mentioned_as": [
+            "short-term liabilities",
+            "Short-term liabilities"
+          ]
+        },
+        {
+          "input_name": "Cash",
+          "mentioned_as": [
+            "Cash",
+            "cash"
+          ]
+        },
+        {
+          "input_name": "short-term securities",
+          "mentioned_as": [
+            "short-term securities"
+          ]
+        },
+        {
+          "input_name": "receivables",
+          "mentioned_as": [
+            "receivables",
+            "Receivables"
+          ]
+        },
+        {
+          "input_name": "operating expenses",
+          "mentioned_as": [
+            "operating expenses",
+            "Operating expenses"
+          ]
+        },
+        {
+          "input_name": "depreciation",
+          "mentioned_as": [
+            "depreciation"
+          ]
+        },
+        {
+          "input_name": "Retained earnings",
+          "mentioned_as": [
+            "Retained earnings"
+          ]
+        },
+        {
+          "input_name": "EBIT",
+          "mentioned_as": [
+            "EBIT"
+          ]
+        },
+        {
+          "input_name": "Book value of equity",
+          "mentioned_as": [
+            "Book value of equity"
+          ]
+        },
+        {
+          "input_name": "Sales",
+          "mentioned_as": [
+            "Sales",
+            "sales"
+          ]
+        },
+        {
+          "input_name": "Equity",
+          "mentioned_as": [
+            "Equity",
+            "equity"
+          ]
+        },
+        {
+          "input_name": "Gross profit",
+          "mentioned_as": [
+            "Gross profit",
+            "gross profit"
+          ]
+        },
+        {
+          "input_name": "extraordinary items",
+          "mentioned_as": [
+            "extraordinary items"
+          ]
+        },
+        {
+          "input_name": "financial expenses",
+          "mentioned_as": [
+            "financial expenses"
+          ]
+        },
+        {
+          "input_name": "interest",
+          "mentioned_as": [
+            "interest"
+          ]
+        },
+        {
+          "input_name": "Inventory",
+          "mentioned_as": [
+            "Inventory",
+            "inventory"
+          ]
+        },
+        {
+          "input_name": "Operating profit",
+          "mentioned_as": [
+            "Operating profit",
+            "operating profit"
+          ]
+        },
+        {
+          "input_name": "Gross profit for three years",
+          "mentioned_as": [
+            "Gross profit for three years"
+          ]
+        },
+        {
+          "input_name": "total assets (reference year)",
+          "mentioned_as": [
+            "total assets (reference year)"
+          ]
+        },
+        {
+          "input_name": "share capital",
+          "mentioned_as": [
+            "share capital"
+          ]
+        },
+        {
+          "input_name": "fixed assets",
+          "mentioned_as": [
+            "fixed assets"
+          ]
+        },
+        {
+          "input_name": "cost of products sold",
+          "mentioned_as": [
+            "cost of products sold"
+          ]
+        },
+        {
+          "input_name": "Profit on sales",
+          "mentioned_as": [
+            "Profit on sales"
+          ]
+        },
+        {
+          "input_name": "Total sales",
+          "mentioned_as": [
+            "Total sales",
+            "total sales"
+          ]
+        },
+        {
+          "input_name": "Constant capital",
+          "mentioned_as": [
+            "Constant capital"
+          ]
+        },
+        {
+          "input_name": "cost of products sold (exact component convention to verify)",
+          "mentioned_as": [
+            "cost of products sold (exact component convention to verify)"
+          ]
+        },
+        {
+          "input_name": "Total costs",
+          "mentioned_as": [
+            "Total costs"
+          ]
+        },
+        {
+          "input_name": "Long-term liabilities",
+          "mentioned_as": [
+            "Long-term liabilities"
+          ]
+        }
+      ],
+      "reverse_features_count": 33,
+      "reverse_features_note": "These are the unique raw financial input labels referenced by the selected feature formulas. Some may be subtotals, derived statement lines, overlapping accounting concepts, or ambiguous labels; they are not guaranteed to be independent primary accounting entries."
+    },
+    "Model 2 - Basic Financial Data": {
+      "feature_count": 12,
+      "best_threshold": 0.03,
+      "threshold_source": "New threshold selected from OOF predictions in the saved-model retest.",
+      "metrics": {
+        "oof_f1": 0.119349,
+        "test_f1": 0.118519,
+        "test_precision": 0.065844,
+        "test_recall": 0.592593,
+        "test_roc_auc": 0.695677,
+        "test_pr_auc": 0.159004
+      },
+      "engineered_features_used": [
+        {
+          "uci_id": "X29",
+          "feature_name": "log_total_assets",
+          "formula": "Logarithm of total assets",
+          "raw_financial_inputs": [
+            "Total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X9",
+          "feature_name": "sales_total_assets",
+          "formula": "Sales / total assets",
+          "raw_financial_inputs": [
+            "Sales",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X36",
+          "feature_name": "total_sales_total_assets",
+          "formula": "Total sales / total assets",
+          "raw_financial_inputs": [
+            "Total sales",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X3",
+          "feature_name": "working_capital_total_assets",
+          "formula": "Working capital / total assets",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X55",
+          "feature_name": "working_capital",
+          "formula": "Working capital",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X1",
+          "feature_name": "net_profit_total_assets",
+          "formula": "Net profit / total assets",
+          "raw_financial_inputs": [
+            "Net profit",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X64",
+          "feature_name": "sales_fixed_assets",
+          "formula": "Sales / fixed assets",
+          "raw_financial_inputs": [
+            "Sales",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X50",
+          "feature_name": "current_assets_total_liabilities",
+          "formula": "Current assets / total liabilities",
+          "raw_financial_inputs": [
+            "Current assets",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X51",
+          "feature_name": "short_term_liabilities_total_assets",
+          "formula": "Short-term liabilities / total assets",
+          "raw_financial_inputs": [
+            "Short-term liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X28",
+          "feature_name": "working_capital_fixed_assets",
+          "formula": "Working capital / fixed assets",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X23",
+          "feature_name": "net_profit_sales",
+          "formula": "Net profit / sales",
+          "raw_financial_inputs": [
+            "Net profit",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X2",
+          "feature_name": "total_liabilities_total_assets",
+          "formula": "Total liabilities / total assets",
+          "raw_financial_inputs": [
+            "Total liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        }
+      ],
+      "engineered_feature_names_grouped": [
+        {
+          "uci_id": "X29",
+          "feature_name": "log_total_assets"
+        },
+        {
+          "uci_id": "X9",
+          "feature_name": "sales_total_assets"
+        },
+        {
+          "uci_id": "X36",
+          "feature_name": "total_sales_total_assets"
+        },
+        {
+          "uci_id": "X3",
+          "feature_name": "working_capital_total_assets"
+        },
+        {
+          "uci_id": "X55",
+          "feature_name": "working_capital"
+        },
+        {
+          "uci_id": "X1",
+          "feature_name": "net_profit_total_assets"
+        },
+        {
+          "uci_id": "X64",
+          "feature_name": "sales_fixed_assets"
+        },
+        {
+          "uci_id": "X50",
+          "feature_name": "current_assets_total_liabilities"
+        },
+        {
+          "uci_id": "X51",
+          "feature_name": "short_term_liabilities_total_assets"
+        },
+        {
+          "uci_id": "X28",
+          "feature_name": "working_capital_fixed_assets"
+        },
+        {
+          "uci_id": "X23",
+          "feature_name": "net_profit_sales"
+        },
+        {
+          "uci_id": "X2",
+          "feature_name": "total_liabilities_total_assets"
+        }
+      ],
+      "reverse_features_user_inputs": [
+        {
+          "input_name": "Total assets",
+          "mentioned_as": [
+            "Total assets",
+            "total assets"
+          ]
+        },
+        {
+          "input_name": "Sales",
+          "mentioned_as": [
+            "Sales",
+            "sales"
+          ]
+        },
+        {
+          "input_name": "Total sales",
+          "mentioned_as": [
+            "Total sales"
+          ]
+        },
+        {
+          "input_name": "Current assets",
+          "mentioned_as": [
+            "Current assets"
+          ]
+        },
+        {
+          "input_name": "current liabilities",
+          "mentioned_as": [
+            "current liabilities"
+          ]
+        },
+        {
+          "input_name": "Net profit",
+          "mentioned_as": [
+            "Net profit"
+          ]
+        },
+        {
+          "input_name": "fixed assets",
+          "mentioned_as": [
+            "fixed assets"
+          ]
+        },
+        {
+          "input_name": "total liabilities",
+          "mentioned_as": [
+            "total liabilities",
+            "Total liabilities"
+          ]
+        },
+        {
+          "input_name": "Short-term liabilities",
+          "mentioned_as": [
+            "Short-term liabilities"
+          ]
+        }
+      ],
+      "reverse_features_count": 9,
+      "reverse_features_note": "These are the unique raw financial input labels referenced by the selected feature formulas. Some may be subtotals, derived statement lines, overlapping accounting concepts, or ambiguous labels; they are not guaranteed to be independent primary accounting entries."
+    },
+    "Model 3 - Income Statement Detail": {
+      "feature_count": 25,
+      "best_threshold": 0.225,
+      "threshold_source": "New threshold selected from OOF predictions in the saved-model retest.",
+      "metrics": {
+        "oof_f1": 0.64,
+        "test_f1": 0.722222,
+        "test_precision": 0.722222,
+        "test_recall": 0.722222,
+        "test_roc_auc": 0.946595,
+        "test_pr_auc": 0.753928
+      },
+      "engineered_features_used": [
+        {
+          "uci_id": "X29",
+          "feature_name": "log_total_assets",
+          "formula": "Logarithm of total assets",
+          "raw_financial_inputs": [
+            "Total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X9",
+          "feature_name": "sales_total_assets",
+          "formula": "Sales / total assets",
+          "raw_financial_inputs": [
+            "Sales",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X36",
+          "feature_name": "total_sales_total_assets",
+          "formula": "Total sales / total assets",
+          "raw_financial_inputs": [
+            "Total sales",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X3",
+          "feature_name": "working_capital_total_assets",
+          "formula": "Working capital / total assets",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X55",
+          "feature_name": "working_capital",
+          "formula": "Working capital",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X1",
+          "feature_name": "net_profit_total_assets",
+          "formula": "Net profit / total assets",
+          "raw_financial_inputs": [
+            "Net profit",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X64",
+          "feature_name": "sales_fixed_assets",
+          "formula": "Sales / fixed assets",
+          "raw_financial_inputs": [
+            "Sales",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X50",
+          "feature_name": "current_assets_total_liabilities",
+          "formula": "Current assets / total liabilities",
+          "raw_financial_inputs": [
+            "Current assets",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X51",
+          "feature_name": "short_term_liabilities_total_assets",
+          "formula": "Short-term liabilities / total assets",
+          "raw_financial_inputs": [
+            "Short-term liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X28",
+          "feature_name": "working_capital_fixed_assets",
+          "formula": "Working capital / fixed assets",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X23",
+          "feature_name": "net_profit_sales",
+          "formula": "Net profit / sales",
+          "raw_financial_inputs": [
+            "Net profit",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X2",
+          "feature_name": "total_liabilities_total_assets",
+          "formula": "Total liabilities / total assets",
+          "raw_financial_inputs": [
+            "Total liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X34",
+          "feature_name": "operating_expenses_total_liabilities",
+          "formula": "Operating expenses / total liabilities",
+          "raw_financial_inputs": [
+            "Operating expenses",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X27",
+          "feature_name": "operating_profit_financial_expenses",
+          "formula": "Operating profit / financial expenses",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "financial expenses"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X6",
+          "feature_name": "retained_earnings_total_assets",
+          "formula": "Retained earnings / total assets",
+          "raw_financial_inputs": [
+            "Retained earnings",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X33",
+          "feature_name": "operating_expenses_short_term_liabilities",
+          "formula": "Operating expenses / short-term liabilities",
+          "raw_financial_inputs": [
+            "Operating expenses",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X11",
+          "feature_name": "gross_profit_extraordinary_items_financial_expenses_total_assets",
+          "formula": "(Gross profit + extraordinary items + financial expenses) / total assets",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "extraordinary items",
+            "financial expenses",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X25",
+          "feature_name": "equity_minus_share_capital_total_assets",
+          "formula": "(Equity - share capital) / total assets",
+          "raw_financial_inputs": [
+            "Equity",
+            "share capital",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X58",
+          "feature_name": "total_costs_total_sales",
+          "formula": "Total costs / total sales",
+          "raw_financial_inputs": [
+            "Total costs",
+            "total sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X13",
+          "feature_name": "gross_profit_plus_depreciation_sales",
+          "formula": "(Gross profit + depreciation) / sales",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "depreciation",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X12",
+          "feature_name": "gross_profit_short_term_liabilities",
+          "formula": "Gross profit / short-term liabilities",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X26",
+          "feature_name": "net_profit_plus_depreciation_total_liabilities",
+          "formula": "(Net profit + depreciation) / total liabilities",
+          "raw_financial_inputs": [
+            "Net profit",
+            "depreciation",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X22",
+          "feature_name": "operating_profit_total_assets",
+          "formula": "Profit on operating activities / total assets",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X19",
+          "feature_name": "gross_profit_sales",
+          "formula": "Gross profit / sales",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X18",
+          "feature_name": "gross_profit_total_assets",
+          "formula": "Gross profit / total assets",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        }
+      ],
+      "engineered_feature_names_grouped": [
+        {
+          "uci_id": "X29",
+          "feature_name": "log_total_assets"
+        },
+        {
+          "uci_id": "X9",
+          "feature_name": "sales_total_assets"
+        },
+        {
+          "uci_id": "X36",
+          "feature_name": "total_sales_total_assets"
+        },
+        {
+          "uci_id": "X3",
+          "feature_name": "working_capital_total_assets"
+        },
+        {
+          "uci_id": "X55",
+          "feature_name": "working_capital"
+        },
+        {
+          "uci_id": "X1",
+          "feature_name": "net_profit_total_assets"
+        },
+        {
+          "uci_id": "X64",
+          "feature_name": "sales_fixed_assets"
+        },
+        {
+          "uci_id": "X50",
+          "feature_name": "current_assets_total_liabilities"
+        },
+        {
+          "uci_id": "X51",
+          "feature_name": "short_term_liabilities_total_assets"
+        },
+        {
+          "uci_id": "X28",
+          "feature_name": "working_capital_fixed_assets"
+        },
+        {
+          "uci_id": "X23",
+          "feature_name": "net_profit_sales"
+        },
+        {
+          "uci_id": "X2",
+          "feature_name": "total_liabilities_total_assets"
+        },
+        {
+          "uci_id": "X34",
+          "feature_name": "operating_expenses_total_liabilities"
+        },
+        {
+          "uci_id": "X27",
+          "feature_name": "operating_profit_financial_expenses"
+        },
+        {
+          "uci_id": "X6",
+          "feature_name": "retained_earnings_total_assets"
+        },
+        {
+          "uci_id": "X33",
+          "feature_name": "operating_expenses_short_term_liabilities"
+        },
+        {
+          "uci_id": "X11",
+          "feature_name": "gross_profit_extraordinary_items_financial_expenses_total_assets"
+        },
+        {
+          "uci_id": "X25",
+          "feature_name": "equity_minus_share_capital_total_assets"
+        },
+        {
+          "uci_id": "X58",
+          "feature_name": "total_costs_total_sales"
+        },
+        {
+          "uci_id": "X13",
+          "feature_name": "gross_profit_plus_depreciation_sales"
+        },
+        {
+          "uci_id": "X12",
+          "feature_name": "gross_profit_short_term_liabilities"
+        },
+        {
+          "uci_id": "X26",
+          "feature_name": "net_profit_plus_depreciation_total_liabilities"
+        },
+        {
+          "uci_id": "X22",
+          "feature_name": "operating_profit_total_assets"
+        },
+        {
+          "uci_id": "X19",
+          "feature_name": "gross_profit_sales"
+        },
+        {
+          "uci_id": "X18",
+          "feature_name": "gross_profit_total_assets"
+        }
+      ],
+      "reverse_features_user_inputs": [
+        {
+          "input_name": "Total assets",
+          "mentioned_as": [
+            "Total assets",
+            "total assets"
+          ]
+        },
+        {
+          "input_name": "Sales",
+          "mentioned_as": [
+            "Sales",
+            "sales"
+          ]
+        },
+        {
+          "input_name": "Total sales",
+          "mentioned_as": [
+            "Total sales",
+            "total sales"
+          ]
+        },
+        {
+          "input_name": "Current assets",
+          "mentioned_as": [
+            "Current assets"
+          ]
+        },
+        {
+          "input_name": "current liabilities",
+          "mentioned_as": [
+            "current liabilities"
+          ]
+        },
+        {
+          "input_name": "Net profit",
+          "mentioned_as": [
+            "Net profit"
+          ]
+        },
+        {
+          "input_name": "fixed assets",
+          "mentioned_as": [
+            "fixed assets"
+          ]
+        },
+        {
+          "input_name": "total liabilities",
+          "mentioned_as": [
+            "total liabilities",
+            "Total liabilities"
+          ]
+        },
+        {
+          "input_name": "Short-term liabilities",
+          "mentioned_as": [
+            "Short-term liabilities",
+            "short-term liabilities"
+          ]
+        },
+        {
+          "input_name": "Operating expenses",
+          "mentioned_as": [
+            "Operating expenses"
+          ]
+        },
+        {
+          "input_name": "Operating profit",
+          "mentioned_as": [
+            "Operating profit"
+          ]
+        },
+        {
+          "input_name": "financial expenses",
+          "mentioned_as": [
+            "financial expenses"
+          ]
+        },
+        {
+          "input_name": "Retained earnings",
+          "mentioned_as": [
+            "Retained earnings"
+          ]
+        },
+        {
+          "input_name": "Gross profit",
+          "mentioned_as": [
+            "Gross profit"
+          ]
+        },
+        {
+          "input_name": "extraordinary items",
+          "mentioned_as": [
+            "extraordinary items"
+          ]
+        },
+        {
+          "input_name": "Equity",
+          "mentioned_as": [
+            "Equity"
+          ]
+        },
+        {
+          "input_name": "share capital",
+          "mentioned_as": [
+            "share capital"
+          ]
+        },
+        {
+          "input_name": "Total costs",
+          "mentioned_as": [
+            "Total costs"
+          ]
+        },
+        {
+          "input_name": "depreciation",
+          "mentioned_as": [
+            "depreciation"
+          ]
+        }
+      ],
+      "reverse_features_count": 19,
+      "reverse_features_note": "These are the unique raw financial input labels referenced by the selected feature formulas. Some may be subtotals, derived statement lines, overlapping accounting concepts, or ambiguous labels; they are not guaranteed to be independent primary accounting entries."
+    },
+    "Model 4 - Working Capital & Operations": {
+      "feature_count": 40,
+      "best_threshold": 0.195,
+      "threshold_source": "New threshold selected from OOF predictions in the saved-model retest.",
+      "metrics": {
+        "oof_f1": 0.673797,
+        "test_f1": 0.767677,
+        "test_precision": 0.844444,
+        "test_recall": 0.703704,
+        "test_roc_auc": 0.954183,
+        "test_pr_auc": 0.781514
+      },
+      "engineered_features_used": [
+        {
+          "uci_id": "X29",
+          "feature_name": "log_total_assets",
+          "formula": "Logarithm of total assets",
+          "raw_financial_inputs": [
+            "Total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X9",
+          "feature_name": "sales_total_assets",
+          "formula": "Sales / total assets",
+          "raw_financial_inputs": [
+            "Sales",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X36",
+          "feature_name": "total_sales_total_assets",
+          "formula": "Total sales / total assets",
+          "raw_financial_inputs": [
+            "Total sales",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X3",
+          "feature_name": "working_capital_total_assets",
+          "formula": "Working capital / total assets",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X55",
+          "feature_name": "working_capital",
+          "formula": "Working capital",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X1",
+          "feature_name": "net_profit_total_assets",
+          "formula": "Net profit / total assets",
+          "raw_financial_inputs": [
+            "Net profit",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X64",
+          "feature_name": "sales_fixed_assets",
+          "formula": "Sales / fixed assets",
+          "raw_financial_inputs": [
+            "Sales",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X50",
+          "feature_name": "current_assets_total_liabilities",
+          "formula": "Current assets / total liabilities",
+          "raw_financial_inputs": [
+            "Current assets",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X51",
+          "feature_name": "short_term_liabilities_total_assets",
+          "formula": "Short-term liabilities / total assets",
+          "raw_financial_inputs": [
+            "Short-term liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X28",
+          "feature_name": "working_capital_fixed_assets",
+          "formula": "Working capital / fixed assets",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X23",
+          "feature_name": "net_profit_sales",
+          "formula": "Net profit / sales",
+          "raw_financial_inputs": [
+            "Net profit",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X2",
+          "feature_name": "total_liabilities_total_assets",
+          "formula": "Total liabilities / total assets",
+          "raw_financial_inputs": [
+            "Total liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X34",
+          "feature_name": "operating_expenses_total_liabilities",
+          "formula": "Operating expenses / total liabilities",
+          "raw_financial_inputs": [
+            "Operating expenses",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X27",
+          "feature_name": "operating_profit_financial_expenses",
+          "formula": "Operating profit / financial expenses",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "financial expenses"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X6",
+          "feature_name": "retained_earnings_total_assets",
+          "formula": "Retained earnings / total assets",
+          "raw_financial_inputs": [
+            "Retained earnings",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X33",
+          "feature_name": "operating_expenses_short_term_liabilities",
+          "formula": "Operating expenses / short-term liabilities",
+          "raw_financial_inputs": [
+            "Operating expenses",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X11",
+          "feature_name": "gross_profit_extraordinary_items_financial_expenses_total_assets",
+          "formula": "(Gross profit + extraordinary items + financial expenses) / total assets",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "extraordinary items",
+            "financial expenses",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X25",
+          "feature_name": "equity_minus_share_capital_total_assets",
+          "formula": "(Equity - share capital) / total assets",
+          "raw_financial_inputs": [
+            "Equity",
+            "share capital",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X58",
+          "feature_name": "total_costs_total_sales",
+          "formula": "Total costs / total sales",
+          "raw_financial_inputs": [
+            "Total costs",
+            "total sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X13",
+          "feature_name": "gross_profit_plus_depreciation_sales",
+          "formula": "(Gross profit + depreciation) / sales",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "depreciation",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X12",
+          "feature_name": "gross_profit_short_term_liabilities",
+          "formula": "Gross profit / short-term liabilities",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X26",
+          "feature_name": "net_profit_plus_depreciation_total_liabilities",
+          "formula": "(Net profit + depreciation) / total liabilities",
+          "raw_financial_inputs": [
+            "Net profit",
+            "depreciation",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X22",
+          "feature_name": "operating_profit_total_assets",
+          "formula": "Profit on operating activities / total assets",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X19",
+          "feature_name": "gross_profit_sales",
+          "formula": "Gross profit / sales",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X18",
+          "feature_name": "gross_profit_total_assets",
+          "formula": "Gross profit / total assets",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X5",
+          "feature_name": "cash_securities_receivables_minus_short_term_liabilities_over_operating_expenses_minus_depreciation_times_365",
+          "formula": "[(Cash + short-term securities + receivables - short-term liabilities) / (operating expenses - depreciation)] × 365",
+          "raw_financial_inputs": [
+            "Cash",
+            "short-term securities",
+            "receivables",
+            "short-term liabilities",
+            "operating expenses",
+            "depreciation"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X47",
+          "feature_name": "inventory_times_365_cost_of_products_sold",
+          "formula": "(Inventory × 365) / cost of products sold",
+          "raw_financial_inputs": [
+            "Inventory",
+            "cost of products sold"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X40",
+          "feature_name": "current_assets_minus_inventory_minus_receivables_short_term_liabilities",
+          "formula": "(Current assets - inventory - receivables) / short-term liabilities",
+          "raw_financial_inputs": [
+            "Current assets",
+            "inventory",
+            "receivables",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X44",
+          "feature_name": "receivables_times_365_sales",
+          "formula": "(Receivables × 365) / sales",
+          "raw_financial_inputs": [
+            "Receivables",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X41",
+          "feature_name": "total_liabilities_over_operating_profit_plus_depreciation_times_12_over_365",
+          "formula": "Total liabilities / [(operating profit + depreciation) × (12/365)]",
+          "raw_financial_inputs": [
+            "Total liabilities",
+            "operating profit",
+            "depreciation"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X45",
+          "feature_name": "net_profit_inventory",
+          "formula": "Net profit / inventory",
+          "raw_financial_inputs": [
+            "Net profit",
+            "inventory"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X52",
+          "feature_name": "short_term_liabilities_times_365_cost_of_products_sold",
+          "formula": "(Short-term liabilities × 365) / cost of products sold",
+          "raw_financial_inputs": [
+            "Short-term liabilities",
+            "cost of products sold"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X30",
+          "feature_name": "total_liabilities_minus_cash_sales",
+          "formula": "(Total liabilities - cash) / sales",
+          "raw_financial_inputs": [
+            "Total liabilities",
+            "cash",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X32",
+          "feature_name": "current_liabilities_times_365_cost_of_products_sold",
+          "formula": "(Current liabilities × 365) / cost of products sold",
+          "raw_financial_inputs": [
+            "Current liabilities",
+            "cost of products sold"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X56",
+          "feature_name": "sales_minus_cost_of_products_sold_sales",
+          "formula": "(Sales - cost of products sold) / sales",
+          "raw_financial_inputs": [
+            "Sales",
+            "cost of products sold"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X42",
+          "feature_name": "operating_profit_sales",
+          "formula": "Operating profit / sales",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X54",
+          "feature_name": "constant_capital_fixed_assets",
+          "formula": "Constant capital / fixed assets",
+          "raw_financial_inputs": [
+            "Constant capital",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X16",
+          "feature_name": "gross_profit_plus_depreciation_total_liabilities",
+          "formula": "(Gross profit + depreciation) / total liabilities",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "depreciation",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X61",
+          "feature_name": "sales_receivables",
+          "formula": "Sales / receivables",
+          "raw_financial_inputs": [
+            "Sales",
+            "receivables"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X60",
+          "feature_name": "sales_inventory",
+          "formula": "Sales / inventory",
+          "raw_financial_inputs": [
+            "Sales",
+            "inventory"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        }
+      ],
+      "engineered_feature_names_grouped": [
+        {
+          "uci_id": "X29",
+          "feature_name": "log_total_assets"
+        },
+        {
+          "uci_id": "X9",
+          "feature_name": "sales_total_assets"
+        },
+        {
+          "uci_id": "X36",
+          "feature_name": "total_sales_total_assets"
+        },
+        {
+          "uci_id": "X3",
+          "feature_name": "working_capital_total_assets"
+        },
+        {
+          "uci_id": "X55",
+          "feature_name": "working_capital"
+        },
+        {
+          "uci_id": "X1",
+          "feature_name": "net_profit_total_assets"
+        },
+        {
+          "uci_id": "X64",
+          "feature_name": "sales_fixed_assets"
+        },
+        {
+          "uci_id": "X50",
+          "feature_name": "current_assets_total_liabilities"
+        },
+        {
+          "uci_id": "X51",
+          "feature_name": "short_term_liabilities_total_assets"
+        },
+        {
+          "uci_id": "X28",
+          "feature_name": "working_capital_fixed_assets"
+        },
+        {
+          "uci_id": "X23",
+          "feature_name": "net_profit_sales"
+        },
+        {
+          "uci_id": "X2",
+          "feature_name": "total_liabilities_total_assets"
+        },
+        {
+          "uci_id": "X34",
+          "feature_name": "operating_expenses_total_liabilities"
+        },
+        {
+          "uci_id": "X27",
+          "feature_name": "operating_profit_financial_expenses"
+        },
+        {
+          "uci_id": "X6",
+          "feature_name": "retained_earnings_total_assets"
+        },
+        {
+          "uci_id": "X33",
+          "feature_name": "operating_expenses_short_term_liabilities"
+        },
+        {
+          "uci_id": "X11",
+          "feature_name": "gross_profit_extraordinary_items_financial_expenses_total_assets"
+        },
+        {
+          "uci_id": "X25",
+          "feature_name": "equity_minus_share_capital_total_assets"
+        },
+        {
+          "uci_id": "X58",
+          "feature_name": "total_costs_total_sales"
+        },
+        {
+          "uci_id": "X13",
+          "feature_name": "gross_profit_plus_depreciation_sales"
+        },
+        {
+          "uci_id": "X12",
+          "feature_name": "gross_profit_short_term_liabilities"
+        },
+        {
+          "uci_id": "X26",
+          "feature_name": "net_profit_plus_depreciation_total_liabilities"
+        },
+        {
+          "uci_id": "X22",
+          "feature_name": "operating_profit_total_assets"
+        },
+        {
+          "uci_id": "X19",
+          "feature_name": "gross_profit_sales"
+        },
+        {
+          "uci_id": "X18",
+          "feature_name": "gross_profit_total_assets"
+        },
+        {
+          "uci_id": "X5",
+          "feature_name": "cash_securities_receivables_minus_short_term_liabilities_over_operating_expenses_minus_depreciation_times_365"
+        },
+        {
+          "uci_id": "X47",
+          "feature_name": "inventory_times_365_cost_of_products_sold"
+        },
+        {
+          "uci_id": "X40",
+          "feature_name": "current_assets_minus_inventory_minus_receivables_short_term_liabilities"
+        },
+        {
+          "uci_id": "X44",
+          "feature_name": "receivables_times_365_sales"
+        },
+        {
+          "uci_id": "X41",
+          "feature_name": "total_liabilities_over_operating_profit_plus_depreciation_times_12_over_365"
+        },
+        {
+          "uci_id": "X45",
+          "feature_name": "net_profit_inventory"
+        },
+        {
+          "uci_id": "X52",
+          "feature_name": "short_term_liabilities_times_365_cost_of_products_sold"
+        },
+        {
+          "uci_id": "X30",
+          "feature_name": "total_liabilities_minus_cash_sales"
+        },
+        {
+          "uci_id": "X32",
+          "feature_name": "current_liabilities_times_365_cost_of_products_sold"
+        },
+        {
+          "uci_id": "X56",
+          "feature_name": "sales_minus_cost_of_products_sold_sales"
+        },
+        {
+          "uci_id": "X42",
+          "feature_name": "operating_profit_sales"
+        },
+        {
+          "uci_id": "X54",
+          "feature_name": "constant_capital_fixed_assets"
+        },
+        {
+          "uci_id": "X16",
+          "feature_name": "gross_profit_plus_depreciation_total_liabilities"
+        },
+        {
+          "uci_id": "X61",
+          "feature_name": "sales_receivables"
+        },
+        {
+          "uci_id": "X60",
+          "feature_name": "sales_inventory"
+        }
+      ],
+      "reverse_features_user_inputs": [
+        {
+          "input_name": "Total assets",
+          "mentioned_as": [
+            "Total assets",
+            "total assets"
+          ]
+        },
+        {
+          "input_name": "Sales",
+          "mentioned_as": [
+            "Sales",
+            "sales"
+          ]
+        },
+        {
+          "input_name": "Total sales",
+          "mentioned_as": [
+            "Total sales",
+            "total sales"
+          ]
+        },
+        {
+          "input_name": "Current assets",
+          "mentioned_as": [
+            "Current assets"
+          ]
+        },
+        {
+          "input_name": "current liabilities",
+          "mentioned_as": [
+            "current liabilities",
+            "Current liabilities"
+          ]
+        },
+        {
+          "input_name": "Net profit",
+          "mentioned_as": [
+            "Net profit"
+          ]
+        },
+        {
+          "input_name": "fixed assets",
+          "mentioned_as": [
+            "fixed assets"
+          ]
+        },
+        {
+          "input_name": "total liabilities",
+          "mentioned_as": [
+            "total liabilities",
+            "Total liabilities"
+          ]
+        },
+        {
+          "input_name": "Short-term liabilities",
+          "mentioned_as": [
+            "Short-term liabilities",
+            "short-term liabilities"
+          ]
+        },
+        {
+          "input_name": "Operating expenses",
+          "mentioned_as": [
+            "Operating expenses",
+            "operating expenses"
+          ]
+        },
+        {
+          "input_name": "Operating profit",
+          "mentioned_as": [
+            "Operating profit",
+            "operating profit"
+          ]
+        },
+        {
+          "input_name": "financial expenses",
+          "mentioned_as": [
+            "financial expenses"
+          ]
+        },
+        {
+          "input_name": "Retained earnings",
+          "mentioned_as": [
+            "Retained earnings"
+          ]
+        },
+        {
+          "input_name": "Gross profit",
+          "mentioned_as": [
+            "Gross profit"
+          ]
+        },
+        {
+          "input_name": "extraordinary items",
+          "mentioned_as": [
+            "extraordinary items"
+          ]
+        },
+        {
+          "input_name": "Equity",
+          "mentioned_as": [
+            "Equity"
+          ]
+        },
+        {
+          "input_name": "share capital",
+          "mentioned_as": [
+            "share capital"
+          ]
+        },
+        {
+          "input_name": "Total costs",
+          "mentioned_as": [
+            "Total costs"
+          ]
+        },
+        {
+          "input_name": "depreciation",
+          "mentioned_as": [
+            "depreciation"
+          ]
+        },
+        {
+          "input_name": "Cash",
+          "mentioned_as": [
+            "Cash",
+            "cash"
+          ]
+        },
+        {
+          "input_name": "short-term securities",
+          "mentioned_as": [
+            "short-term securities"
+          ]
+        },
+        {
+          "input_name": "receivables",
+          "mentioned_as": [
+            "receivables",
+            "Receivables"
+          ]
+        },
+        {
+          "input_name": "Inventory",
+          "mentioned_as": [
+            "Inventory",
+            "inventory"
+          ]
+        },
+        {
+          "input_name": "cost of products sold",
+          "mentioned_as": [
+            "cost of products sold"
+          ]
+        },
+        {
+          "input_name": "Constant capital",
+          "mentioned_as": [
+            "Constant capital"
+          ]
+        }
+      ],
+      "reverse_features_count": 25,
+      "reverse_features_note": "These are the unique raw financial input labels referenced by the selected feature formulas. Some may be subtotals, derived statement lines, overlapping accounting concepts, or ambiguous labels; they are not guaranteed to be independent primary accounting entries."
+    },
+    "Model 5 - Advanced Financial Data": {
+      "feature_count": 52,
+      "best_threshold": 0.175,
+      "threshold_source": "New threshold selected from OOF predictions in the saved-model retest.",
+      "metrics": {
+        "oof_f1": 0.673913,
+        "test_f1": 0.727273,
+        "test_precision": 0.8,
+        "test_recall": 0.666667,
+        "test_roc_auc": 0.960484,
+        "test_pr_auc": 0.781108
+      },
+      "engineered_features_used": [
+        {
+          "uci_id": "X29",
+          "feature_name": "log_total_assets",
+          "formula": "Logarithm of total assets",
+          "raw_financial_inputs": [
+            "Total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X9",
+          "feature_name": "sales_total_assets",
+          "formula": "Sales / total assets",
+          "raw_financial_inputs": [
+            "Sales",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X36",
+          "feature_name": "total_sales_total_assets",
+          "formula": "Total sales / total assets",
+          "raw_financial_inputs": [
+            "Total sales",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X3",
+          "feature_name": "working_capital_total_assets",
+          "formula": "Working capital / total assets",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X55",
+          "feature_name": "working_capital",
+          "formula": "Working capital",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X1",
+          "feature_name": "net_profit_total_assets",
+          "formula": "Net profit / total assets",
+          "raw_financial_inputs": [
+            "Net profit",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X64",
+          "feature_name": "sales_fixed_assets",
+          "formula": "Sales / fixed assets",
+          "raw_financial_inputs": [
+            "Sales",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X50",
+          "feature_name": "current_assets_total_liabilities",
+          "formula": "Current assets / total liabilities",
+          "raw_financial_inputs": [
+            "Current assets",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X51",
+          "feature_name": "short_term_liabilities_total_assets",
+          "formula": "Short-term liabilities / total assets",
+          "raw_financial_inputs": [
+            "Short-term liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X28",
+          "feature_name": "working_capital_fixed_assets",
+          "formula": "Working capital / fixed assets",
+          "raw_financial_inputs": [
+            "Current assets",
+            "current liabilities",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X23",
+          "feature_name": "net_profit_sales",
+          "formula": "Net profit / sales",
+          "raw_financial_inputs": [
+            "Net profit",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X2",
+          "feature_name": "total_liabilities_total_assets",
+          "formula": "Total liabilities / total assets",
+          "raw_financial_inputs": [
+            "Total liabilities",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X34",
+          "feature_name": "operating_expenses_total_liabilities",
+          "formula": "Operating expenses / total liabilities",
+          "raw_financial_inputs": [
+            "Operating expenses",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X27",
+          "feature_name": "operating_profit_financial_expenses",
+          "formula": "Operating profit / financial expenses",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "financial expenses"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X6",
+          "feature_name": "retained_earnings_total_assets",
+          "formula": "Retained earnings / total assets",
+          "raw_financial_inputs": [
+            "Retained earnings",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X33",
+          "feature_name": "operating_expenses_short_term_liabilities",
+          "formula": "Operating expenses / short-term liabilities",
+          "raw_financial_inputs": [
+            "Operating expenses",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X11",
+          "feature_name": "gross_profit_extraordinary_items_financial_expenses_total_assets",
+          "formula": "(Gross profit + extraordinary items + financial expenses) / total assets",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "extraordinary items",
+            "financial expenses",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X25",
+          "feature_name": "equity_minus_share_capital_total_assets",
+          "formula": "(Equity - share capital) / total assets",
+          "raw_financial_inputs": [
+            "Equity",
+            "share capital",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X58",
+          "feature_name": "total_costs_total_sales",
+          "formula": "Total costs / total sales",
+          "raw_financial_inputs": [
+            "Total costs",
+            "total sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X13",
+          "feature_name": "gross_profit_plus_depreciation_sales",
+          "formula": "(Gross profit + depreciation) / sales",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "depreciation",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X12",
+          "feature_name": "gross_profit_short_term_liabilities",
+          "formula": "Gross profit / short-term liabilities",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X26",
+          "feature_name": "net_profit_plus_depreciation_total_liabilities",
+          "formula": "(Net profit + depreciation) / total liabilities",
+          "raw_financial_inputs": [
+            "Net profit",
+            "depreciation",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X22",
+          "feature_name": "operating_profit_total_assets",
+          "formula": "Profit on operating activities / total assets",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X19",
+          "feature_name": "gross_profit_sales",
+          "formula": "Gross profit / sales",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X18",
+          "feature_name": "gross_profit_total_assets",
+          "formula": "Gross profit / total assets",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X5",
+          "feature_name": "cash_securities_receivables_minus_short_term_liabilities_over_operating_expenses_minus_depreciation_times_365",
+          "formula": "[(Cash + short-term securities + receivables - short-term liabilities) / (operating expenses - depreciation)] × 365",
+          "raw_financial_inputs": [
+            "Cash",
+            "short-term securities",
+            "receivables",
+            "short-term liabilities",
+            "operating expenses",
+            "depreciation"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X47",
+          "feature_name": "inventory_times_365_cost_of_products_sold",
+          "formula": "(Inventory × 365) / cost of products sold",
+          "raw_financial_inputs": [
+            "Inventory",
+            "cost of products sold"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X40",
+          "feature_name": "current_assets_minus_inventory_minus_receivables_short_term_liabilities",
+          "formula": "(Current assets - inventory - receivables) / short-term liabilities",
+          "raw_financial_inputs": [
+            "Current assets",
+            "inventory",
+            "receivables",
+            "short-term liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X44",
+          "feature_name": "receivables_times_365_sales",
+          "formula": "(Receivables × 365) / sales",
+          "raw_financial_inputs": [
+            "Receivables",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X41",
+          "feature_name": "total_liabilities_over_operating_profit_plus_depreciation_times_12_over_365",
+          "formula": "Total liabilities / [(operating profit + depreciation) × (12/365)]",
+          "raw_financial_inputs": [
+            "Total liabilities",
+            "operating profit",
+            "depreciation"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X45",
+          "feature_name": "net_profit_inventory",
+          "formula": "Net profit / inventory",
+          "raw_financial_inputs": [
+            "Net profit",
+            "inventory"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X52",
+          "feature_name": "short_term_liabilities_times_365_cost_of_products_sold",
+          "formula": "(Short-term liabilities × 365) / cost of products sold",
+          "raw_financial_inputs": [
+            "Short-term liabilities",
+            "cost of products sold"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X30",
+          "feature_name": "total_liabilities_minus_cash_sales",
+          "formula": "(Total liabilities - cash) / sales",
+          "raw_financial_inputs": [
+            "Total liabilities",
+            "cash",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X32",
+          "feature_name": "current_liabilities_times_365_cost_of_products_sold",
+          "formula": "(Current liabilities × 365) / cost of products sold",
+          "raw_financial_inputs": [
+            "Current liabilities",
+            "cost of products sold"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X56",
+          "feature_name": "sales_minus_cost_of_products_sold_sales",
+          "formula": "(Sales - cost of products sold) / sales",
+          "raw_financial_inputs": [
+            "Sales",
+            "cost of products sold"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X42",
+          "feature_name": "operating_profit_sales",
+          "formula": "Operating profit / sales",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X54",
+          "feature_name": "constant_capital_fixed_assets",
+          "formula": "Constant capital / fixed assets",
+          "raw_financial_inputs": [
+            "Constant capital",
+            "fixed assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X16",
+          "feature_name": "gross_profit_plus_depreciation_total_liabilities",
+          "formula": "(Gross profit + depreciation) / total liabilities",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "depreciation",
+            "total liabilities"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X61",
+          "feature_name": "sales_receivables",
+          "formula": "Sales / receivables",
+          "raw_financial_inputs": [
+            "Sales",
+            "receivables"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X60",
+          "feature_name": "sales_inventory",
+          "formula": "Sales / inventory",
+          "raw_financial_inputs": [
+            "Sales",
+            "inventory"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X38",
+          "feature_name": "constant_capital_total_assets",
+          "formula": "Constant capital / total assets",
+          "raw_financial_inputs": [
+            "Constant capital",
+            "total assets"
+          ],
+          "formula_review_status": "Needs accounting-definition verification",
+          "formula_review_note": "UCI names constant capital but does not define its exact component composition in the attribute description. Do not assume a formula such as equity + long-term debt without source confirmation.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X7",
+          "feature_name": "ebit_total_assets",
+          "formula": "EBIT / total assets",
+          "raw_financial_inputs": [
+            "EBIT",
+            "total assets"
+          ],
+          "formula_review_status": "Mapping verification",
+          "formula_review_note": "UCI calls the numerator EBIT; mapping it to Egyptian statement lines may require reconciliation with operating profit and finance/non-operating items.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X57",
+          "feature_name": "current_assets_minus_inventory_minus_short_term_liabilities_over_sales_minus_gross_profit_minus_depreciation",
+          "formula": "(Current assets - inventory - short-term liabilities) / (sales - gross profit - depreciation)",
+          "raw_financial_inputs": [
+            "Current assets",
+            "inventory",
+            "short-term liabilities",
+            "sales",
+            "gross profit",
+            "depreciation"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X43",
+          "feature_name": "receivables_plus_inventory_turnover_days",
+          "formula": "Receivables + inventory turnover in days",
+          "raw_financial_inputs": [
+            "Receivables",
+            "inventory",
+            "sales",
+            "cost of products sold (exact component convention to verify)"
+          ],
+          "formula_review_status": "Insufficient formula detail",
+          "formula_review_note": "UCI describes rotation receivables + inventory turnover in days, but does not spell out the exact arithmetic. Do not calculate from raw statements until the original feature-construction definition is verified.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X15",
+          "feature_name": "total_liabilities_times_365_over_gross_profit_plus_depreciation",
+          "formula": "(Total liabilities × 365) / (gross profit + depreciation)",
+          "raw_financial_inputs": [
+            "Total liabilities",
+            "gross profit",
+            "depreciation"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X48",
+          "feature_name": "ebitda_total_assets",
+          "formula": "EBITDA (profit on operating activities - depreciation) / total assets",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "depreciation",
+            "total assets"
+          ],
+          "formula_review_status": "Accounting-convention verification",
+          "formula_review_note": "UCI wording labels EBITDA as (profit on operating activities - depreciation) / total assets. This wording may conflict with common EBITDA conventions. Preserve the source wording and verify before recomputing.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X49",
+          "feature_name": "ebitda_sales",
+          "formula": "EBITDA (profit on operating activities - depreciation) / sales",
+          "raw_financial_inputs": [
+            "Operating profit",
+            "depreciation",
+            "sales"
+          ],
+          "formula_review_status": "Accounting-convention verification",
+          "formula_review_note": "UCI wording labels EBITDA as (profit on operating activities - depreciation) / sales. This wording may conflict with common EBITDA conventions. Preserve the source wording and verify before recomputing.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X14",
+          "feature_name": "gross_profit_plus_interest_total_assets",
+          "formula": "(Gross profit + interest) / total assets",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "interest",
+            "total assets"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X31",
+          "feature_name": "gross_profit_plus_interest_sales",
+          "formula": "(Gross profit + interest) / sales",
+          "raw_financial_inputs": [
+            "Gross profit",
+            "interest",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X20",
+          "feature_name": "inventory_times_365_sales",
+          "formula": "(Inventory × 365) / sales",
+          "raw_financial_inputs": [
+            "Inventory",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X62",
+          "feature_name": "short_term_liabilities_times_365_sales",
+          "formula": "(Short-term liabilities × 365) / sales",
+          "raw_financial_inputs": [
+            "Short-term liabilities",
+            "sales"
+          ],
+          "formula_review_status": "UCI description available",
+          "formula_review_note": "Formula description follows UCI attribute information; local account mapping still requires review.",
+          "formula_source_status": "UCI attribute description"
+        },
+        {
+          "uci_id": "X8",
+          "feature_name": "book_value_equity_total_liabilities",
+          "formula": "Book value of equity / total liabilities",
+          "raw_financial_inputs": [
+            "Book value of equity",
+            "total liabilities"
+          ],
+          "formula_review_status": "Mapping verification",
+          "formula_review_note": "Book value of equity may map to reported equity/net assets, but confirm the source accounting definition and any minority-interest treatment.",
+          "formula_source_status": "UCI attribute description"
+        }
+      ],
+      "engineered_feature_names_grouped": [
+        {
+          "uci_id": "X29",
+          "feature_name": "log_total_assets"
+        },
+        {
+          "uci_id": "X9",
+          "feature_name": "sales_total_assets"
+        },
+        {
+          "uci_id": "X36",
+          "feature_name": "total_sales_total_assets"
+        },
+        {
+          "uci_id": "X3",
+          "feature_name": "working_capital_total_assets"
+        },
+        {
+          "uci_id": "X55",
+          "feature_name": "working_capital"
+        },
+        {
+          "uci_id": "X1",
+          "feature_name": "net_profit_total_assets"
+        },
+        {
+          "uci_id": "X64",
+          "feature_name": "sales_fixed_assets"
+        },
+        {
+          "uci_id": "X50",
+          "feature_name": "current_assets_total_liabilities"
+        },
+        {
+          "uci_id": "X51",
+          "feature_name": "short_term_liabilities_total_assets"
+        },
+        {
+          "uci_id": "X28",
+          "feature_name": "working_capital_fixed_assets"
+        },
+        {
+          "uci_id": "X23",
+          "feature_name": "net_profit_sales"
+        },
+        {
+          "uci_id": "X2",
+          "feature_name": "total_liabilities_total_assets"
+        },
+        {
+          "uci_id": "X34",
+          "feature_name": "operating_expenses_total_liabilities"
+        },
+        {
+          "uci_id": "X27",
+          "feature_name": "operating_profit_financial_expenses"
+        },
+        {
+          "uci_id": "X6",
+          "feature_name": "retained_earnings_total_assets"
+        },
+        {
+          "uci_id": "X33",
+          "feature_name": "operating_expenses_short_term_liabilities"
+        },
+        {
+          "uci_id": "X11",
+          "feature_name": "gross_profit_extraordinary_items_financial_expenses_total_assets"
+        },
+        {
+          "uci_id": "X25",
+          "feature_name": "equity_minus_share_capital_total_assets"
+        },
+        {
+          "uci_id": "X58",
+          "feature_name": "total_costs_total_sales"
+        },
+        {
+          "uci_id": "X13",
+          "feature_name": "gross_profit_plus_depreciation_sales"
+        },
+        {
+          "uci_id": "X12",
+          "feature_name": "gross_profit_short_term_liabilities"
+        },
+        {
+          "uci_id": "X26",
+          "feature_name": "net_profit_plus_depreciation_total_liabilities"
+        },
+        {
+          "uci_id": "X22",
+          "feature_name": "operating_profit_total_assets"
+        },
+        {
+          "uci_id": "X19",
+          "feature_name": "gross_profit_sales"
+        },
+        {
+          "uci_id": "X18",
+          "feature_name": "gross_profit_total_assets"
+        },
+        {
+          "uci_id": "X5",
+          "feature_name": "cash_securities_receivables_minus_short_term_liabilities_over_operating_expenses_minus_depreciation_times_365"
+        },
+        {
+          "uci_id": "X47",
+          "feature_name": "inventory_times_365_cost_of_products_sold"
+        },
+        {
+          "uci_id": "X40",
+          "feature_name": "current_assets_minus_inventory_minus_receivables_short_term_liabilities"
+        },
+        {
+          "uci_id": "X44",
+          "feature_name": "receivables_times_365_sales"
+        },
+        {
+          "uci_id": "X41",
+          "feature_name": "total_liabilities_over_operating_profit_plus_depreciation_times_12_over_365"
+        },
+        {
+          "uci_id": "X45",
+          "feature_name": "net_profit_inventory"
+        },
+        {
+          "uci_id": "X52",
+          "feature_name": "short_term_liabilities_times_365_cost_of_products_sold"
+        },
+        {
+          "uci_id": "X30",
+          "feature_name": "total_liabilities_minus_cash_sales"
+        },
+        {
+          "uci_id": "X32",
+          "feature_name": "current_liabilities_times_365_cost_of_products_sold"
+        },
+        {
+          "uci_id": "X56",
+          "feature_name": "sales_minus_cost_of_products_sold_sales"
+        },
+        {
+          "uci_id": "X42",
+          "feature_name": "operating_profit_sales"
+        },
+        {
+          "uci_id": "X54",
+          "feature_name": "constant_capital_fixed_assets"
+        },
+        {
+          "uci_id": "X16",
+          "feature_name": "gross_profit_plus_depreciation_total_liabilities"
+        },
+        {
+          "uci_id": "X61",
+          "feature_name": "sales_receivables"
+        },
+        {
+          "uci_id": "X60",
+          "feature_name": "sales_inventory"
+        },
+        {
+          "uci_id": "X38",
+          "feature_name": "constant_capital_total_assets"
+        },
+        {
+          "uci_id": "X7",
+          "feature_name": "ebit_total_assets"
+        },
+        {
+          "uci_id": "X57",
+          "feature_name": "current_assets_minus_inventory_minus_short_term_liabilities_over_sales_minus_gross_profit_minus_depreciation"
+        },
+        {
+          "uci_id": "X43",
+          "feature_name": "receivables_plus_inventory_turnover_days"
+        },
+        {
+          "uci_id": "X15",
+          "feature_name": "total_liabilities_times_365_over_gross_profit_plus_depreciation"
+        },
+        {
+          "uci_id": "X48",
+          "feature_name": "ebitda_total_assets"
+        },
+        {
+          "uci_id": "X49",
+          "feature_name": "ebitda_sales"
+        },
+        {
+          "uci_id": "X14",
+          "feature_name": "gross_profit_plus_interest_total_assets"
+        },
+        {
+          "uci_id": "X31",
+          "feature_name": "gross_profit_plus_interest_sales"
+        },
+        {
+          "uci_id": "X20",
+          "feature_name": "inventory_times_365_sales"
+        },
+        {
+          "uci_id": "X62",
+          "feature_name": "short_term_liabilities_times_365_sales"
+        },
+        {
+          "uci_id": "X8",
+          "feature_name": "book_value_equity_total_liabilities"
+        }
+      ],
+      "reverse_features_user_inputs": [
+        {
+          "input_name": "Total assets",
+          "mentioned_as": [
+            "Total assets",
+            "total assets"
+          ]
+        },
+        {
+          "input_name": "Sales",
+          "mentioned_as": [
+            "Sales",
+            "sales"
+          ]
+        },
+        {
+          "input_name": "Total sales",
+          "mentioned_as": [
+            "Total sales",
+            "total sales"
+          ]
+        },
+        {
+          "input_name": "Current assets",
+          "mentioned_as": [
+            "Current assets"
+          ]
+        },
+        {
+          "input_name": "current liabilities",
+          "mentioned_as": [
+            "current liabilities",
+            "Current liabilities"
+          ]
+        },
+        {
+          "input_name": "Net profit",
+          "mentioned_as": [
+            "Net profit"
+          ]
+        },
+        {
+          "input_name": "fixed assets",
+          "mentioned_as": [
+            "fixed assets"
+          ]
+        },
+        {
+          "input_name": "total liabilities",
+          "mentioned_as": [
+            "total liabilities",
+            "Total liabilities"
+          ]
+        },
+        {
+          "input_name": "Short-term liabilities",
+          "mentioned_as": [
+            "Short-term liabilities",
+            "short-term liabilities"
+          ]
+        },
+        {
+          "input_name": "Operating expenses",
+          "mentioned_as": [
+            "Operating expenses",
+            "operating expenses"
+          ]
+        },
+        {
+          "input_name": "Operating profit",
+          "mentioned_as": [
+            "Operating profit",
+            "operating profit"
+          ]
+        },
+        {
+          "input_name": "financial expenses",
+          "mentioned_as": [
+            "financial expenses"
+          ]
+        },
+        {
+          "input_name": "Retained earnings",
+          "mentioned_as": [
+            "Retained earnings"
+          ]
+        },
+        {
+          "input_name": "Gross profit",
+          "mentioned_as": [
+            "Gross profit",
+            "gross profit"
+          ]
+        },
+        {
+          "input_name": "extraordinary items",
+          "mentioned_as": [
+            "extraordinary items"
+          ]
+        },
+        {
+          "input_name": "Equity",
+          "mentioned_as": [
+            "Equity"
+          ]
+        },
+        {
+          "input_name": "share capital",
+          "mentioned_as": [
+            "share capital"
+          ]
+        },
+        {
+          "input_name": "Total costs",
+          "mentioned_as": [
+            "Total costs"
+          ]
+        },
+        {
+          "input_name": "depreciation",
+          "mentioned_as": [
+            "depreciation"
+          ]
+        },
+        {
+          "input_name": "Cash",
+          "mentioned_as": [
+            "Cash",
+            "cash"
+          ]
+        },
+        {
+          "input_name": "short-term securities",
+          "mentioned_as": [
+            "short-term securities"
+          ]
+        },
+        {
+          "input_name": "receivables",
+          "mentioned_as": [
+            "receivables",
+            "Receivables"
+          ]
+        },
+        {
+          "input_name": "Inventory",
+          "mentioned_as": [
+            "Inventory",
+            "inventory"
+          ]
+        },
+        {
+          "input_name": "cost of products sold",
+          "mentioned_as": [
+            "cost of products sold"
+          ]
+        },
+        {
+          "input_name": "Constant capital",
+          "mentioned_as": [
+            "Constant capital"
+          ]
+        },
+        {
+          "input_name": "EBIT",
+          "mentioned_as": [
+            "EBIT"
+          ]
+        },
+        {
+          "input_name": "cost of products sold (exact component convention to verify)",
+          "mentioned_as": [
+            "cost of products sold (exact component convention to verify)"
+          ]
+        },
+        {
+          "input_name": "interest",
+          "mentioned_as": [
+            "interest"
+          ]
+        },
+        {
+          "input_name": "Book value of equity",
+          "mentioned_as": [
+            "Book value of equity"
+          ]
+        }
+      ],
+      "reverse_features_count": 29,
+      "reverse_features_note": "These are the unique raw financial input labels referenced by the selected feature formulas. Some may be subtotals, derived statement lines, overlapping accounting concepts, or ambiguous labels; they are not guaranteed to be independent primary accounting entries."
+    }
+  }
+}
