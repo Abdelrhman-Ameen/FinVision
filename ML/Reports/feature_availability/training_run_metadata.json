@@ -1,0 +1,40 @@
+{
+  "random_state": 42,
+  "test_size": 0.2,
+  "n_splits": 5,
+  "lightgbm_params": {
+    "objective": "binary",
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "max_depth": -1,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "class_weight": "balanced",
+    "random_state": 42,
+    "verbosity": -1,
+    "n_jobs": -1
+  },
+  "saved_models": {
+    "Model 2 - Basic Financial Data": {
+      "model_path": "..\\Models\\lightgbm_1year_model_2.pkl",
+      "metadata_path": "..\\Models\\lightgbm_1year_model_2_metadata.json",
+      "threshold_path": "..\\Models\\lightgbm_1year_model_2_threshold.txt"
+    },
+    "Model 3 - Income Statement Detail": {
+      "model_path": "..\\Models\\lightgbm_1year_model_3.pkl",
+      "metadata_path": "..\\Models\\lightgbm_1year_model_3_metadata.json",
+      "threshold_path": "..\\Models\\lightgbm_1year_model_3_threshold.txt"
+    },
+    "Model 4 - Working Capital & Operations": {
+      "model_path": "..\\Models\\lightgbm_1year_model_4.pkl",
+      "metadata_path": "..\\Models\\lightgbm_1year_model_4_metadata.json",
+      "threshold_path": "..\\Models\\lightgbm_1year_model_4_threshold.txt"
+    },
+    "Model 5 - Advanced Financial Data": {
+      "model_path": "..\\Models\\lightgbm_1year_model_5.pkl",
+      "metadata_path": "..\\Models\\lightgbm_1year_model_5_metadata.json",
+      "threshold_path": "..\\Models\\lightgbm_1year_model_5_threshold.txt"
+    }
+  }
+}

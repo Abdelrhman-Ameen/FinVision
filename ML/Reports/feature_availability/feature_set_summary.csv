@@ -1,0 +1,5 @@
+Model,Feature_Count,Added_vs_Previous,Contains_advanced_or_ambiguous
+Model 2 - Basic Financial Data,12,12,False
+Model 3 - Income Statement Detail,25,13,False
+Model 4 - Working Capital & Operations,40,15,False
+Model 5 - Advanced Financial Data,52,12,True

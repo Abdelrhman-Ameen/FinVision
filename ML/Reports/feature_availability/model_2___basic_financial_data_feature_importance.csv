@@ -1,0 +1,13 @@
+Feature,Importance,Rank
+log_total_assets,1120,1
+working_capital,891,2
+total_liabilities_total_assets,826,3
+total_sales_total_assets,813,4
+sales_total_assets,791,5
+current_assets_total_liabilities,742,6
+net_profit_sales,708,7
+sales_fixed_assets,701,8
+working_capital_fixed_assets,657,9
+short_term_liabilities_total_assets,645,10
+net_profit_total_assets,643,11
+working_capital_total_assets,463,12

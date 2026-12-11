@@ -1,0 +1,63 @@
+uci_id,feature_name,estimated_statement_availability,combined_rank,shap_rank,shap_mean_abs,lgbm_rank,lgbm_importance,raw_financial_inputs,historical_data_requirement
+X34,operating_expenses_total_liabilities,Medium,1,8,0.340388,5,439,Operating expenses; total liabilities,One reporting year
+X29,log_total_assets,High,2,15,0.162289,6,341,Total assets,One reporting year
+X24,gross_profit_3_years_total_assets,Low,3,2,0.604878,9,244,Gross profit for three years; total assets (reference year),Three years
+X9,sales_total_assets,High,4,5,0.409869,8,270,Sales; total assets,One reporting year
+X27,operating_profit_financial_expenses,Medium,5,1,1.635717,1,625,Operating profit; financial expenses,One reporting year
+X6,retained_earnings_total_assets,Medium,6,21,0.123474,19,151,Retained earnings; total assets,One reporting year
+X46,current_assets_minus_inventory_short_term_liabilities,Medium,7,6,0.386213,3,494,Current assets; inventory; short-term liabilities,One reporting year
+X33,operating_expenses_short_term_liabilities,Medium,8,10,0.218538,20,150,Operating expenses; short-term liabilities,One reporting year
+X11,gross_profit_extraordinary_items_financial_expenses_total_assets,Medium,9,9,0.317776,7,290,Gross profit; extraordinary items; financial expenses; total assets,One reporting year
+X38,constant_capital_total_assets,Medium,10,12,0.199374,27,115,Constant capital; total assets,One reporting year
+X25,equity_minus_share_capital_total_assets,Medium,11,29,0.105425,14,171,Equity; share capital; total assets,One reporting year
+X58,total_costs_total_sales,Medium,12,4,0.440853,2,580,Total costs; total sales,One reporting year
+X36,total_sales_total_assets,High,13,19,0.12684,11,193,Total sales; total assets,One reporting year
+X3,working_capital_total_assets,High,14,32,0.088774,30,110,Current assets; current liabilities; total assets,One reporting year
+X5,cash_securities_receivables_minus_short_term_liabilities_over_operating_expenses_minus_depreciation_times_365,Medium,15,3,0.447545,4,462,Cash; short-term securities; receivables; short-term liabilities; operating expenses; depreciation,One reporting year
+X13,gross_profit_plus_depreciation_sales,Medium,16,7,0.347971,17,157,Gross profit; depreciation; sales,One reporting year
+X47,inventory_times_365_cost_of_products_sold,Medium,17,25,0.114687,13,174,Inventory; cost of products sold,One reporting year
+X35,profit_on_sales_total_assets,Medium,18,17,0.14403,23,139,Profit on sales; total assets,One reporting year
+X12,gross_profit_short_term_liabilities,Medium,19,14,0.173912,46,73,Gross profit; short-term liabilities,One reporting year
+X55,working_capital,High,20,45,0.047491,21,143,Current assets; current liabilities,One reporting year
+X26,net_profit_plus_depreciation_total_liabilities,Medium,21,24,0.115214,28,114,Net profit; depreciation; total liabilities,One reporting year
+X40,current_assets_minus_inventory_minus_receivables_short_term_liabilities,Medium,22,36,0.074395,16,164,Current assets; inventory; receivables; short-term liabilities,One reporting year
+X1,net_profit_total_assets,High,23,13,0.180364,42,83,Net profit; total assets,One reporting year
+X44,receivables_times_365_sales,Medium,24,22,0.118513,10,203,Receivables; sales,One reporting year
+X39,profit_on_sales_sales,Medium,25,11,0.218014,12,183,Profit on sales; sales,One reporting year
+X22,operating_profit_total_assets,Medium,26,16,0.160207,33,104,Operating profit; total assets,One reporting year
+X41,total_liabilities_over_operating_profit_plus_depreciation_times_12_over_365,Medium,27,38,0.068055,15,164,Total liabilities; operating profit; depreciation,One reporting year
+X45,net_profit_inventory,Medium,28,18,0.127948,25,126,Net profit; inventory,One reporting year
+X64,sales_fixed_assets,High,29,35,0.079701,29,113,Sales; fixed assets,One reporting year
+X50,current_assets_total_liabilities,High,30,47,0.043886,34,103,Current assets; total liabilities,One reporting year
+X51,short_term_liabilities_total_assets,High,31,51,0.041223,38,97,Short-term liabilities; total assets,One reporting year
+X52,short_term_liabilities_times_365_cost_of_products_sold,Medium,32,34,0.079945,51,56,Short-term liabilities; cost of products sold,One reporting year
+X7,ebit_total_assets,Medium,33,26,0.114235,49,70,EBIT; total assets,One reporting year
+X30,total_liabilities_minus_cash_sales,High,34,23,0.116888,18,153,Total liabilities; cash; sales,One reporting year
+X32,current_liabilities_times_365_cost_of_products_sold,Medium,35,40,0.056629,52,45,Current liabilities; cost of products sold,One reporting year
+X28,working_capital_fixed_assets,High,36,43,0.052166,37,98,Current assets; current liabilities; fixed assets,One reporting year
+X57,current_assets_minus_inventory_minus_short_term_liabilities_over_sales_minus_gross_profit_minus_depreciation,Low,37,55,0.027385,45,74,Current assets; inventory; short-term liabilities; sales; gross profit; depreciation,One reporting year
+X43,receivables_plus_inventory_turnover_days,Medium,38,28,0.108401,26,118,Receivables; inventory; sales; cost of products sold (exact component convention to verify),One reporting year
+X15,total_liabilities_times_365_over_gross_profit_plus_depreciation,Medium,39,46,0.044622,35,102,Total liabilities; gross profit; depreciation,One reporting year
+X56,sales_minus_cost_of_products_sold_sales,Medium,40,31,0.092331,22,140,Sales; cost of products sold,One reporting year
+X42,operating_profit_sales,Medium,41,20,0.123809,31,109,Operating profit; sales,One reporting year
+X48,ebitda_total_assets,Medium,42,30,0.096589,39,96,Operating profit; depreciation; total assets,One reporting year
+X23,net_profit_sales,High,43,27,0.108913,43,79,Net profit; sales,One reporting year
+X54,constant_capital_fixed_assets,Medium,44,44,0.049322,41,88,Constant capital; fixed assets,One reporting year
+X19,gross_profit_sales,Medium,45,33,0.082182,44,77,Gross profit; sales,One reporting year
+X2,total_liabilities_total_assets,High,46,60,0.013147,59,27,Total liabilities; total assets,One reporting year
+X16,gross_profit_plus_depreciation_total_liabilities,Medium,47,50,0.041999,53,45,Gross profit; depreciation; total liabilities,One reporting year
+X61,sales_receivables,Medium,48,49,0.042851,24,128,Sales; receivables,One reporting year
+X59,long_term_liabilities_equity,High,49,37,0.070529,32,105,Long-term liabilities; equity,One reporting year
+X10,equity_total_assets,High,50,58,0.020457,57,31,Equity; total assets,One reporting year
+X60,sales_inventory,Medium,51,41,0.053884,36,99,Sales; inventory,One reporting year
+X4,current_assets_short_term_liabilities,High,52,54,0.030494,48,71,Current assets; short-term liabilities,One reporting year
+X14,gross_profit_plus_interest_total_assets,Medium,53,52,0.036859,60,21,Gross profit; interest; total assets,One reporting year
+X63,sales_short_term_liabilities,High,54,42,0.052971,55,41,Sales; short-term liabilities,One reporting year
+X31,gross_profit_plus_interest_sales,Medium,55,48,0.042984,47,72,Gross profit; interest; sales,One reporting year
+X49,ebitda_sales,Medium,56,39,0.057081,50,59,Operating profit; depreciation; sales,One reporting year
+X53,equity_fixed_assets,High,57,57,0.024243,54,43,Equity; fixed assets,One reporting year
+X18,gross_profit_total_assets,Medium,58,61,0.010236,62,6,Gross profit; total assets,One reporting year
+X20,inventory_times_365_sales,Medium,59,53,0.034068,40,95,Inventory; sales,One reporting year
+X62,short_term_liabilities_times_365_sales,High,60,56,0.025957,56,37,Short-term liabilities; sales,One reporting year
+X8,book_value_equity_total_liabilities,High,61,59,0.013327,58,29,Book value of equity; total liabilities,One reporting year
+X17,total_assets_total_liabilities,High,62,62,0.007888,61,11,Total assets; total liabilities,One reporting year

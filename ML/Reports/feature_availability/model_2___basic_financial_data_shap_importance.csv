@@ -1,0 +1,13 @@
+Feature,Mean_Abs_SHAP
+net_profit_sales,0.5936130024022441
+net_profit_total_assets,0.3781190291987429
+log_total_assets,0.3579898279964059
+short_term_liabilities_total_assets,0.3497308643641737
+working_capital,0.33783770042724626
+total_sales_total_assets,0.33199788947201364
+total_liabilities_total_assets,0.31315057863645707
+sales_fixed_assets,0.30836644160112353
+current_assets_total_liabilities,0.26924630706507907
+sales_total_assets,0.2383564617036016
+working_capital_total_assets,0.22744843833950185
+working_capital_fixed_assets,0.20099161598194454
