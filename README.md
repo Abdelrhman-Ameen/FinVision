@@ -51,6 +51,10 @@ flowchart TD
 
 Solid arrows show application calls and results. Dotted arrows show supporting data. [Screen inventory and handoffs](docs/architecture.md#product-wide-stitch-design)
 
+## UGRF experiment
+
+**Which invoice protects payroll?** A synthetic February closes at EGP 370,000 even when its balance falls to EGP 170,000 on payday. [Try Tarek's one-invoice stress test](docs/payroll-stress-test.md) and see why collecting from the largest customer can still leave a gap. The offline research prototype runs separately from the monthly MVP.
+
 ## Parallel work and integration
 
 ```mermaid
@@ -70,6 +74,7 @@ flowchart TD
     E --> D["Abdelrhman · Release rehearsal"]
     P --> D
     G --> D
+    S -.-> R["Tarek · Optional UGRF study<br/>Payroll stress test"]
     S --> Q["Shared requirements review"]
     Q --> D
 ```
@@ -117,9 +122,9 @@ git switch --track origin/team/abdelrhman-analytics
 </details>
 
 <details>
-<summary><strong>Tarek Mohamed</strong> · Model development, inference and validation</summary>
+<summary><strong>Tarek Mohamed</strong> · Model development, inference, validation and optional UGRF study</summary>
 
-[Assigned issues](https://github.com/Abdelrhman-Ameen/FinVision/issues?q=is%3Aissue+is%3Aopen+assignee%3Atarek0026+label%3A%22mvp%3A+finvision%22) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/tarek-ml) · 10 estimated days
+[MVP issues](https://github.com/Abdelrhman-Ameen/FinVision/issues?q=is%3Aissue+is%3Aopen+assignee%3Atarek0026+label%3A%22mvp%3A+finvision%22) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/tarek-ml) · 10 MVP days + 4.5 optional research days
 
 ```bash
 git switch --track origin/team/tarek-ml
@@ -132,6 +137,14 @@ git switch --track origin/team/tarek-ml
 | **TM-03** | [#24](https://github.com/Abdelrhman-Ameen/FinVision/issues/24) Package a versioned research inference adapter | 2.5 d | — |
 | **TM-04** | [#27](https://github.com/Abdelrhman-Ameen/FinVision/issues/27) Validate the inference library and deliver benchmark samples | 2 d | — |
 | **TM-05** | [#30](https://github.com/Abdelrhman-Ameen/FinVision/issues/30) Sign off model claims, failure behavior and reproducibility | 1.5 d | — |
+
+**[UGRF milestone](https://github.com/Abdelrhman-Ameen/FinVision/milestone/5)** · Follow TM-06 through TM-08 in order after the MVP tasks, or start from the [research starter](https://github.com/Abdelrhman-Ameen/FinVision/tree/reference/payroll-stress-test/research/payroll) independently. No MVP task waits for this experiment.
+
+| Task | Issue | Effort | Required handoff |
+| --- | --- | ---: | --- |
+| **TM-06** | [#32](https://github.com/Abdelrhman-Ameen/FinVision/issues/32) Define the payroll stress ledger and reconcile it to the monthly baseline | 1 d | — |
+| **TM-07** | [#33](https://github.com/Abdelrhman-Ameen/FinVision/issues/33) Find the smallest single collection that protects every payment date | 2 d | — |
+| **TM-08** | [#34](https://github.com/Abdelrhman-Ameen/FinVision/issues/34) Challenge the payroll decision with independent replay and a live demonstration | 1.5 d | — |
 
 </details>
 

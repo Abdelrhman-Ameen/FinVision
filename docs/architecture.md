@@ -92,6 +92,18 @@ Ahmed implements the MVP screens in [AH-03 · #20](https://github.com/Abdelrhman
 
 Ahmed can start every route with test doubles. Abdelrhman delivers a callable analysis library and Tarek delivers a callable inference library or a documented unavailable result. Ahmed connects both to FastAPI. The optional evidence lookup can be disabled independently.
 
+## Optional payroll stress test
+
+[Tarek’s UGRF study](payroll-stress-test.md) takes a copy of one baseline month plus a fully reconciled synthetic invoice and payment schedule. The research module computes a worst-date witness, tests a partial collection against all allowed payer delays and produces an offline replay. Monthly totals alone cannot determine an intra-month low.
+
+| Boundary | Owner and behavior |
+| --- | --- |
+| Study input | Tarek validates dates and totals against Abdelrhman’s unchanged monthly baseline. No provider call or model score enters this calculation. |
+| Decision and test evidence | Tarek owns the study, solver, CLI and replay verification. The [starter](https://github.com/Abdelrhman-Ameen/FinVision/tree/reference/payroll-stress-test/research/payroll) is a separate reference snapshot. |
+| Future application | Ahmed owns any approved Stitch, React and FastAPI implementation. A future view must distinguish missing data, covered, repair found and no single repair. Changing the monthly figures invalidates the old trial. |
+
+The study has no effect on the four API routes, existing scenario patches or the 22 MVP review rows. A secured receipt is a hypothetical timing change. The application never executes a collection.
+
 ## Numeric rules and user actions
 
 - Use integer piastres throughout the API. Display major EGP units in the browser. Accept 1 to 12 consecutive monthly rows. The scenario applies from its one-based start month. Opening and closing balances may be negative.
