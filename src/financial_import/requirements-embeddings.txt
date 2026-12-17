@@ -1,0 +1,2 @@
+# Optional local semantic mapping using the same bilingual E5 model as RAG.
+sentence-transformers>=3.4,<6

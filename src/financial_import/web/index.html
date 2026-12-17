@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Financial Statement Standardization</title>
+  <link rel="stylesheet" href="/financial-import-assets/styles.css">
+  <script src="/financial-import-assets/import.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <span class="wordmark">ESIS</span>
+      <h1>Financial Statement Standardization</h1>
+      <p>Upload one or more workbooks, review the detected line items and periods, then create a standardized dataset with Poland ratios.</p>
+    </header>
+
+    <section class="panel" aria-labelledby="upload-title">
+      <h2 id="upload-title">Financial statement files</h2>
+      <p class="hint">Upload up to 8 XLSX or CSV files, up to 2 MB each. Upload all files for one company together to combine them into a single dataset.</p>
+      <form id="upload-form" class="upload">
+        <label>Select files<input id="file" type="file" accept=".xlsx,.csv" multiple required></label>
+        <label id="separator-control" hidden>CSV delimiter
+          <select id="separator">
+            <option value="">Detect automatically</option><option value="comma">Comma</option>
+            <option value="semicolon">Semicolon</option><option value="tab">Tab</option>
+          </select>
+        </label>
+        <button id="preview-button">Analyze files</button>
+      </form>
+      <p id="upload-status" class="status" role="status"></p>
+    </section>
+
+    <section id="review" class="panel" hidden aria-labelledby="review-title">
+      <h2 id="review-title">Review detected statements and mappings</h2>
+      <p id="analysis-summary" class="hint"></p>
+      <p id="model-status" class="status" role="status"></p>
+      <p id="analysis-warnings" class="status"></p>
+      <details id="ignored-details" class="ignored-details" hidden>
+        <summary id="ignored-summary"></summary>
+        <p id="ignored-sheets" class="hint"></p>
+      </details>
+
+      <label>Standardized company name<input id="company-name" maxlength="120" required></label>
+
+      <h3>Currency and amount units</h3>
+      <div class="fields defaults">
+        <label>Default currency<input id="default-currency" value="EGP" maxlength="3" dir="ltr"></label>
+        <label>Default unit for undetected amounts
+          <select id="default-scale"><option value="1">Units</option><option value="1000">Thousands</option><option value="1000000">Millions</option></select>
+        </label>
+        <button type="button" id="apply-defaults">Apply defaults to undetected values</button>
+      </div>
+      <p id="metadata-hint" class="hint">Periods with no detected currency or unit are prefilled using the defaults above. Verify these values against the source files before confirming.</p>
+
+      <h3>Detected periods</h3>
+      <p class="hint">Review each statement's start and end dates, basis, currency, and unit multiplier. Amounts are converted to base currency units in the final dataset.</p>
+      <div class="scroll"><table aria-label="Review period metadata">
+        <thead><tr><th>File and sheet</th><th>Statement type</th><th>Period start</th><th>Period end</th><th>Basis</th><th>Currency</th><th>Unit multiplier</th></tr></thead>
+        <tbody id="period-review"></tbody>
+      </table></div>
+
+      <h3>Map financial line items</h3>
+      <p class="hint">Exact known-name matches may be preselected. Review every selection; model suggestions are never accepted automatically.</p>
+      <div id="mapping-review"></div>
+
+      <label class="check"><input id="reviewed" type="checkbox"> I reviewed the line items, periods, currency, and amount units.</label>
+      <button id="confirm-button" type="button">Confirm review and generate DataFrame</button>
+      <p id="confirm-status" class="status" role="status"></p>
+    </section>
+
+    <section id="results" class="panel" hidden aria-labelledby="result-title">
+      <div class="heading">
+        <h2 id="result-title">Standardized result</h2>
+        <button id="download-button" type="button">Download CSV</button>
+      </div>
+      <p id="result-summary" class="hint"></p>
+      <div class="scroll result-scroll"><table aria-label="Standardized financial statement DataFrame">
+        <thead id="result-head"></thead><tbody id="result-body"></tbody>
+      </table></div>
+    </section>
+  </main>
+</body>
+</html>
