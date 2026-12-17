@@ -27,8 +27,9 @@ The local page keeps the current conversation in browser memory. In Ollama mode,
 ## Tests
 
 ```powershell
-& '.local/rag-venv/Scripts/python.exe' -m pytest rag/tests/test_rag_chat.py -q
-& '.local/rag-venv/Scripts/python.exe' -m rag.evaluate
+& .\.venv\Scripts\python.exe -m pip install -r rag/requirements-dev.txt
+& .\.venv\Scripts\python.exe -m pytest rag/tests -q
+& .\.venv\Scripts\python.exe -m rag.evaluate
 ```
 
 The API tests use a mocked Gemini response and verify source links, citation validation, missing evidence, historical and unavailable current figures, follow-up context, and quota and input errors. The evaluation builds on the 59 author-written corpus questions and exercises the actual local ONNX and SQLite retrieval path. These checks measure retrieval and citation wiring. Evaluate factual grounding on fresh questions when preparing a public release.

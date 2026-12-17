@@ -1,0 +1,780 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FinVision MVP API",
+    "version": "1.0.0",
+    "description": "Proposed local MVP contract. Development fixtures are synthetic."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8000"
+    }
+  ],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "summary": "Check status and report the source mode",
+        "responses": {
+          "200": {
+            "description": "Ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analysis": {
+      "post": {
+        "summary": "Calculate the baseline and adjusted cash paths plus reviewable actions",
+        "description": "Use consecutive months and a scenario start index within the supplied horizon. Enforce the sum of the two payment slices at or below payments. Round signed adjustments to the nearest piastre with ties away from zero.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cash analysis",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 64 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Input failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Cash engine unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/benchmark/{sample_id}": {
+      "get": {
+        "summary": "Evaluate one allowlisted historical example",
+        "parameters": [
+          {
+            "name": "sample_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Historical research result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown sample ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Candidate unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evidence": {
+      "get": {
+        "summary": "Read optional dated public context for Egypt",
+        "parameters": [
+          {
+            "name": "topic",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "inflation",
+                "gdp_growth"
+              ]
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1990,
+              "maximum": 2100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bounded public evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketEvidence"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unsupported inputs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Disabled or unavailable evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "mode",
+          "benchmark",
+          "evidence"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "fixture",
+              "live"
+            ]
+          },
+          "benchmark": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable"
+            ]
+          },
+          "evidence": {
+            "type": "string",
+            "enum": [
+              "available",
+              "off",
+              "unavailable"
+            ]
+          }
+        }
+      },
+      "MonthInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "month",
+          "receipts_piastres",
+          "payments_piastres",
+          "eligible_payments_piastres",
+          "fx_exposed_payments_piastres"
+        ],
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "receipts_piastres": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000000
+          },
+          "payments_piastres": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000000
+          },
+          "eligible_payments_piastres": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000000
+          },
+          "fx_exposed_payments_piastres": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000000
+          }
+        }
+      },
+      "Scenario": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "start_month_index",
+          "collection_delay_months",
+          "eligible_payment_delta_bps",
+          "fx_payment_shock_bps"
+        ],
+        "properties": {
+          "start_month_index": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "collection_delay_months": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "eligible_payment_delta_bps": {
+            "type": "integer",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "fx_payment_shock_bps": {
+            "type": "integer",
+            "minimum": -10000,
+            "maximum": 10000
+          }
+        }
+      },
+      "AnalysisRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "currency",
+          "opening_cash_piastres",
+          "safety_floor_piastres",
+          "months",
+          "scenario"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "EGP"
+            ]
+          },
+          "opening_cash_piastres": {
+            "type": "integer",
+            "minimum": -100000000000,
+            "maximum": 100000000000
+          },
+          "safety_floor_piastres": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000000
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthInput"
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/Scenario"
+          }
+        }
+      },
+      "MonthlyResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "month",
+          "receipts_piastres",
+          "payments_piastres",
+          "closing_cash_piastres"
+        ],
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "receipts_piastres": {
+            "type": "integer",
+            "minimum": -10000000000000,
+            "maximum": 10000000000000
+          },
+          "payments_piastres": {
+            "type": "integer",
+            "minimum": -10000000000000,
+            "maximum": 10000000000000
+          },
+          "closing_cash_piastres": {
+            "type": "integer",
+            "minimum": -10000000000000,
+            "maximum": 10000000000000
+          }
+        }
+      },
+      "CashPath": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "months",
+          "ending_cash_piastres",
+          "first_breach_month",
+          "peak_shortfall_piastres",
+          "deferred_receipts_piastres"
+        ],
+        "properties": {
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthlyResult"
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "ending_cash_piastres": {
+            "type": "integer",
+            "minimum": -10000000000000,
+            "maximum": 10000000000000
+          },
+          "first_breach_month": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "peak_shortfall_piastres": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20000000000000
+          },
+          "deferred_receipts_piastres": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20000000000000
+          }
+        }
+      },
+      "Action": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "priority",
+          "title",
+          "rationale",
+          "evidence",
+          "scenario_patch"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "review_collection_timing",
+              "review_eligible_payments",
+              "monitor_safety_floor"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "normal"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "metric",
+              "value_piastres",
+              "unit",
+              "month"
+            ],
+            "properties": {
+              "metric": {
+                "type": "string",
+                "enum": [
+                  "scenario.peak_shortfall_piastres",
+                  "scenario.ending_cash_piastres",
+                  "scenario.deferred_receipts_piastres"
+                ]
+              },
+              "value_piastres": {
+                "type": "integer",
+                "minimum": -10000000000000,
+                "maximum": 10000000000000
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "piastres"
+                ]
+              },
+              "month": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+              }
+            }
+          },
+          "scenario_patch": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "collection_delay_months": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "eligible_payment_delta_bps": {
+                    "type": "integer",
+                    "minimum": -10000,
+                    "maximum": 10000
+                  },
+                  "fx_payment_shock_bps": {
+                    "type": "integer",
+                    "minimum": -10000,
+                    "maximum": 10000
+                  }
+                },
+                "minProperties": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "AnalysisResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode",
+          "currency",
+          "baseline",
+          "scenario",
+          "actions"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "fixture",
+              "live"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "EGP"
+            ]
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/CashPath"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/CashPath"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            },
+            "minItems": 0,
+            "maxItems": 5
+          }
+        }
+      },
+      "BenchmarkResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode",
+          "sample_id",
+          "dataset",
+          "evaluation_split",
+          "horizon_months",
+          "model_version",
+          "feature_schema",
+          "score",
+          "explanation_scope",
+          "explanation",
+          "source_url",
+          "limitation"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "fixture",
+              "live"
+            ]
+          },
+          "sample_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dataset": {
+            "type": "string",
+            "enum": [
+              "uci_polish_companies_bankruptcy"
+            ]
+          },
+          "evaluation_split": {
+            "type": "string",
+            "enum": [
+              "held_out"
+            ]
+          },
+          "horizon_months": {
+            "type": "integer",
+            "minimum": 12,
+            "maximum": 12
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "feature_schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "explanation_scope": {
+            "type": "string",
+            "enum": [
+              "local",
+              "global",
+              "none"
+            ]
+          },
+          "explanation": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 0,
+            "maxItems": 5
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "limitation": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "MarketEvidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode",
+          "topic",
+          "year",
+          "summary",
+          "sources"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "fixture",
+              "live"
+            ]
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "inflation",
+              "gdp_growth"
+            ]
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1990,
+            "maximum": 2100
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "url",
+                "observation_year"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "observation_year": {
+                  "type": "integer",
+                  "minimum": 1990,
+                  "maximum": 2100
+                }
+              }
+            },
+            "minItems": 1,
+            "maxItems": 5
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message",
+              "fields"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "INVALID_INPUT",
+                  "REQUEST_TOO_LARGE",
+                  "UNKNOWN_SAMPLE",
+                  "BENCHMARK_UNAVAILABLE",
+                  "EVIDENCE_UNAVAILABLE",
+                  "SERVICE_UNAVAILABLE"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path",
+                    "message"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "minItems": 0,
+                "maxItems": 20
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

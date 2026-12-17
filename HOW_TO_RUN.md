@@ -4,7 +4,7 @@ Use Python 3.12 and a running Ollama server. These commands start FinChat on Win
 
 ## 1. Install the dependencies
 
-Run from the root of the `rag-and-data` branch.
+Run these commands from the repository root, where `requirements.txt` and the `rag/` directory are located.
 
 ```powershell
 py -3.12 -m venv .venv
