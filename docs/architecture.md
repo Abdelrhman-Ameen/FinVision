@@ -21,50 +21,55 @@ Earlier CI and diagrams are preserved in the [RAG CI snapshot](https://github.co
 
 ```mermaid
 flowchart TD
-    START["Founder<br/>Cash inputs or market topic"]
-    ENTRY["Ahmed · Dashboard input<br/>Stitch design, scenario editor<br/>and research controls"]
-    ROUTE["Abdelrhman · FastAPI<br/>Validate inputs and<br/>route dashboard requests"]
-    START --> ENTRY --> ROUTE
-
-    ROUTE -->|Cash analysis| CASH["Abdelrhman · Cash simulation<br/>Baseline, scenario, breach<br/>and funding gap"]
-    CASH --> ACTIONS["Abdelrhman · Action rules<br/>Metric, reason and<br/>proposed scenario change"]
-    ROUTE -->|Historical sample| ML["Tarek · Distress benchmark<br/>Input checks, model score<br/>and scoped explanation"]
-    ROUTE -->|Optional evidence| RAG["Abdelrhman · FinChat adapter<br/>Dated citations or<br/>unavailable state"]
-
-    subgraph DATA["Supporting data and offline preparation"]
-        MODEL["Tarek · Polish data<br/>Grouped evaluation and<br/>verified model artifacts"]
-        PUBLIC["Abdelrhman · Public sources<br/>Knowledge base and<br/>Egyptian economic context"]
-    end
-    MODEL -.-> ML
-    PUBLIC -.-> RAG
-
-    ACTIONS --> RESULTS["Abdelrhman · API results<br/>Amounts, assumptions,<br/>model scope and sources"]
-    ML --> RESULTS
-    RAG --> RESULTS
-    RESULTS --> VIEW["Ahmed · Dashboard<br/>Charts, benchmark, evidence<br/>and action preview"]
-    VIEW -->|Founder confirms rerun| ROUTE
-
-    classDef ab fill:#ede9fe,stroke:#6d28d9,color:#1e1b4b;
-    classDef ah fill:#dcfce7,stroke:#15803d,color:#052e16;
-    classDef tm fill:#ffedd5,stroke:#c2410c,color:#431407;
-    class ENTRY,VIEW ah;
-    class ROUTE,CASH,ACTIONS,RAG,PUBLIC,RESULTS ab;
-    class ML,MODEL tm;
+    USER["Founder"] --> UI["Ahmed · All product screens<br/>Google Stitch + React"]
+    UI --> API["Ahmed · FastAPI backend<br/>Validation, routing and errors"]
+    API -->|Scenario| CASH["Abdelrhman · Simulation<br/>Cash paths and funding gap"]
+    CASH --> ACT["Abdelrhman · Action rules<br/>Evidence and scenario changes"]
+    API -->|Sample ID| ML["Tarek · Inference library<br/>Score, explanation or abstention"]
+    API -->|Public topic and year| RAG["Abdelrhman · FinChat<br/>Optional dated evidence"]
+    DATA["Tarek · Polish data<br/>Training and evaluation"] -.-> ML
+    KB["Abdelrhman · Knowledge base<br/>Egyptian economic context"] -.-> RAG
+    ACT --> OUT["Ahmed · Backend integration<br/>Typed results and service status"]
+    ML --> OUT
+    RAG --> OUT
+    OUT --> V["Ahmed · Frontend<br/>Analysis, actions, research and sources"]
+    V -->|Confirm a scenario change| API
+    classDef ab fill:#ede9fe,stroke:#6d28d9,color:#1e1b4b
+    classDef ah fill:#dcfce7,stroke:#15803d,color:#052e16
+    classDef tm fill:#ffedd5,stroke:#c2410c,color:#431407
+    class UI,API,OUT,V ah
+    class CASH,ACT,RAG,KB ab
+    class ML,DATA tm
 ```
 
-Solid arrows follow requests and structured results. Dotted arrows show supporting data. The owner's name is shown inside each component. The dashboard joins results as separate views and preserves source, assumption and model scope.
+Ahmed owns the full application, including all interface designs, frontend behavior, server endpoints, validation, service integration and HTTP error handling. The financial and ML libraries can be tested independently using synthetic examples.
+
+## Product-wide Stitch design
+
+Ahmed owns one Google Stitch design system for the entire product. [AH-01 · #17](https://github.com/Abdelrhman-Ameen/FinVision/issues/17) delivers the screen inventory and linked desktop and mobile prototypes. Each row needs a design reference, entry point, next action and recovery path.
+
+| Journey | Screens and interactions to design | Runtime scope |
+| --- | --- | --- |
+| Getting started | Welcome, example loader, navigation, help, startup profile and saved profiles | MVP includes synthetic examples and local entry. Saved profiles are planned. |
+| Financial input | Manual monthly schedule, Excel/CSV upload, mapping, validation preview and correction | MVP uses manual entry. File import is planned. |
+| Scenarios and analysis | Assumption editor, baseline comparison, dashboard, charts, tables, breach and funding gap | MVP |
+| Actions | Ranked suggestions, rationale, supporting metric, change preview, cancel, confirm and rerun | MVP |
+| Model research | Historical example, result, explanation scope, limitations and unavailable model | MVP with an optional model |
+| Market evidence and FinChat | Topic and year picker, sources, dated citations, conversation, clarification and retry | Optional public evidence in the MVP. Full chat is planned. |
+| Shared states | Loading, empty, invalid, offline, unavailable, failure and retry, keyboard and narrow layouts | Apply to every relevant flow |
+
+Ahmed implements the MVP screens in [AH-03 · #20](https://github.com/Abdelrhman-Ameen/FinVision/issues/20) and checks them against the designs in [AH-05 · #29](https://github.com/Abdelrhman-Ameen/FinVision/issues/29). Planned screens stay in the prototype until their runtime work is approved.
 
 ### Original design and MVP boundaries
 
-| Original architecture | MVP implementation and ownership |
+| Original architecture | Implementation and ownership |
 | --- | --- |
-| Startup profile, question and financial statement import | Ahmed owns the dashboard editor and public topic inputs. Abdelrhman validates dates, units, schema and request limits. Excel/CSV import and persistent profiles are follow-up work. |
-| AI orchestrator and intent router | Abdelrhman owns explicit route dispatch. Natural-language routing and combined requests remain in the full design. |
-| Cash-flow simulation and actions | Abdelrhman owns the engine, results and traceable rules. Ahmed owns charts, comparisons, preview and confirmed rerun. |
-| Financial model and SHAP | Tarek owns offline validation, the held-out research adapter and explanations when supported. Ahmed presents scope and unavailable states. Real-company scoring awaits appropriate data and validation. |
-| Knowledge base, economic context and public web fallback | Abdelrhman owns the optional dated FinChat evidence path. The corpus and World Bank observations support public context. Public search and automatic application of economic scenarios remain follow-up work. |
-| Result fusion, LLM response, dashboard and chat | Abdelrhman returns typed results and optional dated evidence. Ahmed displays separate cash, benchmark and evidence views. Combined LLM synthesis and full chat are follow-up work. |
-| Release, privacy and verification | Abdelrhman owns the local packaging and release rehearsal, Ahmed the browser and accessibility evidence, and Tarek the model evidence. Cross-team requirement review is tracked in [QA-01 · #31](https://github.com/Abdelrhman-Ameen/FinVision/issues/31). |
+| Input validation and intent routing | Ahmed owns FastAPI and every endpoint. The MVP routes explicit requests. Free-text intent detection and combined routing are planned. |
+| Simulation and actions | Abdelrhman supplies a pure calculation and action library. Ahmed validates and serves requests, renders the comparison and handles confirmed reruns. |
+| Distress model and SHAP | Tarek trains, evaluates and packages the model with scoped explanations. Ahmed integrates the library into the backend and displays research limitations. |
+| Knowledge base and market context | Abdelrhman prepares the public evidence library. Ahmed owns provider configuration, timeouts, HTTP responses and source views. Public web fallback is planned. |
+| Result fusion, dashboard and chat | Ahmed owns response serialization and every user-facing screen. Combined LLM synthesis is planned. |
+| Delivery | Abdelrhman owns CI, packaging and rehearsal. Ahmed verifies the integrated application. Tarek signs off model claims. [QA-01 · #31](https://github.com/Abdelrhman-Ameen/FinVision/issues/31) tracks the shared review. |
 
 [Original architecture diagram](https://github.com/Abdelrhman-Ameen/FinVision/blob/bedab3466c27232a7c00f2182c951a3c7d11d30f/README.md#architecture) · [Requirements and acceptance evidence](requirements.md)
 
@@ -75,14 +80,17 @@ Solid arrows follow requests and structured results. Dotted arrows show supporti
 
 ## Ownership and handoffs
 
-| Proposed path | Owner | Handoff |
+| Proposed path | Owner | Output |
 | --- | --- | --- |
-| `backend/finvision/api/`, `backend/finvision/cash/`, `backend/finvision/actions/`, `backend/finvision/evidence/` | Abdelrhman | App injection point and a real analysis endpoint |
-| `frontend/` and UI design references | Ahmed | Fixture UI, live client and reproducible browser checks |
-| `ml/` and `backend/finvision/research/` | Tarek | Versioned candidate or abstention, inference parity and release decision |
-| `contracts/` | All three | One small reviewed PR per shared change |
+| `design/`, `frontend/` | Ahmed | Product-wide Stitch references, responsive React app and browser tests |
+| `backend/` | Ahmed | FastAPI app, all HTTP routes, validation, registration of libraries, configuration and integration tests |
+| `analytics/cash/`, `analytics/actions/` | Abdelrhman | Cash engine, action policy and independent reference cases |
+| `analytics/evidence/` | Abdelrhman | Reviewed public evidence lookup and dated sources |
+| `ml/` including `ml/inference/` | Tarek | Offline model, held-out sample manifest, parity tests and release decision |
+| Docker, CI and release evidence | Abdelrhman | Local build, offline checks and demo |
+| `contracts/` | All three | Reviewed schema and synthetic examples |
 
-The app factory defines an explicit research injection point and Tarek owns its adapter and registration tests. Avoid moving the API router or editing peer-owned modules without agreeing the handoff. Keep PRs small and merge reviewed work to main regularly. Use your branch as a starting point and bring in main before the next issue. A post-merge pull or rebase can pick up the new adapter without waiting to build a fixture-based panel.
+Ahmed can start every route with test doubles. Abdelrhman delivers a callable analysis library and Tarek delivers a callable inference library or a documented unavailable result. Ahmed connects both to FastAPI. The optional evidence lookup can be disabled independently.
 
 ## Numeric rules and user actions
 
