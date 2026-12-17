@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinVision · Payroll stress test</title>
+<style>
+:root{--paper:#f3f6fb;--ink:#112d55;--blue:#304bc5;--teal:#007365;--rose:#b33050;--white:#fff;--edge:#112d551c;--small:#465e7c}
+*{box-sizing:border-box}body{margin:auto;color:var(--ink);background:var(--paper);font:16px/1.45 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main,header{width:min(1200px,93%);margin:auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:20px 0;border-bottom:1px solid var(--edge)}.brand{font-size:21px;font-weight:750;letter-spacing:-.6px}.brand svg{vertical-align:middle;margin-right:8px}
+.mono,th{font:600 12px/1.55 "Cascadia Mono",Consolas,monospace;letter-spacing:.075em;text-transform:uppercase}
+.small,small{font-size:14px;color:var(--small)}h1,h2,h3,p{margin:0}h1{font:700 clamp(30px,4.4vw,54px)/1.12 "Segoe UI Display","Segoe UI",Arial;letter-spacing:-.042em;margin:28px 0 10px}
+h2{font-size:21px;letter-spacing:-.035em}h3{font-size:16px}
+.lead{font-size:18px;color:var(--small);margin-bottom:23px}.lead b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;align-items:stretch;gap:18px}
+.panel,aside{border-radius:18px;background:var(--white);border:1px solid var(--edge);padding:22px;min-width:0}
+aside{background:var(--ink);color:var(--white);display:flex;flex-direction:column;gap:14px}
+aside .small{color:#dce6ff}aside .mono{color:#c1d4ff}label{display:block;font-size:14px;font-weight:600}
+button,select,input{font:inherit;color:inherit;border:1px solid var(--edge);border-radius:9px}
+button{font-weight:600;padding:9px 12px;background:white;cursor:pointer}
+button:hover{box-shadow:0 0 0 2px #99b8ff}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #feac21;outline-offset:3px}
+select,input{width:100%;min-width:0;padding:10px;background:var(--white);color:var(--ink);margin-top:5px;font-size:16px;font-weight:500}
+.control{display:grid;grid-template-columns:1.35fr 1fr;gap:10px}.control>*{min-width:0}
+aside button{background:white;color:var(--ink);font-size:14px}button.primary{background:#bad9ff;width:100%;margin-top:auto;padding:12px}
+button.text{background:transparent;color:white;border:1px solid #ffffff54}
+.trials{display:flex;gap:7px;flex-wrap:wrap}.trials button{flex:1;font-size:13px;padding:8px}
+.good{color:var(--teal)}.bad{color:var(--rose)}
+#summary{font-size:clamp(20px,2.2vw,30px);line-height:1.22;font-weight:700;letter-spacing:-.03em;margin:14px 0 5px}
+.key{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 2px;font-size:13px;font-weight:600}
+.key span:before{content:"";display:inline-block;width:18px;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.key span:first-child:before{border-top-style:dashed}.blue{color:var(--blue)}
+#chart{width:100%;display:block;margin:3px auto}#chart text{font-family:"Segoe UI",Arial,sans-serif}
+#hint{padding:13px 15px;background:var(--paper);border-radius:10px;font-size:15px}
+.foot{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin-top:18px}
+table{border-collapse:collapse;width:100%;margin-top:11px;text-align:right;font-size:15px}th{color:var(--small)}
+td,th{padding:9px 0;border-bottom:1px solid var(--edge)}td:first-child,th:first-child{text-align:left}
+tr:last-child td{border:0}.detail{margin:20px 0 38px;color:var(--small);font-size:14px}summary{cursor:pointer;font-weight:600;font-size:15px}
+.detail p{max-width:92ch;margin:8px 0}#proof{font-weight:600}
+#edge{font-weight:600;color:#fff1be}.compact{font-size:13px}.block{display:block}
+@media(max-width:920px){.grid,.foot{grid-template-columns:1fr}.panel,aside{padding:18px}.control{grid-template-columns:1fr 1fr}.grid aside{gap:12px}.lead{font-size:16px}}
+@media(max-width:520px){header{padding:12px 0}.brand{font-size:18px}.panel,aside{padding:14px}th{font-size:10px}td{font-size:13px}h2{font-size:19px}h1{margin-top:20px}.key{gap:10px}.lead{margin-bottom:14px}#summary{margin:10px 0}header .mono{font-size:10px}#chart{margin:8px 0}.control{grid-template-columns:1.2fr 1fr}}
+</style></head>
+<body><header><div class="brand"><svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><rect width="34" height="32" rx="8" fill="#304bc5"/><path d="M6 9h8v13h6V12h8" fill="none" stroke="white" stroke-width="3.2"/></svg>FinVision</div><span class="mono">Payroll stress test &nbsp; / &nbsp; Synthetic EGP</span></header>
+<main><h1>Which invoice protects the cash buffer?</h1>
+<p class="lead">February ends with <b>EGP 370,000</b> in every case. Can the business keep <b>EGP 200,000</b> after payroll on the 15th?</p>
+<div class="grid"><section class="panel">
+<div class="row"><span class="mono">February 2026 &nbsp; / &nbsp; EGP</span><span class="small">Opening 450,000 &nbsp; · &nbsp; Payroll 330,000</span></div>
+<div aria-live="polite"><div id="summary"></div><div id="caption" class="small"></div></div>
+<svg id="chart" role="img" aria-label="Balance before and after securing part of a receipt"></svg>
+<div class="key"><span class="bad">Original timing</span><span class="blue">With your change</span><span class="good">Cash floor</span></div>
+<div id="hint" style="margin-top:14px"></div></section>
+<aside><div class="row"><h2>Test a collection</h2><button class="text" id="reset">Reset</button></div>
+<label>Customers allowed to pay late<select id="k"><option value="0">None</option><option value="1" selected>Up to one</option><option value="2">Up to two</option></select></label>
+<label>Invoice to partially secure<select id="pick"><option value="0">A · EGP 70,000 · largest</option><option value="1">B · EGP 50,000</option><option value="2" selected>C · EGP 65,000</option></select></label>
+<div class="control"><label>Amount in EGP<input id="amt" type="number" min="0" max="50000" step=".01" value="30000" required></label><label>Cleared by<select id="day"></select></label></div>
+<p class="small" id="edge"></p>
+<div class="trials"><button class="text" id="big">Try A · 30k</button><button class="text" id="penny">−1 piastre</button><button class="text" id="late">+1 day</button></div>
+<button class="primary" id="best">Find the minimum single collection</button>
+<p class="small compact" id="status" aria-live="polite">The total collected stays constant.</p>
+</aside></div>
+<div class="foot"><section class="panel"><div class="row"><h2>Try to break the plan</h2><span class="mono" id="count"></span></div>
+<p class="small">Balance just after payroll, before any same-day receipts.</p><table><thead><tr><th>Late payer</th><th>Original</th><th>Changed</th><th>Gap</th></tr></thead><tbody id="checks"></tbody></table></section>
+<section class="panel"><h2>Where the cash comes from</h2><p class="small">Four receipts, EGP 250,000 in total. D is fixed.</p><table><thead><tr><th>Invoice</th><th>EGP</th><th>Due</th><th>Late</th><th>Earliest</th></tr></thead>
+<tbody id="ledger"></tbody></table></section></div>
+<details class="detail"><summary>What this experiment can show</summary>
+<p>This is a synthetic timing experiment based on the February baseline in FinVision. The original file has monthly totals only. Payroll, dates, payers and limits are invented for this exercise. Each payer can settle on the expected date or the listed late date. The test considers every subset up to the selected number of late payers. It assigns no probabilities.</p>
+<p>One customer may agree to secure up to EGP 50,000 on or before its due date, from the listed earliest day. The balance of the invoice remains exposed to delay. Cleared means available cash, even on weekends. In a real agreement check settlement cutoffs and use an earlier working day if needed. The search minimizes the amount, then picks the latest sufficient day and alphabetical ID. The one-day test stays within the allowed dates. Try largest sets EGP 30,000 on A’s due date.</p>
+<p>Every result depends on the entered assumptions. The demo moves no money, contacts nobody and makes no predictions. No model score or external service is used.</p></details></main>
+<script>
+const $=id=>document.getElementById(id), f=v=>(v/100).toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:v%100?2:0});
+const bills=[['A',7000000,4,20,2],['B',5000000,12,24,7],['C',6500000,22,27,10],['D',6500000,25,25,25]];
+const floor=20000000, opening=45000000, payroll=33000000;
+$('ledger').innerHTML=bills.map(([n,v,d,l,e])=>'<tr><td>'+n+'</td><td>'+f(v)+'</td><td>Feb '+d+'</td><td>'+(d===l?'Fixed':'Feb '+l)+'</td><td>'+(n==='D'?'—':'Feb '+e)+'</td></tr>').join('');
+function dates(target){let [n,v,d,l,e]=bills[+$('pick').value];$('day').innerHTML='';for(let j=e;j<=d;j++)$('day').add(new Option('Feb '+j,j));$('day').value=Math.min(d,Math.max(e,target))}
+function sets(){return Array.from({length:8},(_,i)=>i).filter(m=>m.toString(2).split('1').length-1<=+$('k').value)}
+function nameOf(mask){return bills.filter((_,j)=>mask&(1<<j)).map(b=>b[0]).join(' + ')||'None'}
+function events(m,i,d,x){let a=[[15,-payroll]];bills.forEach((b,j)=>{let v=i===j?x:0;if(v)a.push([d,v]);a.push([m&(1<<j)?b[3]:b[2],b[1]-v])});return a.sort((p,q)=>p[0]-q[0]||p[1]-q[1])}
+function balance(m,i,d,x){return events(m,i,d,x).reduce((v,[day,a])=>v+(day<15||a<0?a:0),opening)}
+function findBest(){
+ let ms=sets(), g=Math.max(0,...ms.map(m=>floor-balance(m,-1,0,0)));
+ if(!g)return 'Already covered';if(g>5000000)return 'No single collection fits the cap';
+ let ans=[];for(let i=0;i<3;i++){for(let d=bills[i][4];d<=bills[i][2];d++){if(ms.every(m=>balance(m,i,d,g)>=floor))ans.push({i,d,x:g})}}
+ return ans.sort((a,b)=>b.d-a.d||a.i-b.i)[0]||'No single collection works'
+}
+function chart(mask,i,d,x){
+ const s=$('chart'),w=Math.max(280,Math.round(s.getBoundingClientRect().width)),h=w<420?210:250;
+ const X=t=>42+(w-57)*(t-1)/27,Y=v=>16+(h-50)*(1-v/78000000),c='#465e7c';
+ const txt=(x,y,t,a='middle',fill=c)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'" font-size="12" font-weight="600" fill="'+fill+'">'+t+'</text>';
+ const line=(x,y,x2,y2,stroke,extra='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+stroke+'" '+extra+'/>';
+ s.setAttribute('viewBox','0 0 '+w+' '+h);
+ let q='<rect x="42" width="'+(w-57)+'" y="'+Y(floor)+'" height="'+(Y(0)-Y(floor))+'" fill="#b330500b"/>';
+ for(let a of [0,200,400,600]){let y=Y(a*100000);q+=txt(35,y+4,a?a+'k':0,'end')+line(42,y,w-15,y,a===200?'#007365':'#112d551c',a===200?'stroke-width="2"':'')}
+ q+=line(X(15),20,X(15),h-33,c,'stroke-dasharray="3 4"')+txt(X(15),14,'Payroll');
+ for(let t of [1,7,15,22,28])q+=txt(X(t),h-11,t===1?'Feb 1':t);
+ function path(i,x,color,dash){let p='M42 '+Y(opening),v=opening;for(let [day,a] of events(mask,i,d,x)){v+=a;p+=' H'+X(day)+' V'+Y(v)}p+=' H'+X(28);return '<path d="'+p+'" fill="none" stroke="'+color+'" stroke-width="'+(dash?2.5:3.5)+'" '+(dash?'stroke-dasharray="5 5"':'')+'/>'}
+ q+=path(i,x,'#304bc5',false)+path(-1,0,'#b33050',true);
+ for(let [idx,value,color] of [[-1,0,'#b33050'],[i,x,'#304bc5']]) q+='<circle cx="'+X(15)+'" cy="'+Y(balance(mask,idx,d,value))+'" r="5" fill="'+color+'" stroke="white" stroke-width="1.5"/>';
+ s.innerHTML=q;s.setAttribute('aria-label','Payer delay '+nameOf(mask)+'. Payroll balance changes from '+f(balance(mask,-1,0,0))+' to '+f(balance(mask,i,d,x))+' EGP.')
+}
+function render(){
+ let i=+$('pick').value,d=+$('day').value,x=Math.round(100*+$('amt').value),ms=sets();
+ $('late').disabled=d>=bills[i][2];$('late').style.opacity=$('late').disabled?.5:1;
+ if(!$('amt').validity.valid){$('edge').textContent='Enter EGP 0 to 50,000 with up to two decimals.';$('summary').textContent='Check the amount';for(let id of ['caption','chart','checks','hint','count','status'])$(id).replaceChildren();return}
+ let results=ms.map(m=>[m,balance(m,-1,0,0),balance(m,i,d,x)]);
+ let [m,b,a]=results.slice().sort((u,v)=>u[2]-v[2]||u[1]-v[1])[0],gap=Math.max(0,floor-a);
+ $('summary').className=gap?'bad':'good';$('summary').textContent=gap?'EGP '+f(gap)+' below the floor':ms.length===1?'Buffer intact with no delays':'Buffer intact in all '+ms.length+' cases';
+ $('caption').textContent='Lowest payroll balance after your change is EGP '+f(a)+'. Shown below with '+(m?nameOf(m)+' late.':'no delay.');
+ $('edge').textContent='Limit EGP 50,000 · '+bills[i][0]+' has EGP '+f(bills[i][1]-x)+' left to settle.';
+ $('checks').innerHTML=results.map(([p,z,y])=>'<tr><td>'+(m===p?'<b>'+nameOf(p)+'</b>':nameOf(p))+'</td><td>'+f(z)+'</td><td>'+f(y)+'</td><td class="'+(y<floor?'bad':'good')+'"><b>'+f(Math.max(0,floor-y))+'</b></td></tr>').join('');
+ $('count').textContent=ms.length+' cases';
+ let best=findBest();
+ $('hint').innerHTML=typeof best==='string'?'<b>'+best+'.</b> '+(+ $('k').value?'Two delays can leave an EGP 80,000 gap before any change.':'All receipts arrive on their expected dates.'):'<b>Smallest sufficient change</b> &nbsp; Secure EGP '+f(best.x)+' from '+bills[best.i][0]+' by Feb '+best.d+'. Try the largest invoice to see which delay still breaks the floor.';
+ $('status').textContent=+ $('k').value===2?'The single-invoice cap is EGP 50,000. Even the best one leaves a gap.':'This shifts part of a receipt. Total revenue and the month-end balance stay unchanged.';
+ chart(m,i,d,x)
+}
+function setPlan(i,d,x){$('pick').value=i;dates(d);$('amt').value=(x/100).toFixed(2);render()}
+$('pick').onchange=()=>{dates(14);render()};$('day').onchange=$('k').onchange=$('amt').oninput=render;
+$('reset').onclick=()=>{$('k').value=1;setPlan(2,14,3000000)};
+$('best').onclick=()=>{let p=findBest();if(typeof p==='string'){setPlan(2,14,0);$('status').textContent=p+'. Showing the original schedule.'}else setPlan(p.i,p.d,p.x)};
+$('big').onclick=()=>setPlan(0,4,3000000);
+$('penny').onclick=()=>{$('amt').value=(Math.max(0,Math.round(+$('amt').value*100)-1)/100).toFixed(2);render()};
+$('late').onclick=()=>{dates(+$('day').value+1);render()};dates(14);render();window.addEventListener('resize',render)
+</script></body></html>
