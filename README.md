@@ -14,13 +14,50 @@ cd FinVision
 
 Main contains shared data, the project plan, and a proposed interface with synthetic fixtures. The three lanes will add runnable components through reviewed PRs. Existing ML and FinChat experiments are linked in the architecture guide.
 
-[Architecture and scope](docs/architecture.md) · [Shared data](data/README.md) · [API contract](contracts/openapi.json) · [Synthetic examples](contracts/examples.json)
+[Architecture and scope](docs/architecture.md) · [Requirements](docs/requirements.md) · [Shared data](data/README.md) · [API contract](contracts/openapi.json) · [Synthetic examples](contracts/examples.json)
 
 ## Stages
 
 1. [Parallel starters](https://github.com/Abdelrhman-Ameen/FinVision/milestone/2). Freeze the shared API and example. Start the API, dashboard design, and ML audit in parallel.
 2. [Working components](https://github.com/Abdelrhman-Ameen/FinVision/milestone/3). Run cash accounting, dashboard fixtures and ML evaluation independently. Each lane demonstrates its component and handles invalid or unavailable inputs.
 3. [Integration and demo](https://github.com/Abdelrhman-Ameen/FinVision/milestone/4). Connect the real paths, verify a fresh checkout, review the model gate and rehearse the founder scenario.
+
+## System architecture and owners
+
+```mermaid
+flowchart TD
+    START["Founder<br/>Cash inputs or market topic"]
+    ENTRY["Ahmed · Dashboard input<br/>Stitch design, scenario editor<br/>and research controls"]
+    ROUTE["Abdelrhman · FastAPI<br/>Validate inputs and<br/>route dashboard requests"]
+    START --> ENTRY --> ROUTE
+
+    ROUTE -->|Cash analysis| CASH["Abdelrhman · Cash simulation<br/>Baseline, scenario, breach<br/>and funding gap"]
+    CASH --> ACTIONS["Abdelrhman · Action rules<br/>Metric, reason and<br/>proposed scenario change"]
+    ROUTE -->|Historical sample| ML["Tarek · Distress benchmark<br/>Input checks, model score<br/>and scoped explanation"]
+    ROUTE -->|Optional evidence| RAG["Abdelrhman · FinChat adapter<br/>Dated citations or<br/>unavailable state"]
+
+    subgraph DATA["Supporting data and offline preparation"]
+        MODEL["Tarek · Polish data<br/>Grouped evaluation and<br/>verified model artifacts"]
+        PUBLIC["Abdelrhman · Public sources<br/>Knowledge base and<br/>Egyptian economic context"]
+    end
+    MODEL -.-> ML
+    PUBLIC -.-> RAG
+
+    ACTIONS --> RESULTS["Abdelrhman · API results<br/>Amounts, assumptions,<br/>model scope and sources"]
+    ML --> RESULTS
+    RAG --> RESULTS
+    RESULTS --> VIEW["Ahmed · Dashboard<br/>Charts, benchmark, evidence<br/>and action preview"]
+    VIEW -->|Founder confirms rerun| ROUTE
+
+    classDef ab fill:#ede9fe,stroke:#6d28d9,color:#1e1b4b;
+    classDef ah fill:#dcfce7,stroke:#15803d,color:#052e16;
+    classDef tm fill:#ffedd5,stroke:#c2410c,color:#431407;
+    class ENTRY,VIEW ah;
+    class ROUTE,CASH,ACTIONS,RAG,PUBLIC,RESULTS ab;
+    class ML,MODEL tm;
+```
+
+Solid arrows show request and result flow. Dotted arrows show supporting data. The optional evidence path can be disabled for the local demo. [Architecture and original design](docs/architecture.md)
 
 ## Parallel work and integration
 
@@ -38,8 +75,9 @@ flowchart LR
     I --> E["Browser and accessibility checks"]
     R --> E
     R --> M["Model release decision"]
-    E --> D["Fresh-checkout demo"]
-    M --> D
+    E --> Q["Team requirements review"]
+    M --> Q
+    Q --> D["Fresh-checkout demo"]
     P --> D
 ~~~
 
@@ -62,7 +100,7 @@ git switch --track origin/team/abdelrhman-backend
 | **AB-02** | [#19](https://github.com/Abdelrhman-Ameen/FinVision/issues/19) Implement deterministic monthly cash-flow analysis | 2.5 d | — |
 | **AB-03** | [#22](https://github.com/Abdelrhman-Ameen/FinVision/issues/22) Generate traceable action suggestions from cash results | 2.5 d | — |
 | **AB-04** | [#25](https://github.com/Abdelrhman-Ameen/FinVision/issues/25) Package the local app and isolate the optional FinChat adapter | 2 d | — |
-| **AB-05** | [#28](https://github.com/Abdelrhman-Ameen/FinVision/issues/28) Run the release gate and rehearse the founder demo | 1.5 d | [AH-05 · #29](https://github.com/Abdelrhman-Ameen/FinVision/issues/29), [TM-05 · #30](https://github.com/Abdelrhman-Ameen/FinVision/issues/30) |
+| **AB-05** | [#28](https://github.com/Abdelrhman-Ameen/FinVision/issues/28) Run the release gate and rehearse the founder demo | 1.5 d | [AH-05 · #29](https://github.com/Abdelrhman-Ameen/FinVision/issues/29), [TM-05 · #30](https://github.com/Abdelrhman-Ameen/FinVision/issues/30), [QA-01 · #31](https://github.com/Abdelrhman-Ameen/FinVision/issues/31) |
 
 </details>
 
@@ -103,6 +141,10 @@ git switch --track origin/team/tarek-ml
 | **TM-05** | [#30](https://github.com/Abdelrhman-Ameen/FinVision/issues/30) Sign off model claims, failure behavior and reproducibility | 1.5 d | — |
 
 </details>
+
+## Shared release check
+
+[QA-01 · #31](https://github.com/Abdelrhman-Ameen/FinVision/issues/31) is an unassigned team review of the [requirements matrix](docs/requirements.md). Each owner contributes evidence for their area. Start the review early and complete it before release acceptance.
 
 ## Ship in small steps
 
