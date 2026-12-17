@@ -1,0 +1,1342 @@
+[
+  {
+    "id": "retail-household-patterns",
+    "kind": "survey",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2021,
+    "scope": "Egypt; CAPMAS HIECS 2021 catalogue, Identification and Scope",
+    "source": "https://www.censusinfo.capmas.gov.eg/en/index.php/catalog/747",
+    "locator": "CAPMAS HIECS 2021 catalogue, Identification and Scope",
+    "tags": [
+      "retail:demand",
+      "أسرة",
+      "مشتريات",
+      "إنفاق",
+      "لعب",
+      "household baskets"
+    ],
+    "title_ar": "توزيع إنفاق الأسر المصرية حسب فئة الشراء",
+    "finding_ar": "مسح الدخل والإنفاق والاستهلاك المصري لعينة أسر يصف أنماط الإنفاق والاستهلاك في 2021.",
+    "application_ar": "ابدأ بفئة السلعة الأقرب وبالتقسيم الجغرافي المتاح. استخدم ده في اختيار الفئة اللي هتختبرها ميدانيًا.",
+    "limit_ar": "القيم تاريخية ومجمعة. لا تحدد طلب شارع بعينه أو ربح محل.",
+    "text_en": "The 2021 Egyptian household survey describes expenditure patterns. Use it for category context and validate street-level demand separately."
+  },
+  {
+    "id": "retail-test-paid-demand",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Entrepreneurship §11.1, market validation",
+    "source": "https://openstax.org/books/entrepreneurship/pages/11-1-avoiding-the-field-of-dreams-approach",
+    "locator": "OpenStax Entrepreneurship §11.1, market validation",
+    "tags": [
+      "retail:demand",
+      "تجربة",
+      "عملاء",
+      "حجز",
+      "طلبات",
+      "pilot",
+      "paid demand"
+    ],
+    "title_ar": "اختبر وجود مشتري قبل التزام الإيجار",
+    "finding_ar": "اختبار رغبة الناس في الشراء يبدأ من فرضية محددة عن العميل والعرض، وتجربة تعطي إشارة سلوكية.",
+    "application_ar": "اعرض تشكيلة محدودة بسعر البيع المتوقع. سجل المشترين الفعليين، ومتوسط الفاتورة، والمنتجات اللي اتسألت عليها.",
+    "limit_ar": "الطلب في يوم افتتاح أو عرض مخفض ممكن يختلف عن الطلب العادي.",
+    "text_en": "Test willingness to pay with a small real offer. Track paid conversions and basket size before signing a lease."
+  },
+  {
+    "id": "retail-buyer-not-traffic",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; SBA business planning guide, market and competitive analysis",
+    "source": "https://www.sba.gov/business-guide/plan-your-business/market-research-competitive-analysis",
+    "locator": "SBA business planning guide, market and competitive analysis",
+    "tags": [
+      "retail:demand",
+      "مرور",
+      "مشاة",
+      "أطفال",
+      "أسر",
+      "conversion",
+      "footfall"
+    ],
+    "title_ar": "المشتري غير الشخص اللي بيعدي",
+    "finding_ar": "بحث السوق يفرق بين حجم السوق والوصول للجمهور والمنافسة والأسعار.",
+    "application_ar": "في نشاط أطفال اسأل مين صاحب قرار الدفع. راقب كام أسرة دخلت، وكام ولي أمر دفع، وقارن أكتر من فترة في اليوم.",
+    "limit_ar": "تعداد الأطفال وحركة القدم مؤشرات أولية. تحويلها لمبيعات يحتاج قياس شراء.",
+    "text_en": "A target population or footfall is a starting point. Measure how many visitors are likely paying buyers."
+  },
+  {
+    "id": "retail-alternatives",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; SBA business planning guide, market and competitive analysis",
+    "source": "https://www.sba.gov/business-guide/plan-your-business/market-research-competitive-analysis",
+    "locator": "SBA business planning guide, market and competitive analysis",
+    "tags": [
+      "retail:demand",
+      "منافس",
+      "متجر",
+      "خيارات",
+      "بديل",
+      "competitor"
+    ],
+    "title_ar": "البديل الحقيقي اللي بيشتري منه العميل",
+    "finding_ar": "تحليل المنافسة يشمل البدائل المباشرة وغير المباشرة والأسعار والتشبع.",
+    "application_ar": "سجل سعر المنتج الأساسي عند المنافس، وقت الوصول، وتكلفة التوصيل وسياسة الاستبدال. اسأل العميل اشترى منين آخر مرة.",
+    "limit_ar": "وجود منافس مؤشر على وجود سوق محتمل ولا يحدد الطلب المتبقي لمحل جديد.",
+    "text_en": "Compare direct and indirect alternatives; interview buyers about their last purchase and the total cost."
+  },
+  {
+    "id": "retail-segment-interviews",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Entrepreneurship §11.1, market validation",
+    "source": "https://openstax.org/books/entrepreneurship/pages/11-1-avoiding-the-field-of-dreams-approach",
+    "locator": "OpenStax Entrepreneurship §11.1, market validation",
+    "tags": [
+      "retail:demand",
+      "مقابلات",
+      "أولياء أمور",
+      "مشترين",
+      "segment"
+    ],
+    "title_ar": "اختبار شريحة واحدة بدل سؤال الناس كلها",
+    "finding_ar": "تحديد فرضية العميل وفحصها يقلل الاعتماد على تخمين أن كل السكان عملاء.",
+    "application_ar": "اسأل عن آخر عملية شراء، السعر والمكان والبديل. اختبر زيارتين في أوقات مختلفة وسجل فرق السلوك.",
+    "limit_ar": "إجابات النية وحدها لا تحسب الإيراد؛ اختبر بسعر واضح.",
+    "text_en": "Interview a defined buyer segment about actual behavior and validate with a priced offer."
+  },
+  {
+    "id": "retail-district-population",
+    "kind": "descriptive",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2025,
+    "scope": "Egypt; CAPMAS 2025 population estimates, qisms and markaz tables",
+    "source": "https://old.capmas.gov.eg/Admin/Pages%20Files/20251127114135%D8%AA%D9%82%D8%AF%D9%8A%D8%B1%20%D8%A7%D9%84%D8%B3%D9%83%D8%A7%D9%86%20%D9%84%D8%A7%D9%82%D8%B3%D8%A7%D9%85%20%D9%88%D9%85%D8%B1%D8%A7%D9%83%D8%B2%20%D8%AC%D9%85%D9%87%D9%88%D8%B1%D9%8A%D8%A9%20%D9%85%D8%B5%D8%B1%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9.pdf",
+    "locator": "CAPMAS 2025 population estimates, qisms and markaz tables",
+    "tags": [
+      "retail:location",
+      "محافظة",
+      "الشرقية",
+      "مركز",
+      "السكان",
+      "شارع",
+      "catchment"
+    ],
+    "title_ar": "فرق تعداد المركز عن منطقة خدمة المحل",
+    "finding_ar": "تقديرات CAPMAS منشورة للأقسام والمراكز في 2025 وتساعد على فهم حجم المنطقة.",
+    "application_ar": "حدد نطاق المشي أو التوصيل اللي الناس ممكن تستخدمه. قارن بين موقعين بقياس ميداني لنفس الأيام والساعات.",
+    "limit_ar": "عدد سكان المركز لا يساوي عدد عملاء المحل، ولا يقيس المرور عند الباب.",
+    "text_en": "CAPMAS subnational estimates describe administrative areas, not a shop's walkable catchment."
+  },
+  {
+    "id": "retail-rent-premium",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Managerial Accounting §3.2, units and sales dollars",
+    "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-2-calculate-a-break-even-point-in-units-and-dollars",
+    "locator": "OpenStax Managerial Accounting §3.2, units and sales dollars",
+    "tags": [
+      "retail:location",
+      "شارع",
+      "موقع",
+      "إيجار أغلى",
+      "rent premium"
+    ],
+    "title_ar": "كام عملية بيع تغطي فرق الإيجار",
+    "finding_ar": "فرق التكلفة الثابتة يحتاج هامش إضافي من المبيعات لتغطيته.",
+    "application_ar": "اقسم فرق الإيجار والمصاريف الشهرية الثابتة على متوسط هامش الفاتورة الموجب، واختبر فرق الطلب بين الشارعين.",
+    "limit_ar": "الفرق في الإيجار لا يكفي لو المكان يتطلب تجهيزات أو وقت تشغيل مختلف.",
+    "text_en": "Divide the incremental fixed costs by positive contribution per transaction, then test incremental demand."
+  },
+  {
+    "id": "retail-branch-overlap",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; SBA business planning guide, market and competitive analysis",
+    "source": "https://www.sba.gov/business-guide/plan-your-business/market-research-competitive-analysis",
+    "locator": "SBA business planning guide, market and competitive analysis",
+    "tags": [
+      "retail:location",
+      "فرع أول",
+      "تحويل",
+      "تداخل",
+      "cannibalization"
+    ],
+    "title_ar": "اختبر لو الفرع الجديد هياخد مبيعات من الأول",
+    "finding_ar": "دراسة المنافسة وموقع العملاء توضح إن جزء من الزبائن ممكن يتنقل من فرع قائم بدل ما يكون طلب جديد.",
+    "application_ar": "ارسم نطاق العملاء الحالي حسب مناطق الطلب، وقسّم الطلب المتوقع للفرع الجديد لعملاء حاليين وجدد. احسب الربح على مستوى الفرعين.",
+    "limit_ar": "مبيعات الفرع الجديد قد تبالغ في فائدة التوسع لو سحبت مبيعات فرع قديم.",
+    "text_en": "Estimate incremental demand and displaced transactions across both locations rather than appraising the new site alone."
+  },
+  {
+    "id": "retail-lease-outlay",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; SBA guide, calculate startup costs",
+    "source": "https://www.sba.gov/business-guide/plan-your-business/calculate-your-startup-costs",
+    "locator": "SBA guide, calculate startup costs",
+    "tags": [
+      "retail:location",
+      "تأمين",
+      "تجهيز",
+      "عقد",
+      "دفعة",
+      "lease"
+    ],
+    "title_ar": "تكلفة فتح المحل غير إيجاره الشهري",
+    "finding_ar": "ميزانية البدء تشمل التجهيز والدفعات الأولى والمصروفات الشهرية المستمرة.",
+    "application_ar": "افصل التأمين والتجهيز والبضاعة الافتتاحية من الإيجار والمرتبات. حط جدول مواعيد دفع قبل توقيع العقد.",
+    "limit_ar": "التأمين قد يكون قابل للاسترداد، ومدة العقد لا تثبت إيراد المحل.",
+    "text_en": "Separate deposit, fit-out, opening stock and recurring overhead in the lease decision."
+  },
+  {
+    "id": "retail-map-competitors",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; SBA business planning guide, market and competitive analysis",
+    "source": "https://www.sba.gov/business-guide/plan-your-business/market-research-competitive-analysis",
+    "locator": "SBA business planning guide, market and competitive analysis",
+    "tags": [
+      "retail:location",
+      "واجهة",
+      "ميدان",
+      "المرور",
+      "visibility"
+    ],
+    "title_ar": "قارن موقعين بنفس القياس",
+    "finding_ar": "بحث السوق يربط الموقع بالوصول للعميل ونطاق المنافسة.",
+    "application_ar": "قارن لكل موقع المرور المستهدف، سهولة الوقوف، رؤية الواجهة، ومبيعات اختبار بسعر واحد.",
+    "limit_ar": "اختبر أيامًا متشابهة، وراقب الاختلاف بين وقت خروج المدارس وآخر اليوم.",
+    "text_en": "Compare sites in matched time windows and track accessibility, visibility, alternatives and conversions."
+  },
+  {
+    "id": "retail-unit-contribution",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Managerial Accounting §3.1",
+    "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-1-explain-contribution-margin-and-calculate-contribution-margin-per-unit-contribution-margin-ratio-and-total-contribution-margin",
+    "locator": "OpenStax Managerial Accounting §3.1",
+    "tags": [
+      "retail:pricing",
+      "هامش فاتورة",
+      "عمولة",
+      "margin",
+      "basket"
+    ],
+    "title_ar": "الهامش اللي يغطي المصاريف",
+    "finding_ar": "هامش المساهمة لكل وحدة هو سعر بيعها الصافي ناقص تكلفتها المتغيرة.",
+    "application_ar": "اطرح الخامات أو ثمن البضاعة والتغليف والعمولة المدفوعة على البيع. قارن الهامش بين الصنف والقناة.",
+    "limit_ar": "الهامش للوحدة مش صافي ربح الشركة؛ المصاريف الثابتة لها حساب منفصل.",
+    "text_en": "Contribution per unit is net price less variable cost. Include fees incurred per sale."
+  },
+  {
+    "id": "retail-discount-hurdle",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Managerial Accounting §3.1",
+    "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-1-explain-contribution-margin-and-calculate-contribution-margin-per-unit-contribution-margin-ratio-and-total-contribution-margin",
+    "locator": "OpenStax Managerial Accounting §3.1",
+    "tags": [
+      "retail:pricing",
+      "خصم",
+      "عرض",
+      "حجم وحدات",
+      "discount"
+    ],
+    "title_ar": "كام بيع إضافي يعوّض خصم السعر",
+    "finding_ar": "الخصم يقلل هامش الوحدة وقد يحتاج زيادة في حجم البيع عشان يحافظ على نفس المساهمة الإجمالية.",
+    "application_ar": "اقسم مساهمة الفترة القديمة على هامش الوحدة بعد الخصم عشان تعرف الكمية المطلوبة عند ثبات المصاريف.",
+    "limit_ar": "تابع هل العرض قدم موعد مشتريات كانت هتحصل لاحقًا. لو الهامش الجديد صفر أو سالب فالمعادلة مش هدف مبيعات صالح.",
+    "text_en": "Calculate the volume needed at the lower contribution to maintain the same total contribution."
+  },
+  {
+    "id": "retail-price-test",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Marketing §12.3",
+    "source": "https://openstax.org/books/principles-marketing/pages/12-3-the-five-step-procedure-for-establishing-pricing-policy",
+    "locator": "OpenStax Principles of Marketing §12.3",
+    "tags": [
+      "retail:pricing",
+      "تسعير",
+      "تجربة",
+      "أثر السعر",
+      "price elasticity"
+    ],
+    "title_ar": "اختبار السعر مع مراقبة الكمية والهامش",
+    "finding_ar": "تحديد السعر يراعي هدف النشاط والطلب والتكلفة والمنافسة.",
+    "application_ar": "جرّب سعرين على فترات متقاربة، مع ثبات التشكيلة والقناة قدر الإمكان. قارن التحويل والكمية وهامش الفترة.",
+    "limit_ar": "تغير المنافس أو الموسم ممكن يكون سبب جزء من الفرق؛ سجل أي تغيير في نفس الفترة.",
+    "text_en": "Track conversion, volume, revenue and contribution under comparable price tests."
+  },
+  {
+    "id": "retail-selling-mix",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Managerial Accounting §3.2, units and sales dollars",
+    "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-2-calculate-a-break-even-point-in-units-and-dollars",
+    "locator": "OpenStax Managerial Accounting §3.2, units and sales dollars",
+    "tags": [
+      "retail:pricing",
+      "سلة",
+      "صنف",
+      "مزيج",
+      "revenue mix"
+    ],
+    "title_ar": "متوسط هامش السلة يتغير مع مزيج المبيعات",
+    "finding_ar": "لو المحل بيبيع أصناف بهوامش مختلفة، نقطة التعادل تعتمد على مزيج المبيعات المفترض.",
+    "application_ar": "وزن هامش كل صنف بنسبة مبيعاته أو استخدم متوسط فاتورة مقاس. أعد الحساب لو تغير الطلب على الأصناف.",
+    "limit_ar": "منتج سريع ممكن يرفع عدد الفواتير من غير زيادة مماثلة في المساهمة.",
+    "text_en": "Break-even depends on sales mix and weighted contribution when products differ."
+  },
+  {
+    "id": "retail-reorder",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Finance §19.5, inventory management",
+    "source": "https://openstax.org/books/principles-finance-2e/pages/19-5-inventory-management",
+    "locator": "OpenStax Principles of Finance §19.5, inventory management",
+    "tags": [
+      "retail:inventory",
+      "إعادة طلب",
+      "رف فاضي",
+      "توريد",
+      "reorder point"
+    ],
+    "title_ar": "إمتى تعيد الطلب قبل ما الصنف يخلص",
+    "finding_ar": "نقطة إعادة الطلب ترتبط بالطلب خلال مدة التوريد وبمخزون أمان حسب التذبذب.",
+    "application_ar": "قِس متوسط السحب اليومي ومدة وصول الطلبات السابقة. اضرب السحب في مدة التوريد وزوّد مخزون الأمان اللي تغطي تكلفته.",
+    "limit_ar": "لصنف موسمي أو مدة توريد متغيرة استخدم سجلات نفس الفترة وعدّل الاحتياطي.",
+    "text_en": "Reorder point covers expected lead-time demand plus safety stock."
+  },
+  {
+    "id": "retail-turnover",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Financial Accounting §10.5",
+    "source": "https://openstax.org/books/principles-financial-accounting/pages/10-5-examine-the-efficiency-of-inventory-management-using-financial-ratios",
+    "locator": "OpenStax Financial Accounting §10.5",
+    "tags": [
+      "retail:inventory",
+      "دوران",
+      "أيام مخزون",
+      "sell through",
+      "turnover"
+    ],
+    "title_ar": "دوران المخزون بعد الخصومات والموسم",
+    "finding_ar": "دوران المخزون يقيس تكلفة المبيعات بالنسبة لمتوسط قيمة المخزون.",
+    "application_ar": "استخدم نفس الفترة، وقارن أصناف أو فئات متشابهة. افصل الأصناف البطيئة والأصناف اللي غابت عن الرف.",
+    "limit_ar": "دوران مرتفع وحده ممكن يخفي فقد مبيعات بسبب نفاد المخزون.",
+    "text_en": "Inventory turnover divides cost of goods sold by average inventory, using a consistent period."
+  },
+  {
+    "id": "retail-seasonal-aging",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; BDC inventory cost reduction guide",
+    "source": "https://www.bdc.ca/en/articles-tools/operations/inventory-management/inventory-management-cost-reduction",
+    "locator": "BDC inventory cost reduction guide",
+    "tags": [
+      "retail:inventory",
+      "مخزون صيفي",
+      "تصفية",
+      "راكد",
+      "seasonal"
+    ],
+    "title_ar": "تصفية بضاعة موسمية قبل ما تجمّد الكاش",
+    "finding_ar": "إدارة تكلفة المخزون تتبع البضاعة البطيئة والتخزين وتكلفة رأس المال.",
+    "application_ar": "قسّم البضاعة حسب عمرها، وحسب متوسط البيع قبل نهاية الموسم. اختبر سعر تصفية مبكر على جزء من الأصناف.",
+    "limit_ar": "الخصم له أثر على الهامش. قارن الخسارة منه بتكلفة إبقاء المخزون والفاقد.",
+    "text_en": "Monitor aging, expected remaining-season demand and holding cost before markdowns."
+  },
+  {
+    "id": "retail-lost-sales",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Finance §19.5, inventory management",
+    "source": "https://openstax.org/books/principles-finance-2e/pages/19-5-inventory-management",
+    "locator": "OpenStax Principles of Finance §19.5, inventory management",
+    "tags": [
+      "retail:inventory",
+      "نفاد",
+      "بدائل",
+      "فاقد مبيعات",
+      "stockout"
+    ],
+    "title_ar": "ازاي تسجل أثر نفاد المخزون",
+    "finding_ar": "نفاد المخزون يقلل مستوى الخدمة ويقدر يضيع بيع أو يحوله لبديل.",
+    "application_ar": "سجل أيام الغياب والطلبات غير المنفذة واللي اتحولت لبديل. قدر الأثر من هامش البيع اللي ضاع.",
+    "limit_ar": "الزبون ممكن يشتري بعد وصول البضاعة. فرق بين تأجيل البيع وفقده.",
+    "text_en": "Measure stockouts and distinguish substitute purchases, delayed sales and lost contribution."
+  },
+  {
+    "id": "retail-batch-check",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; BDC inventory cost reduction guide",
+    "source": "https://www.bdc.ca/en/articles-tools/operations/inventory-management/inventory-management-cost-reduction",
+    "locator": "BDC inventory cost reduction guide",
+    "tags": [
+      "retail:inventory",
+      "جرد",
+      "أصناف مهمة",
+      "cycle count"
+    ],
+    "title_ar": "جرد الأصناف المهمة على فترات أقصر",
+    "finding_ar": "متابعة المخزون تفرق بين الرصيد المسجل والكمية اللي ينفع تتباع.",
+    "application_ar": "راجع يوميًا أصناف أساسية سريعة أو غالية. سجل التالف والمرتجع والفروق، وقارنها بمعدل السحب.",
+    "limit_ar": "جرد أكبر عدد من الأصناف لا يعوض سوء التركيز على الأصناف اللي توقف المبيعات.",
+    "text_en": "Cycle-count high-impact items and record damaged or unsellable stock."
+  },
+  {
+    "id": "retail-collections-calendar",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Finance §19.1, working capital",
+    "source": "https://openstax.org/books/principles-finance-2e/pages/19-1-what-is-working-capital",
+    "locator": "OpenStax Principles of Finance §19.1, working capital",
+    "tags": [
+      "retail:cash",
+      "تحصيل",
+      "فواتير",
+      "بيع آجل",
+      "receivables"
+    ],
+    "title_ar": "رتب الكاش حسب موعد القبض والدفع",
+    "finding_ar": "رأس المال العامل يتأثر بمواعيد تحصيل العملاء ودفع الموردين ومدة بقاء البضاعة.",
+    "application_ar": "اعمل جدول أسبوعي للرصيد، فواتير هتتحصل، ورواتب وإيجار ومدفوعات المورد. اختبر أسبوع تأخير في أكبر فاتورة.",
+    "limit_ar": "الفاتورة المصدرة ليست مبلغًا متاحًا في البنك. الحساب محتاج تواريخ واقعية.",
+    "text_en": "Schedule inflows and outflows using expected collection and payment dates."
+  },
+  {
+    "id": "retail-working-capital",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Finance §19.1, working capital",
+    "source": "https://openstax.org/books/principles-finance-2e/pages/19-1-what-is-working-capital",
+    "locator": "OpenStax Principles of Finance §19.1, working capital",
+    "tags": [
+      "retail:cash",
+      "كاش",
+      "أرباح",
+      "فلوس",
+      "cash conversion",
+      "cash flow"
+    ],
+    "title_ar": "ليه الربح ممكن يزيد والكاش يقل",
+    "finding_ar": "المبلغ المحبوس في المخزون والمستحقات يقلل النقد المتاح حتى لو قائمة الربح شكلها كويس.",
+    "application_ar": "راجع تغير رصيد العملاء والمخزون بعد نمو المبيعات. فرّق بين الفائض النقدي وصافي الربح.",
+    "limit_ar": "نمو المستحقات قد يرجع لشروط البيع أو تأخر التحصيل؛ راجع أعمار الفواتير.",
+    "text_en": "Track changes in receivables and inventory before treating accounting profit as available cash."
+  },
+  {
+    "id": "retail-cash-before-expansion",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; SBA guide, calculate startup costs",
+    "source": "https://www.sba.gov/business-guide/plan-your-business/calculate-your-startup-costs",
+    "locator": "SBA guide, calculate startup costs",
+    "tags": [
+      "retail:cash",
+      "توسع",
+      "تجهيز",
+      "احتياطي",
+      "financing gap"
+    ],
+    "title_ar": "ميزانية تجهيز الفرع والاحتياطي",
+    "finding_ar": "ميزانية بداية النشاط تجمع مصاريف مرة واحدة والإنفاق الجاري أثناء الوصول لحجم بيع كافٍ.",
+    "application_ar": "احسب التجهيز والبضاعة الافتتاحية والتأمين، وبعدها رصيد يغطي المدفوعات لحد التحصيل المتوقع.",
+    "limit_ar": "تكلفة الافتتاح لا تشمل تلقائيًا عجز التشغيل المبكر أو المخزون الإضافي.",
+    "text_en": "Separate setup cash from working capital and early operating deficits."
+  },
+  {
+    "id": "retail-invoice-finance",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2026,
+    "scope": "Egypt; FRA Feb 22, 2026 release, invoice verification before financing",
+    "source": "https://fra.gov.eg/en/fra_news/%D8%A7%D9%84%D8%B1%D9%82%D8%A7%D8%A8%D8%A9-%D8%A7%D9%84%D9%85%D8%A7%D9%84%D9%8A%D8%A9-%D8%AA%D9%8F%D9%84%D8%B2%D9%85-%D8%B4%D8%B1%D9%83%D8%A7%D8%AA-%D8%A7%D9%84%D8%AA%D8%AE%D8%B5%D9%8A%D9%85-%D8%A8/",
+    "locator": "FRA Feb 22, 2026 release, invoice verification before financing",
+    "tags": [
+      "retail:cash",
+      "تمويل فواتير",
+      "تخصيم",
+      "الرقابة",
+      "factoring"
+    ],
+    "title_ar": "مراجعة فاتورة قبل تمويلها",
+    "finding_ar": "في فبراير 2026 أوضحت الرقابة المالية المصرية إلزام شركات التخصيم بالتحقق الإلكتروني من الفواتير قبل التمويل.",
+    "application_ar": "اطلب التكلفة الشاملة وتاريخ إتاحة المبلغ وشروط الرجوع، وقارنها بتأخر التحصيل في جدول الكاش.",
+    "limit_ar": "تطبيق شرط التحقق لا يضمن قبول فاتورة بعينها أو سعر تمويل معين.",
+    "text_en": "Egypt's FRA requires factoring providers to verify invoices electronically before financing. Compare offers with cash timing."
+  },
+  {
+    "id": "retail-supplier-terms",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; BDC average days payable calculation",
+    "source": "https://www.bdc.ca/en/articles-tools/entrepreneur-toolkit/financial-tools/accounts-payable-benchmarking-tool-entrepreneurs",
+    "locator": "BDC average days payable calculation",
+    "tags": [
+      "retail:cash",
+      "مقدم",
+      "آجال",
+      "مورد",
+      "payable"
+    ],
+    "title_ar": "قارن آجال السداد مع آجال التحصيل",
+    "finding_ar": "متوسط أيام الدائنين يربط رصيد الموردين بتكلفة التشغيل ويرصد مدة السداد.",
+    "application_ar": "استخدم تاريخ الفواتير الفعلي وقارن توزيع آجال الموردين بمواعيد التحصيل، وحدد أسبوع العجز المتوقع.",
+    "limit_ar": "متوسط واحد ممكن يخفي مورد كبير عايز الدفع مقدمًا.",
+    "text_en": "Measure days payable and compare actual invoice due dates with collection dates."
+  },
+  {
+    "id": "retail-mobile-acceptance",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; CBE mobile payment acceptance, QR and request to pay",
+    "source": "https://www.cbe.org.eg/en/payment-systems-and-services/payment-services/payment-acceptance/mobile-payment-acceptance",
+    "locator": "CBE mobile payment acceptance, QR and request to pay",
+    "tags": [
+      "retail:payments",
+      "QR",
+      "ماكينة",
+      "محفظة",
+      "قبول الدفع"
+    ],
+    "title_ar": "قبول الدفع بالموبايل في مصر",
+    "finding_ar": "يوضح البنك المركزي المصري قبول مدفوعات الموبايل بالرمز QR أو طلب الدفع حسب الخدمة.",
+    "application_ar": "اسأل مقدم الخدمة عن التفعيل وطريقة تأكيد التحصيل وإرجاع العملية وتسوية الحساب.",
+    "limit_ar": "وصف النظام لا يحدد رسوم مزود أو حجم الإقبال عند محل بعينه.",
+    "text_en": "CBE describes QR and request-to-pay acceptance. Ask your provider about fees, refunds and settlement."
+  },
+  {
+    "id": "retail-inclusion-is-context",
+    "kind": "descriptive",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2026,
+    "scope": "Egypt; CBE release Feb 2026, results through Dec 2025",
+    "source": "https://www.cbe.org.eg/en/news-publications/news/2026/02/17/14/44/financial-inclusion-2026",
+    "locator": "CBE release Feb 2026, results through Dec 2025",
+    "tags": [
+      "retail:payments",
+      "شمول",
+      "بطاقة",
+      "كاش",
+      "accounts"
+    ],
+    "title_ar": "ملكية حساب لا تقيس نسب دفع محل",
+    "finding_ar": "البنك المركزي أعلن أن الشمول المالي في مصر بلغ 77.6% في نهاية 2025 حسب تعريف الحسابات النشطة.",
+    "application_ar": "اختبر نسبة النقد والبطاقة والمحفظة عند عملائك، واستخدم الرقم القومي كسياق انتشار فقط.",
+    "limit_ar": "نسبة مالكي حسابات معاملات نشطة تختلف عن حصة مدفوعات البطاقة في متجر.",
+    "text_en": "CBE transaction-account ownership is population context; measure your shop's payment mix directly."
+  },
+  {
+    "id": "retail-pos-vs-receipt",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; ETA e-receipt resources, getting started and point-of-sale registration",
+    "source": "https://eta.gov.eg/ar/content/e-receipt-services",
+    "locator": "ETA e-receipt resources, getting started and point-of-sale registration",
+    "tags": [
+      "retail:payments",
+      "ماكينة",
+      "نقطة بيع",
+      "تسوية",
+      "إيصال"
+    ],
+    "title_ar": "ماكينة دفع وإيصال ضريبي عمليتان",
+    "finding_ar": "توضح مصلحة الضرائب المصرية تسجيل نقاط البيع وإصدار الإيصال الإلكتروني عند الانضمام للمنظومة.",
+    "application_ar": "راجع مع البنك ومورد النظام هل نقطة البيع تدعم الربط والتسوية، وتحقق من موقفك الضريبي مع المصلحة.",
+    "limit_ar": "قبول البطاقة لا يثبت اكتمال إصدار الإيصال الضريبي، والالتزام يتحدد بقرارات المصلحة.",
+    "text_en": "Card payment and tax receipts are distinct workflows; consult ETA about onboarding and POS integration."
+  },
+  {
+    "id": "retail-fee-comparison",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Managerial Accounting §3.1",
+    "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-1-explain-contribution-margin-and-calculate-contribution-margin-per-unit-contribution-margin-ratio-and-total-contribution-margin",
+    "locator": "OpenStax Managerial Accounting §3.1",
+    "tags": [
+      "retail:payments",
+      "MDR",
+      "رسوم",
+      "بنك",
+      "card fees"
+    ],
+    "title_ar": "احسب عمولة الدفع في هامش الفاتورة",
+    "finding_ar": "رسوم المدفوعات المرتبطة بكل عملية تؤثر في المساهمة المتبقية من الفاتورة.",
+    "application_ar": "قارن عروض البنوك على نفس متوسط السلة، واكتب عمولة البطاقة والرسوم الشهرية وزمن نزول المبالغ.",
+    "limit_ar": "الأسعار وشروط الاسترداد تختلف حسب العقد والمقدم.",
+    "text_en": "Compare provider terms using per-transaction cost, fixed fees, settlement timing and refunds."
+  },
+  {
+    "id": "retail-local-digital-context",
+    "kind": "descriptive",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; US International Trade Administration, Egypt Country Commercial Guide, ecommerce",
+    "source": "https://www.trade.gov/country-commercial-guides/egypt-ecommerce",
+    "locator": "US International Trade Administration, Egypt Country Commercial Guide, ecommerce",
+    "tags": [
+      "retail:channels",
+      "إنستجرام",
+      "ماركت بليس",
+      "دفع عند الاستلام"
+    ],
+    "title_ar": "قنوات البيع الرقمي في مصر",
+    "finding_ar": "دليل التجارة لمصر يراجع البيئة الرقمية وخيارات ممارسة التجارة الإلكترونية في البلد.",
+    "application_ar": "قارن مبيعات المتجر والتوصيل والدفع عند الاستلام حسب منطقتك، وسجل الطلبات المدفوعة واللي رجعت.",
+    "limit_ar": "الدليل لا يتحول إلى حصة مبيعات رقمية متوقعة لمحل جديد.",
+    "text_en": "Use the Egypt e-commerce guide for local channels and validate costs and conversion at shop level."
+  },
+  {
+    "id": "retail-channel-net",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Managerial Accounting §3.1",
+    "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-1-explain-contribution-margin-and-calculate-contribution-margin-per-unit-contribution-margin-ratio-and-total-contribution-margin",
+    "locator": "OpenStax Managerial Accounting §3.1",
+    "tags": [
+      "retail:channels",
+      "متجر فعلي",
+      "عمولة",
+      "بوابة الدفع",
+      "channel economics"
+    ],
+    "title_ar": "المقارنة بين صافي مساهمة القنوات",
+    "finding_ar": "اتنين بنفس الإيراد الإجمالي ممكن يكون لهم مساهمة مختلفة حسب تكلفة الطلب المتغيرة.",
+    "application_ar": "احسب لكل قناة سعر البيع بعد الخصم والمرتجعات ناقص العمولة والتغليف والتوصيل وتكلفة البضاعة.",
+    "limit_ar": "وزّع المصروفات الثابتة حسب القرار اللي بتقارنه. ماتحسبش الإيجار المتحمل بالفعل مرتين.",
+    "text_en": "Compare contribution after variable fees and returns for each sales channel."
+  },
+  {
+    "id": "retail-compare-apples",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Marketing §2.4, metrics",
+    "source": "https://openstax.org/books/principles-marketing/pages/2-4-marketing-plan-progress-using-metrics",
+    "locator": "OpenStax Principles of Marketing §2.4, metrics",
+    "tags": [
+      "retail:channels",
+      "إنستجرام",
+      "تكرار",
+      "متجر",
+      "paid order"
+    ],
+    "title_ar": "إعلانات وطلبات بنفس تعريف القياس",
+    "finding_ar": "مقاييس التسويق تتربط بالهدف وبفترة مقارنة موحدة.",
+    "application_ar": "حدد الطلب المدفوع كوحدة، واستبعد الملغي والمرتجع وقارن تكلفة الإعلان والقناة لكل طلب.",
+    "limit_ar": "الطلبات الخام والمشاهدات لا تقيس بنفسها الإيراد المحصل أو ربحية القناة.",
+    "text_en": "Use matched periods and compare completed, paid orders after returns."
+  },
+  {
+    "id": "retail-return-lag",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Finance §19.1, working capital",
+    "source": "https://openstax.org/books/principles-finance-2e/pages/19-1-what-is-working-capital",
+    "locator": "OpenStax Principles of Finance §19.1, working capital",
+    "tags": [
+      "retail:channels",
+      "تسوية",
+      "مرتجع",
+      "منصة",
+      "cash on delivery"
+    ],
+    "title_ar": "مرتجعات الأونلاين وتأخر التسوية",
+    "finding_ar": "رأس المال العامل يتأثر بتوقيت التحصيل وبحركة البضاعة.",
+    "application_ar": "سجل أيام التسليم والتحصيل والاسترجاع ومدة رجوع المنتج للمخزون. اعمل مقارنة للقنوات بعد انتهاء نافذة المرتجعات.",
+    "limit_ar": "مبيعات الأسبوع قد تُرد في أسبوع لاحق، فراجع الطلبات كمجموعة حسب تاريخ البيع.",
+    "text_en": "Account for settlement and return lags before evaluating a channel's cash contribution."
+  },
+  {
+    "id": "retail-commercial-shop",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; Egypt Public Service Map, application to license an industrial or commercial shop",
+    "source": "https://psm.gov.eg/Services/442",
+    "locator": "Egypt Public Service Map, application to license an industrial or commercial shop",
+    "tags": [
+      "retail:regulation",
+      "ترخيص محل",
+      "منظفات",
+      "مركز",
+      "حي"
+    ],
+    "title_ar": "بدء ترخيص محل تجاري داخل مصر",
+    "finding_ar": "دليل الخدمات العامة ينشر خدمة طلب ترخيص محل صناعي أو تجاري ويحيل للجهة المختصة.",
+    "application_ar": "ابدأ من اسم النشاط والعنوان، وراجع مركز الترخيص المختص في المحافظة قبل دفع عربون كبير.",
+    "limit_ar": "الصفحة دليل للخدمة. شروط موقع أو نشاط معين تتراجع مع الجهة المختصة.",
+    "text_en": "Start with the official commercial shop licensing service and confirm documents and activity with the local office."
+  },
+  {
+    "id": "retail-cafe-restaurant",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; Egypt Public Service Map, application for a cafe or restaurant public-shop licence",
+    "source": "https://psm.gov.eg/Services/439",
+    "locator": "Egypt Public Service Map, application for a cafe or restaurant public-shop licence",
+    "tags": [
+      "retail:regulation",
+      "مقهى",
+      "مطعم",
+      "موافقة",
+      "فتح محل"
+    ],
+    "title_ar": "ترخيص مقهى أو مطعم",
+    "finding_ar": "دليل الخدمات العامة يعرض طلب فتح محل عام للمقهى أو المطعم.",
+    "application_ar": "حدد شكل النشاط الفعلي وأكد مع الجهة المحلية المطلوب للموقع قبل شراء تجهيزات خاصة.",
+    "limit_ar": "متطلبات القهوة المتنقلة تختلف عن محل ثابت، والدليل وحده لا يثبت الموافقة.",
+    "text_en": "Use the official restaurant/cafe licence pathway and verify local requirements."
+  },
+  {
+    "id": "retail-food-portal",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; NFSA unified registration portal, facility categories",
+    "source": "https://reg.nfsa.gov.eg/Home/Departments",
+    "locator": "NFSA unified registration portal, facility categories",
+    "tags": [
+      "retail:regulation",
+      "عربة طعام",
+      "منشأة غذائية",
+      "هيئة سلامة الغذاء"
+    ],
+    "title_ar": "اختيار فئة التسجيل الغذائي",
+    "finding_ar": "بوابة الهيئة القومية لسلامة الغذاء تعرض تسجيل منشآت غذائية، ومنها عربات الطعام والمنشآت التخزينية.",
+    "application_ar": "طابق نشاطك مع فئة البوابة، واسأل الجهة المسؤولة عن خطوات الترخيص المحلي بالإضافة للتسجيل الغذائي.",
+    "limit_ar": "التسجيل الغذائي وخطوات ترخيص الموقع إجراءات مختلفة.",
+    "text_en": "NFSA provides establishment categories including mobile food vendors. Check the correct category and local licensing separately."
+  },
+  {
+    "id": "retail-one-stop",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; MSMEDA about page, regional offices and one-stop shops",
+    "source": "https://www.msmeda.org.eg/",
+    "locator": "MSMEDA about page, regional offices and one-stop shops",
+    "tags": [
+      "retail:regulation",
+      "شباك واحد",
+      "مكتب إقليمي",
+      "مشروع صغير"
+    ],
+    "title_ar": "مكاتب جهاز تنمية المشروعات في المحافظات",
+    "finding_ar": "جهاز تنمية المشروعات يعرض شبكة المكاتب الإقليمية وخدمات الشباك الواحد للمشروعات.",
+    "application_ar": "استخدم المكتب المختص للاستفسار عن مسار التأسيس والمستندات والنشاط.",
+    "limit_ar": "نوع التمويل أو الترخيص يتوقف على حالة المشروع والأوراق.",
+    "text_en": "MSMEDA operates regional offices and one-stop shops. Confirm the required procedure for your project."
+  },
+  {
+    "id": "retail-simplified-eligibility",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2025,
+    "scope": "Egypt; Law No. 6 of 2025, Gazette publication Feb 12, articles 1–3 and 10",
+    "source": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.6.of_.2025.pdf",
+    "locator": "Law No. 6 of 2025, Gazette publication Feb 12, articles 1–3 and 10",
+    "tags": [
+      "retail:tax",
+      "ضريبة دخل",
+      "مبسط",
+      "عشرين مليون",
+      "حجم أعمال"
+    ],
+    "title_ar": "مين يقدر يطلب النظام الضريبي المبسط",
+    "finding_ar": "قانون 6 لسنة 2025 يتيح للمشروعات التي لا يتجاوز حجم أعمالها السنوي 20 مليون جنيه أن تطلب الاستفادة بشروط القانون.",
+    "application_ar": "ابدأ بقياس حجم الأعمال السنوي والتحقق من أهلية طلب الاستفادة لدى مصلحة الضرائب.",
+    "limit_ar": "حد حجم الأعمال مرتبط بالنظام المبسط وشروطه ولا يعني إعفاء تلقائيًا أو عدم وجود التزام ضريبي آخر.",
+    "text_en": "Egypt's Law 6/2025 applies to eligible applicants with annual turnover up to EGP 20 million under the law's conditions."
+  },
+  {
+    "id": "retail-simplified-request",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2025,
+    "scope": "Egypt; ETA explanation of Ministerial Decision 420 of 2025",
+    "source": "https://eta.gov.eg/ar/news/qrar-wzyr-almalyt-rqm-420-lsnt-2025",
+    "locator": "ETA explanation of Ministerial Decision 420 of 2025",
+    "tags": [
+      "retail:tax",
+      "إقرار",
+      "نموذج",
+      "تقديم",
+      "نظام مبسط"
+    ],
+    "title_ar": "طريقة طلب الاستفادة والإقرار",
+    "finding_ar": "شرح مصلحة الضرائب لقرار 420 لسنة 2025 يحدد نموذج تقديم الطلب إلكترونيًا والإقرار السنوي للمشمولين.",
+    "application_ar": "راجع نماذج التسجيل وموعد الإقرار بعد تحديد موقف النشاط وتاريخه.",
+    "limit_ar": "وجود نموذج لا يحسم أهلية مشروع أو التزامه من غير مستنداته.",
+    "text_en": "ETA explains online application and annual filing for users of the simplified system."
+  },
+  {
+    "id": "retail-receipt-rollout",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; ETA FAQ on e-invoice and e-receipt rollout",
+    "source": "https://portal.eta.gov.eg/en/node/1381",
+    "locator": "ETA FAQ on e-invoice and e-receipt rollout",
+    "tags": [
+      "retail:tax",
+      "إلزام",
+      "ايصال",
+      "مبيعات مستهلك",
+      "tax receipt"
+    ],
+    "title_ar": "هل المحل داخل قرار الإلزام بالإيصال",
+    "finding_ar": "مصلحة الضرائب تصف الانضمام المرحلي لمنظومتي الفاتورة والإيصال الإلكتروني.",
+    "application_ar": "راجع قرارات الإلزام والموقف الخاص بالرقم الضريبي، وافصل البيع للمستهلك عن التعامل مع شركة.",
+    "limit_ar": "قرار مرحلة معينة لا يكفي للاستنتاج إن كل المحلات ملزمة في يوم واحد.",
+    "text_en": "Check the taxpayer's rollout status for e-invoicing and e-receipts."
+  },
+  {
+    "id": "retail-vat-distinction",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2016,
+    "scope": "Egypt; ETA copy of VAT Law 67/2016, registration and exemptions",
+    "source": "https://portal.eta.gov.eg/sites/default/files/2024-03/vat-law_no.67-2016.pdf",
+    "locator": "ETA copy of VAT Law 67/2016, registration and exemptions",
+    "tags": [
+      "retail:tax",
+      "VAT",
+      "قيمة مضافة",
+      "تسجيل",
+      "إعفاء"
+    ],
+    "title_ar": "ضريبة القيمة المضافة منفصلة عن ضريبة الدخل",
+    "finding_ar": "قانون القيمة المضافة المصري ينظم التسجيل والتوريدات والتعامل مع الإعفاءات بحسب القانون.",
+    "application_ar": "حدد النشاط ونوع السلعة وحجم التعاملات وتحقق من النص الجاري مع مصلحة الضرائب.",
+    "limit_ar": "المصدر يتضمن نسخة قانون منشورة؛ التطبيق يستلزم مراجعة التعديلات واللوائح ونطاق المنتج.",
+    "text_en": "Egyptian VAT has its own registration, supply and exemption rules. Check current amendments and the specific goods."
+  },
+  {
+    "id": "retail-incremental-hire",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Managerial Accounting §3.2, units and sales dollars",
+    "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-2-calculate-a-break-even-point-in-units-and-dollars",
+    "locator": "OpenStax Managerial Accounting §3.2, units and sales dollars",
+    "tags": [
+      "retail:staff",
+      "تعيين",
+      "مندوب",
+      "مرتبات",
+      "staffing break-even"
+    ],
+    "title_ar": "كام بيع إضافي يغطي تكلفة تعيين شخص",
+    "finding_ar": "التعيين يزيد التكلفة ويمكن مقارنة تكلفته بهامش المبيعات الإضافية الممكن تنفيذها.",
+    "application_ar": "احسب التكلفة الكاملة للموظف في الشهر. اقسمها على الهامش للوحدة واحسب هل الوقت أو الطلب يسمح بالعدد.",
+    "limit_ar": "لو التعيين بيوفر وقت مالك المشروع في نشاط مختلف، احسب أثر الوقت بفرضيات معلنة.",
+    "text_en": "Divide incremental staff cost by positive contribution per sale and test demand and capacity."
+  },
+  {
+    "id": "retail-peak-coverage",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; Australian government hiring guide, assessing staffing needs and costs",
+    "source": "https://business.gov.au/guide/hiring-employees",
+    "locator": "Australian government hiring guide, assessing staffing needs and costs",
+    "tags": [
+      "retail:staff",
+      "وردية",
+      "ساعات",
+      "زحمة",
+      "peak hours"
+    ],
+    "title_ar": "العدد المطلوب في أوقات الزحمة",
+    "finding_ar": "دليل التوظيف يناقش تحديد الاحتياج والدور وساعات العمل وتكلفة الموظف.",
+    "application_ar": "سجل الطلبات والانتظار في كل فترة. جرّب تعديل الجدول قبل التوسع في عدد العاملين.",
+    "limit_ar": "المصدر الأسترالي يشرح تخطيط التوظيف. التزامات مصر تُراجع من مصادر مصرية.",
+    "text_en": "Identify the shift and role that need coverage, then compare practical staffing costs and capacity."
+  },
+  {
+    "id": "retail-local-labor-law",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2025,
+    "scope": "Egypt; Egyptian Labour Law 14/2025, Official Gazette via ILO NATLEX",
+    "source": "https://natlex.ilo.org/dyn/natlex2/natlex2/files/download/118430/qnwn_lml_ljdyd_14_lsn_2025_m_q.pdf",
+    "locator": "Egyptian Labour Law 14/2025, Official Gazette via ILO NATLEX",
+    "tags": [
+      "retail:staff",
+      "أجر",
+      "عقد",
+      "ساعات",
+      "قانون العمل"
+    ],
+    "title_ar": "القواعد المصرية لعقود وساعات العمل",
+    "finding_ar": "قانون العمل المصري 14 لسنة 2025 يضع إطارًا للعلاقات العمالية في أنشطة القطاع الخاص التي يغطيها.",
+    "application_ar": "راجع العقد والساعات والراحة والتزامات جهة العمل من المواد السارية والجهات المختصة.",
+    "limit_ar": "التكلفة القانونية لموظف بعينه تعتمد على العلاقة والأجر واللوائح السارية.",
+    "text_en": "Egyptian Labour Law 14/2025 provides the framework for covered employment. Verify current implementing rules."
+  },
+  {
+    "id": "retail-staff-cover-vs-setup",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; SBA guide, calculate startup costs",
+    "source": "https://www.sba.gov/business-guide/plan-your-business/calculate-your-startup-costs",
+    "locator": "SBA guide, calculate startup costs",
+    "tags": [
+      "retail:staff",
+      "موظف",
+      "تجهيزات",
+      "تدريب",
+      "fixed labor"
+    ],
+    "title_ar": "فرق تكلفة المرتب عن تجهيز الوظيفة",
+    "finding_ar": "ميزانية التشغيل تفرق بين تكلفة شهرية وتكلفة بداية النشاط.",
+    "application_ar": "احسب المرتب والتكاليف الدورية منفصلة عن التدريب الأولي أو جهاز أو يونيفورم مرة واحدة.",
+    "limit_ar": "قارن التكلفة المتكررة بهامش متكرر، ثم اختبر استرداد تكلفة البداية في حساب منفصل.",
+    "text_en": "Separate recurring labor costs from onboarding and equipment outlays."
+  },
+  {
+    "id": "retail-acquisition-cost",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Marketing §2.4, metrics",
+    "source": "https://openstax.org/books/principles-marketing/pages/2-4-marketing-plan-progress-using-metrics",
+    "locator": "OpenStax Principles of Marketing §2.4, metrics",
+    "tags": [
+      "retail:customers",
+      "CAC",
+      "إعلان",
+      "اكتساب",
+      "تكلفة العميل"
+    ],
+    "title_ar": "تكلفة اكتساب عميل بيشتري لأول مرة",
+    "finding_ar": "قياس الحملة يربط المصروفات بالنتيجة اللي الحملة مصممة تحققها.",
+    "application_ar": "اقسم مصروف الاكتساب لفترة على عدد العملاء الجدد اللي دفعوا بسبب القناة حسب قاعدة القياس المتفق عليها.",
+    "limit_ar": "التقسيم على المشاهدات أو كل الطلبات يشمل ناس ما اشترتش أو عملاء حاليين.",
+    "text_en": "Measure acquisition spend against new paying customers using a consistent attribution rule."
+  },
+  {
+    "id": "retail-cohort-return",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Marketing §2.4, metrics",
+    "source": "https://openstax.org/books/principles-marketing/pages/2-4-marketing-plan-progress-using-metrics",
+    "locator": "OpenStax Principles of Marketing §2.4, metrics",
+    "tags": [
+      "retail:customers",
+      "رجوع",
+      "تكرار",
+      "احتفاظ",
+      "cohort"
+    ],
+    "title_ar": "قياس رجوع العميل بعد الشراء",
+    "finding_ar": "المقاييس اللي تتقارن لازم تستخدم نفس التعريف والفترة.",
+    "application_ar": "اجمع العملاء حسب أول شهر شراء، وقِس نسبة اللي اشتروا مرة تانية في نفس عدد الأيام لكل مجموعة.",
+    "limit_ar": "العميل الجديد اللي لسه ما خلصش نافذة القياس يتحسب بعد نهاية الفترة.",
+    "text_en": "Track repeat purchases in cohorts using the same observation window."
+  },
+  {
+    "id": "retail-offer-increment",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; SBA managing a business guide, marketing and sales",
+    "source": "https://www.sba.gov/business-guide/manage-your-business/marketing-sales",
+    "locator": "SBA managing a business guide, marketing and sales",
+    "tags": [
+      "retail:customers",
+      "حملة",
+      "خصم",
+      "رجوع عملاء",
+      "retention"
+    ],
+    "title_ar": "قياس أثر عرض للعملاء الحاليين",
+    "finding_ar": "خطة التسويق تربط القناة والتكلفة بهدف محدد وتراجع ما ينتج عنه من مبيعات.",
+    "application_ar": "اختبر العرض على جزء من العملاء وقارن الشراء والهامش بجزء مشابه من غير عرض.",
+    "limit_ar": "الطلب ممكن يرجع طبيعي حتى من غير عرض، والمبيعات وقت الحملة لا تقيس الأثر الإضافي وحدها.",
+    "text_en": "Compare eligible customers with and without the offer and measure incremental contribution."
+  },
+  {
+    "id": "retail-customer-questions",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Entrepreneurship §11.1, market validation",
+    "source": "https://openstax.org/books/entrepreneurship/pages/11-1-avoiding-the-field-of-dreams-approach",
+    "locator": "OpenStax Entrepreneurship §11.1, market validation",
+    "tags": [
+      "retail:customers",
+      "سبب الإلغاء",
+      "شكوى",
+      "عملاء مرة واحدة"
+    ],
+    "title_ar": "اسأل عن سبب عدم الشراء أو الرجوع",
+    "finding_ar": "التحقق من فرضيات النشاط يعتمد على مقابلات وسلوك ناس من الشريحة المستهدفة.",
+    "application_ar": "اسأل عملاء اشتروا مرة عن اللي حلّوه أو استبدلوه بعدها. قارن الأسباب بسجل الأسعار والتوفر والخدمة.",
+    "limit_ar": "مقابلات قليلة تكشف فرضيات، وقياس الانتشار يحتاج عينة أوسع أو تجربة.",
+    "text_en": "Interview one-time buyers about subsequent choices, then test the proposed change."
+  },
+  {
+    "id": "retail-recipe-yield",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": 2015,
+    "scope": "General operating method; BCcampus, Controlling Food Costs, yields and standard portions",
+    "source": "https://opentextbc.ca/basickitchenandfoodservicemanagement/chapter/controlling-food-costs/",
+    "locator": "BCcampus, Controlling Food Costs, yields and standard portions",
+    "tags": [
+      "retail:food",
+      "قهوة",
+      "لبن",
+      "كوباية",
+      "هالك",
+      "yield"
+    ],
+    "title_ar": "تكلفة الكوباية بعد الهدر",
+    "finding_ar": "الحساب باستخدام وصفة ثابتة يفرق بين كمية المكونات المشتراة والكمية اللي هتتحول لحصص قابلة للبيع.",
+    "application_ar": "سجل عدد الحصص المباعة الفعلية من دفعة اللبن أو البن، واحسب تكلفة الهدر والتغليف لكل كوب.",
+    "limit_ar": "الوزن بعد التجهيز يختلف حسب المورد وطريقة التحضير. استخدم سجلات تشغيلك.",
+    "text_en": "Use actual usable yield and standard portions, then include packaging and unavoidable waste."
+  },
+  {
+    "id": "retail-menu-mix",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": 2015,
+    "scope": "General operating method; BCcampus, Principles of Menu Engineering",
+    "source": "https://opentextbc.ca/basickitchenandfoodservicemanagement/chapter/describe-the-principles-of-menu-engineering/",
+    "locator": "BCcampus, Principles of Menu Engineering",
+    "tags": [
+      "retail:food",
+      "منيو",
+      "طبق",
+      "هامش",
+      "menu engineering"
+    ],
+    "title_ar": "صنف مطلوب وهامشه ضعيف",
+    "finding_ar": "تحليل القائمة يقارن شعبية الأطباق ومساهمتها المتبقية بعد التكلفة المتغيرة.",
+    "application_ar": "اربط عدد الطلبات وهامش كل صنف، وجرب تغيير السعر أو الحجم أو مكانه في القائمة.",
+    "limit_ar": "الصنف قد يجذب زبون يشتري معه صنفًا تاني. تابع هامش الفاتورة كلها.",
+    "text_en": "Compare menu popularity and contribution and track the contribution of the full basket."
+  },
+  {
+    "id": "retail-delivery-fees",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Managerial Accounting §3.1",
+    "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-1-explain-contribution-margin-and-calculate-contribution-margin-per-unit-contribution-margin-ratio-and-total-contribution-margin",
+    "locator": "OpenStax Managerial Accounting §3.1",
+    "tags": [
+      "retail:food",
+      "طلب",
+      "تطبيق",
+      "عمولة دليفري",
+      "delivery"
+    ],
+    "title_ar": "تكلفة الوجبة مع عمولة التوصيل",
+    "finding_ar": "التكلفة اللي تتغير مع بيع الطلب تتخصم من سعره لحساب المساهمة.",
+    "application_ar": "احسب الخامات والهالك والتغليف والعمولة والخصم اللي يتحمله المحل. قارن بيع نفس الوجبة في المحل والتطبيق.",
+    "limit_ar": "نسبة عمولة عامة لا تكفي. راجع عقد التطبيق وتفاصيل الخصم والضريبة.",
+    "text_en": "Compare restaurant order contribution after recipe costs, packaging and channel fees."
+  },
+  {
+    "id": "retail-mobile-start",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": null,
+    "scope": "Egypt; NFSA unified registration portal, facility categories",
+    "source": "https://reg.nfsa.gov.eg/Home/Departments",
+    "locator": "NFSA unified registration portal, facility categories",
+    "tags": [
+      "retail:food",
+      "عربية قهوة",
+      "متنقل",
+      "food truck"
+    ],
+    "title_ar": "عربية طعام ونشاط غذائي متنقل",
+    "finding_ar": "بوابة الهيئة القومية لسلامة الغذاء تحتوي فئة لعربات الطعام المتنقلة.",
+    "application_ar": "تحقق من فئة التسجيل وترخيص مكان الوقوف، وبعدها احسب الوقود والتجهيز والتخزين والحصص.",
+    "limit_ar": "التسجيل الغذائي لا يعطي إذن الوقوف أو يحدد إيراد الموقع.",
+    "text_en": "Check NFSA mobile food registration and verify site permission with the relevant authority."
+  },
+  {
+    "id": "retail-food-order-break-even",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Managerial Accounting §3.2, units and sales dollars",
+    "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-2-calculate-a-break-even-point-in-units-and-dollars",
+    "locator": "OpenStax Managerial Accounting §3.2, units and sales dollars",
+    "tags": [
+      "retail:food",
+      "مطعم",
+      "طلبات",
+      "تجهيزات",
+      "break even"
+    ],
+    "title_ar": "نقطة التعادل لوجبات أو مشروبات",
+    "finding_ar": "قسمة المصاريف الثابتة على هامش الطلب الموجب توضح عدد الطلبات اللازم للتعادل.",
+    "application_ar": "حوّل الرقم لطلبات لكل يوم تشغيل وقارنه بطاقة التحضير والطلبات الفعلية في الأوقات العادية.",
+    "limit_ar": "التعادل التشغيلي لا يحدد مدة استرداد التجهيزات. مزيج الطلبات يغير المتوسط.",
+    "text_en": "Translate monthly break-even orders to open days and compare with throughput and demand."
+  },
+  {
+    "id": "retail-bulk-discount",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Finance §19.5, inventory management",
+    "source": "https://openstax.org/books/principles-finance-2e/pages/19-5-inventory-management",
+    "locator": "OpenStax Principles of Finance §19.5, inventory management",
+    "tags": [
+      "retail:suppliers",
+      "كرتونة",
+      "مورد",
+      "خصم كمية",
+      "bulk discount"
+    ],
+    "title_ar": "وفّر في سعر الكرتونة واحسب تكلفة الاحتفاظ",
+    "finding_ar": "إدارة المخزون توازن بين تكلفة إصدار الطلب وتكلفة حمل المخزون وباقي المخاطر.",
+    "application_ar": "قارن فرق السعر على نفس إجمالي الكمية بتكلفة التخزين والهالك والتمويل والمدة اللي هتفضل البضاعة فيها.",
+    "limit_ar": "الشراء بالجملة يوم واحد ممكن يضغط السيولة حتى لو سعر الوحدة أقل.",
+    "text_en": "Compare bulk unit savings with holding cost, cash tied up and expected sell-through."
+  },
+  {
+    "id": "retail-supplier-delay",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; BDC inventory cost reduction guide",
+    "source": "https://www.bdc.ca/en/articles-tools/operations/inventory-management/inventory-management-cost-reduction",
+    "locator": "BDC inventory cost reduction guide",
+    "tags": [
+      "retail:suppliers",
+      "تأخير",
+      "توافر",
+      "شراء طارئ",
+      "supplier lead time"
+    ],
+    "title_ar": "مورد رخيص لكنه بيأخر الشحن",
+    "finding_ar": "تقييم المخزون يتأثر بالوقت الفعلي لاستلامه وباحتمال نفاده.",
+    "application_ar": "قارن سجلات مدة التوريد ونسبة الطلبات الناقصة والجودة، واحسب تكلفة تخزين أمان أو شراء طارئ.",
+    "limit_ar": "متوسط مدة الوصول ممكن يخفي تأخيرات نادرة مؤثرة في الأصناف الأساسية.",
+    "text_en": "Compare lead time variability, missing units, quality and the cost of backup stock."
+  },
+  {
+    "id": "retail-payment-vs-price",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; BDC average days payable calculation",
+    "source": "https://www.bdc.ca/en/articles-tools/entrepreneur-toolkit/financial-tools/accounts-payable-benchmarking-tool-entrepreneurs",
+    "locator": "BDC average days payable calculation",
+    "tags": [
+      "retail:suppliers",
+      "مورد",
+      "مقدم",
+      "خصم نقدي",
+      "supplier terms"
+    ],
+    "title_ar": "السعر الأوفر وآجل الدفع",
+    "finding_ar": "فرق السعر وآجال المورد يغيران الضغط على الرصيد خلال دورة التشغيل.",
+    "application_ar": "قارن سعر وتاريخ دفع كل عرض. اكتب تكلفة الدفع الفوري على السيولة مقابل قيمة الخصم.",
+    "limit_ar": "الفرق في الأجل لا يظهر في سعر الوحدة لكنه قد يغير قدرتك على شراء دفعة إضافية.",
+    "text_en": "Compare unit price and payment dates in the same cash forecast."
+  },
+  {
+    "id": "retail-quality-usable-cost",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": 2015,
+    "scope": "General operating method; BCcampus, Controlling Food Costs, yields and standard portions",
+    "source": "https://opentextbc.ca/basickitchenandfoodservicemanagement/chapter/controlling-food-costs/",
+    "locator": "BCcampus, Controlling Food Costs, yields and standard portions",
+    "tags": [
+      "retail:suppliers",
+      "دفعة",
+      "تالف",
+      "جودة",
+      "usable yield"
+    ],
+    "title_ar": "السعر الصافي للوحدة القابلة للبيع",
+    "finding_ar": "تكلفة المكوّن القابل للاستخدام ترتفع لو جزء من الدفعة مرفوض أو تالف.",
+    "application_ar": "احسب إجمالي السعر والشحن على العدد أو الوزن السليم القابل للبيع. جرّب دفعة صغيرة وقارن نسب الرفض.",
+    "limit_ar": "لا تعمم دفعة واحدة لو الجودة بتختلف حسب الموسم أو المورد.",
+    "text_en": "Compare total delivered cost per saleable unit, including rejects and waste."
+  },
+  {
+    "id": "retail-turnover-rate-table",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2025,
+    "scope": "Egypt; Law No. 6 of 2025, Gazette publication Feb 12, articles 1–3 and 10",
+    "source": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.6.of_.2025.pdf",
+    "locator": "Egyptian Law 6/2025, Article 10, original statutory schedule",
+    "tags": [
+      "retail:tax",
+      "ضريبة دخل",
+      "شريحة",
+      "حجم أعمال",
+      "جدول الأسعار",
+      "turnover tax"
+    ],
+    "title_ar": "جدول نسب ضريبة الدخل في المادة العاشرة",
+    "finding_ar": "في النص المنشور للمادة 10، الضريبة على حجم الأعمال للمشروع الخاضع للقانون: 0.4% لو أقل من 500 ألف جنيه، 0.5% من 500 ألف إلى أقل من 2 مليون جنيه، 0.75% من 2 مليون إلى أقل من 3 ملايين جنيه، 1% من 3 ملايين إلى أقل من 10 ملايين جنيه، و1.5% من 10 ملايين إلى 20 مليون جنيه شاملًا.",
+    "application_ar": "حدد حجم الأعمال السنوي وأهلية النظام. راجع نص المادة العاشرة مع المصلحة قبل حساب الالتزام الفعلي.",
+    "limit_ar": "هذه أسعار النص المنشور عام 2025 للمشروع الخاضع. راجع استمرار السريان والاستثناءات عند تجاوز الحد أو تغير النشاط. الجدول يخص ضريبة الدخل.",
+    "text_en": "Egypt Law 6/2025 Article 10 sets a turnover-based income tax schedule for covered businesses. Verify eligibility and the applicable version before applying the table."
+  }
+]

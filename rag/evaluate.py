@@ -4,7 +4,7 @@ import argparse
 import json
 from time import perf_counter
 
-from .data_tools.rag_library import ROOT, load_json
+from rag.data_tools.rag_library import ROOT, load_json
 
 from .indicators import infer_country
 from .retrieval import HybridRetriever

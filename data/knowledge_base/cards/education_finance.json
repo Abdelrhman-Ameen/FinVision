@@ -1,0 +1,59 @@
+[
+  {
+    "id": "eg-cira-school-results-fy2025",
+    "kind": "descriptive",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2025,
+    "published": "2025-11-17",
+    "scope": "Egypt. CIRA Education's K-12 segment, 27 schools. FY 2024/25. Management's weighted segmentation of normalized earnings.",
+    "source": "https://irfiles.technologyverse.com/cira/erfy25.pdf",
+    "locator": "FY 2024/2025 earnings release, printed page 4, Financial Performance, Breakdown with Weighted Segmentation Adjustment, K-12 FY 24/25 column",
+    "tags": [
+      "school",
+      "schools",
+      "education",
+      "K-12",
+      "tuition",
+      "private schools",
+      "profitability",
+      "مدرسة",
+      "مدارس",
+      "تعليم",
+      "مصروفات دراسية",
+      "ربحية المدارس"
+    ],
+    "title_ar": "نتائج قطاع المدارس في سيرا للتعليم في مصر للسنة المالية 2024/25",
+    "finding_ar": "في مصر، قطاع المدارس في سيرا للتعليم حقق إيرادات حوالي 1.2 مليار جنيه في 2024/25. بعد توزيع المصاريف المشتركة وتكلفة التمويل بطريقة الإدارة، سجل القطاع صافي خسارة معدلة 167.1 مليون جنيه.",
+    "application_ar": "استخدم النتيجة كمثال على الفرق بين الإيراد وصافي الربح. عشان تقيّم مدرسة بعينها، اطلب بيانات المصروفات الدراسية المحصلة والمرتبات والإيجار والتمويل.",
+    "limit_ar": "الإفصاح يخص شبكة سيرا وطريقة توزيع التكاليف بين المدارس والتعليم العالي. النتيجة لا تمثل مدرسة واحدة ولا متوسط المدارس الخاصة المصرية.",
+    "text_en": "In Egypt, CIRA Education's K-12 segment reported about EGP 1.2 billion in revenue and an EGP 167.1 million normalized net loss for FY 2024/25 under management's weighted allocation of shared expenses and finance costs. This is one school network, not a national margin."
+  },
+  {
+    "id": "ae-taaleem-school-results-fy2024",
+    "kind": "descriptive",
+    "regions": [
+      "ARE"
+    ],
+    "year": 2024,
+    "published": "2024-10-03",
+    "scope": "United Arab Emirates. Taaleem Holdings consolidated school operator, including premium schools and government partnerships; FY ended August 2024.",
+    "source": "https://www.taaleem.ae/wp-content/uploads/2024/10/Taaleem-Earnings-Release-FY-2023-24.pdf",
+    "locator": "FY 2023/24 earnings release, Net Profit table, Net profit (before tax), FY 2023/24 column",
+    "tags": [
+      "school",
+      "education",
+      "school network profitability",
+      "مدارس",
+      "ربحية المدارس",
+      "تعليم",
+      "الإمارات"
+    ],
+    "title_ar": "نتيجة مجموعة تعليم الإماراتية قبل الضريبة في 2023/24",
+    "finding_ar": "في الإمارات، مجموعة تعليم، اللي بتشغل مدارس وبتشارك في برامج حكومية، حققت ربح مجمع قبل الضريبة 182 مليون درهم في 2023/24.",
+    "application_ar": "استخدم الإفصاح كمثال لشبكة تعليمية حققت ربح قبل الضريبة في سوق تاني. قارن الرسوم والتكاليف والإشغال محليًا قبل اتخاذ قرار.",
+    "limit_ar": "ده حساب مجموعة كاملة، وفيه شراكات حكومية. اختلاف البلد والعملة والضريبة وطريقة توزيع التكاليف يمنع المقارنة المباشرة بهامش مدرسة مصرية.",
+    "text_en": "In the United Arab Emirates, Taaleem Holdings reported AED 182 million in consolidated pre-tax profit in FY 2023/24. The operator includes premium schools and government partnerships. This is a foreign company example, not a margin for a school in Egypt."
+  }
+]

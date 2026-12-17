@@ -1,0 +1,7 @@
+{
+  "questions": 59,
+  "top_k": 6,
+  "hits": 59,
+  "median_retrieval_ms": 26,
+  "misses": []
+}

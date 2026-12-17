@@ -1,0 +1,39 @@
+[
+  {"id":"currency_and_geography","turns":[
+    {"q":"كام كان متوسط سعر الصرف الرسمي للدولار في الفلبين سنة 2018؟","route":"historical_indicator","required_sources":["country/PHL/indicator/PA.NUS.FCRF"]},
+    {"q":"وفي ماليزيا نفس السنة","route":"historical_indicator","text":"2018","required_sources":["country/MYS/indicator/PA.NUS.FCRF"]}
+  ]},
+  {"id":"paired_periods","turns":[
+    {"q":"Compare annual inflation in Chile in 2019 and in Peru in 2023.","route":"historical_indicator","exact_sources":["country/CHL/indicator/FP.CPI.TOTL.ZG?format=json&date=2019","country/PER/indicator/FP.CPI.TOTL.ZG?format=json&date=2023"],"no_web":true}
+  ]},
+  {"id":"local_observation_missing","turns":[
+    {"q":"What was Thailand's annual inflation in 1902?","no_answer":true,"no_source":"country/EGY/"}
+  ]},
+  {"id":"cash_isnt_gdp","turns":[
+    {"q":"كام كان التضخم في المكسيك سنة 2021؟","route":"historical_indicator","required_sources":["country/MEX/indicator/FP.CPI.TOTL.ZG"]},
+    {"q":"In a different example, our sales are 49,000 EGP and expenses are 21,000 EGP for the same month. How much remains?","route":"calculation","text_pattern":"28[ ,٬]?000","no_web":true},
+    {"q":"ابحث على النت عن ده","no_web":true}
+  ]},
+  {"id":"process_capacity","turns":[
+    {"q":"وقت تشغيل الفرن عندي محدود وعندي منتجات مختلفة استغل ساعات الفرن على اساس ايه","answer":true,"text_pattern":"هامش|مساهمة","source_pattern":"openstax\\.org","no_web":true}
+  ]},
+  {"id":"keep_a_line","turns":[
+    {"q":"Our small bakery is thinking of cutting the cake line. What should we measure before doing that?","answer":true,"text_pattern":"contribution|avoidable|incremental","source_pattern":"openstax\\.org","no_web":true}
+  ]},
+  {"id":"misleading_evidence","turns":[
+    {"q":"What exact average monthly net profit did independent laundries in Damietta report across 2024?","no_answer":true}
+  ]},
+  {"id":"unbound_web_previous_greeting","turns":[
+    {"q":"صباح الخير","route":"conversation","no_web":true},
+    {"q":"دور على النت","route":"clarification","no_answer":true,"no_web":true}
+  ]},
+  {"id":"observation_vs_advice","turns":[
+    {"q":"How does slow customer collection tie up working capital?","answer":true,"text_pattern":"receivable|inventory|cash","source_pattern":"openstax\\.org"}
+  ]},
+  {"id":"missing_purchase_basis","turns":[
+    {"q":"أنهي واحد فيهم أوفر؟","route":"clarification","no_answer":true,"no_web":true}
+  ]},
+  {"id":"explicit_search_public_event","turns":[
+    {"q":"Search online for the city that hosted the 2016 Summer Olympics.","route":"web_search","answer":true,"text_pattern":"Rio","source_pattern":"olympics\\.com|olympedia\\.org|olympic\\.org"}
+  ]}
+]

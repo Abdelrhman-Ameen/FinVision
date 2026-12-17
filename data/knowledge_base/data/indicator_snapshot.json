@@ -1,87 +1,230 @@
 {
-  "retrieved_for": "2026-11-20",
+  "retrieved_for": "2026-11-28",
   "start_year": 2010,
   "source": "https://data.worldbank.org/indicator",
   "data_terms": "https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets",
   "countries": [
-    "EGY",
-    "DZA",
-    "MAR",
-    "TUN",
-    "JOR",
-    "LBN",
-    "IRQ",
-    "SAU",
+    "ABW",
+    "AFG",
+    "AGO",
+    "ALB",
+    "AND",
     "ARE",
-    "OMN",
-    "QAT",
-    "KWT",
+    "ARG",
+    "ARM",
+    "ASM",
+    "ATG",
+    "AUS",
+    "AUT",
+    "AZE",
+    "BDI",
+    "BEL",
+    "BEN",
+    "BFA",
+    "BGD",
+    "BGR",
     "BHR",
-    "TUR",
-    "KEN",
-    "NGA",
-    "ZAF",
-    "PAK",
-    "IND",
-    "IDN",
-    "VNM",
+    "BHS",
+    "BIH",
+    "BLR",
+    "BLZ",
+    "BMU",
+    "BOL",
     "BRA",
-    "MEX"
+    "BRB",
+    "BRN",
+    "BTN",
+    "BWA",
+    "CAF",
+    "CAN",
+    "CHE",
+    "CHI",
+    "CHL",
+    "CHN",
+    "CIV",
+    "CMR",
+    "COD",
+    "COG",
+    "COL",
+    "COM",
+    "CPV",
+    "CRI",
+    "CUB",
+    "CUW",
+    "CYM",
+    "CYP",
+    "CZE",
+    "DEU",
+    "DJI",
+    "DMA",
+    "DNK",
+    "DOM",
+    "DZA",
+    "ECU",
+    "EGY",
+    "ERI",
+    "ESP",
+    "EST",
+    "ETH",
+    "FIN",
+    "FJI",
+    "FRA",
+    "FRO",
+    "FSM",
+    "GAB",
+    "GBR",
+    "GEO",
+    "GHA",
+    "GIB",
+    "GIN",
+    "GMB",
+    "GNB",
+    "GNQ",
+    "GRC",
+    "GRD",
+    "GRL",
+    "GTM",
+    "GUM",
+    "GUY",
+    "HKG",
+    "HND",
+    "HRV",
+    "HTI",
+    "HUN",
+    "IDN",
+    "IMN",
+    "IND",
+    "IRL",
+    "IRN",
+    "IRQ",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JAM",
+    "JOR",
+    "JPN",
+    "KAZ",
+    "KEN",
+    "KGZ",
+    "KHM",
+    "KIR",
+    "KNA",
+    "KOR",
+    "KWT",
+    "LAO",
+    "LBN",
+    "LBR",
+    "LBY",
+    "LCA",
+    "LIE",
+    "LKA",
+    "LSO",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MAC",
+    "MAF",
+    "MAR",
+    "MCO",
+    "MDA",
+    "MDG",
+    "MDV",
+    "MEX",
+    "MHL",
+    "MKD",
+    "MLI",
+    "MLT",
+    "MMR",
+    "MNE",
+    "MNG",
+    "MNP",
+    "MOZ",
+    "MRT",
+    "MUS",
+    "MWI",
+    "MYS",
+    "NAM",
+    "NCL",
+    "NER",
+    "NGA",
+    "NIC",
+    "NLD",
+    "NOR",
+    "NPL",
+    "NRU",
+    "NZL",
+    "OMN",
+    "PAK",
+    "PAN",
+    "PER",
+    "PHL",
+    "PLW",
+    "PNG",
+    "POL",
+    "PRI",
+    "PRK",
+    "PRT",
+    "PRY",
+    "PSE",
+    "PYF",
+    "QAT",
+    "ROU",
+    "RUS",
+    "RWA",
+    "SAU",
+    "SDN",
+    "SEN",
+    "SGP",
+    "SLB",
+    "SLE",
+    "SLV",
+    "SMR",
+    "SOM",
+    "SRB",
+    "SSD",
+    "STP",
+    "SUR",
+    "SVK",
+    "SVN",
+    "SWE",
+    "SWZ",
+    "SXM",
+    "SYC",
+    "SYR",
+    "TCA",
+    "TCD",
+    "TGO",
+    "THA",
+    "TJK",
+    "TKM",
+    "TLS",
+    "TON",
+    "TTO",
+    "TUN",
+    "TUR",
+    "TUV",
+    "TZA",
+    "UGA",
+    "UKR",
+    "URY",
+    "USA",
+    "UZB",
+    "VCT",
+    "VEN",
+    "VGB",
+    "VIR",
+    "VNM",
+    "VUT",
+    "WSM",
+    "XKX",
+    "YEM",
+    "ZAF",
+    "ZMB",
+    "ZWE"
   ],
-  "observations": 18360,
+  "observations": 28490,
+  "observations_sha256": "ff00e4892c2f91f1bf4456bdce4e0c091e9e47c99abd40adc46c69e68f2fe191",
   "series": [
-    {
-      "id": "FP.CPI.TOTL.ZG",
-      "group": "economy",
-      "unit": "annual percent",
-      "name": "Inflation, consumer prices (annual %)",
-      "definition": "Inflation as measured by the consumer price index reflects the annual percentage change in the cost to the average consumer of acquiring a basket of goods and services that may be fixed or changed at specified intervals, such as yearly.",
-      "source_organization": "International Financial Statistics database, International Monetary Fund (IMF)",
-      "last_updated": "2026-11-11",
-      "observations": 367,
-      "country_count": 23,
-      "egypt_latest_year": 2025,
-      "source": "https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG"
-    },
-    {
-      "id": "PA.NUS.FCRF",
-      "group": "economy",
-      "unit": "LCU per USD period average",
-      "name": "Official exchange rate (LCU per US$, period average)",
-      "definition": "Official exchange rate refers to the exchange rate determined by national authorities or to the rate determined in the legally sanctioned exchange market. This indicator represents the ratio of Local Currency Units relative to United States dollars.This indicator is derived as an average over the reference period.",
-      "source_organization": "International Financial Statistics database, International Monetary Fund (IMF)",
-      "last_updated": "2026-11-11",
-      "observations": 367,
-      "country_count": 23,
-      "egypt_latest_year": 2025,
-      "source": "https://data.worldbank.org/indicator/PA.NUS.FCRF"
-    },
-    {
-      "id": "FR.INR.LEND",
-      "group": "finance",
-      "unit": "percent",
-      "name": "Lending interest rate (%)",
-      "definition": "Lending rate is the bank rate that usually meets the short- and medium-term financing needs of the private sector. This rate is normally differentiated according to creditworthiness of borrowers and objectives of financing. The terms and conditions attached to these rates differ by country, however, limiting their comparability.",
-      "source_organization": "International Financial Statistics database, International Monetary Fund (IMF)",
-      "last_updated": "2026-11-11",
-      "observations": 247,
-      "country_count": 18,
-      "egypt_latest_year": 2024,
-      "source": "https://data.worldbank.org/indicator/FR.INR.LEND"
-    },
-    {
-      "id": "NY.GDP.MKTP.KD.ZG",
-      "group": "economy",
-      "unit": "annual percent",
-      "name": "GDP growth (annual %)",
-      "definition": "Gross domestic product is the total income earned through the production of goods and services in an economic territory during an accounting period. It can be measured in three different ways: using either the expenditure approach, the income approach, or the production approach. This indicator denotes the percentage change over each previous year of the constant price (base year 2015) series in United States dollars.",
-      "source_organization": "Country official statistics, National Statistical Organizations and/or Central Banks;\nNational Accounts data files, Organisation for Economic Co-operation and Development (OECD);\nStaff estimates, World Bank (WB)",
-      "last_updated": "2026-11-11",
-      "observations": 366,
-      "country_count": 23,
-      "egypt_latest_year": 2025,
-      "source": "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG"
-    },
     {
       "id": "NY.GDP.PCAP.KD",
       "group": "economy",
@@ -822,8 +965,1150 @@
       "country_count": 20,
       "egypt_latest_year": 2025,
       "source": "https://data.worldbank.org/indicator/IC.FRM.CORR.ZS"
+    },
+    {
+      "id": "FP.CPI.TOTL.ZG",
+      "group": "economy",
+      "unit": "annual percent",
+      "name": "Inflation, consumer prices (annual %)",
+      "definition": "Inflation as measured by the consumer price index reflects the annual percentage change in the cost to the average consumer of acquiring a basket of goods and services that may be fixed or changed at specified intervals, such as yearly.",
+      "source_organization": "International Financial Statistics database, International Monetary Fund (IMF)",
+      "last_updated": "2026-11-11",
+      "observations": 2941,
+      "country_count": 193,
+      "egypt_latest_year": 2025,
+      "source": "https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG"
+    },
+    {
+      "id": "PA.NUS.FCRF",
+      "group": "economy",
+      "unit": "LCU per USD period average",
+      "name": "Official exchange rate (LCU per US$, period average)",
+      "definition": "Official exchange rate refers to the exchange rate determined by national authorities or to the rate determined in the legally sanctioned exchange market. This indicator represents the ratio of Local Currency Units relative to United States dollars.This indicator is derived as an average over the reference period.",
+      "source_organization": "International Financial Statistics database, International Monetary Fund (IMF)",
+      "last_updated": "2026-11-11",
+      "observations": 3311,
+      "country_count": 212,
+      "egypt_latest_year": 2025,
+      "source": "https://data.worldbank.org/indicator/PA.NUS.FCRF"
+    },
+    {
+      "id": "FR.INR.LEND",
+      "group": "finance",
+      "unit": "percent",
+      "name": "Lending interest rate (%)",
+      "definition": "Lending rate is the bank rate that usually meets the short- and medium-term financing needs of the private sector. This rate is normally differentiated according to creditworthiness of borrowers and objectives of financing. The terms and conditions attached to these rates differ by country, however, limiting their comparability.",
+      "source_organization": "International Financial Statistics database, International Monetary Fund (IMF)",
+      "last_updated": "2026-11-11",
+      "observations": 1906,
+      "country_count": 144,
+      "egypt_latest_year": 2024,
+      "source": "https://data.worldbank.org/indicator/FR.INR.LEND"
+    },
+    {
+      "id": "NY.GDP.MKTP.KD.ZG",
+      "group": "economy",
+      "unit": "annual percent",
+      "name": "GDP growth (annual %)",
+      "definition": "Gross domestic product is the total income earned through the production of goods and services in an economic territory during an accounting period. It can be measured in three different ways: using either the expenditure approach, the income approach, or the production approach. This indicator denotes the percentage change over each previous year of the constant price (base year 2015) series in United States dollars.",
+      "source_organization": "Country official statistics, National Statistical Organizations and/or Central Banks;\nNational Accounts data files, Organisation for Economic Co-operation and Development (OECD);\nStaff estimates, World Bank (WB)",
+      "last_updated": "2026-11-11",
+      "observations": 3319,
+      "country_count": 213,
+      "egypt_latest_year": 2025,
+      "source": "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG"
     }
   ],
   "unavailable": [],
-  "observations_sha256": "5c24dce70bb4bf6329d6e1dbcb9c7b82aadba75e0c7c636a33f76e7f55a56d55"
+  "economies": {
+    "ABW": {
+      "en": "Aruba",
+      "ar": "أروبا",
+      "world_bank": "Aruba"
+    },
+    "AFG": {
+      "en": "Afghanistan",
+      "ar": "أفغانستان",
+      "world_bank": "Afghanistan"
+    },
+    "AGO": {
+      "en": "Angola",
+      "ar": "أنغولا",
+      "world_bank": "Angola"
+    },
+    "ALB": {
+      "en": "Albania",
+      "ar": "ألبانيا",
+      "world_bank": "Albania"
+    },
+    "AND": {
+      "en": "Andorra",
+      "ar": "أندورا",
+      "world_bank": "Andorra"
+    },
+    "ARE": {
+      "en": "United Arab Emirates",
+      "ar": "الإمارات العربية المتحدة",
+      "world_bank": "United Arab Emirates"
+    },
+    "ARG": {
+      "en": "Argentina",
+      "ar": "الأرجنتين",
+      "world_bank": "Argentina"
+    },
+    "ARM": {
+      "en": "Armenia",
+      "ar": "أرمينيا",
+      "world_bank": "Armenia"
+    },
+    "ASM": {
+      "en": "American Samoa",
+      "ar": "ساموا الأمريكية",
+      "world_bank": "American Samoa"
+    },
+    "ATG": {
+      "en": "Antigua & Barbuda",
+      "ar": "أنتيغوا وبربودا",
+      "world_bank": "Antigua and Barbuda"
+    },
+    "AUS": {
+      "en": "Australia",
+      "ar": "أستراليا",
+      "world_bank": "Australia"
+    },
+    "AUT": {
+      "en": "Austria",
+      "ar": "النمسا",
+      "world_bank": "Austria"
+    },
+    "AZE": {
+      "en": "Azerbaijan",
+      "ar": "أذربيجان",
+      "world_bank": "Azerbaijan"
+    },
+    "BDI": {
+      "en": "Burundi",
+      "ar": "بوروندي",
+      "world_bank": "Burundi"
+    },
+    "BEL": {
+      "en": "Belgium",
+      "ar": "بلجيكا",
+      "world_bank": "Belgium"
+    },
+    "BEN": {
+      "en": "Benin",
+      "ar": "بنين",
+      "world_bank": "Benin"
+    },
+    "BFA": {
+      "en": "Burkina Faso",
+      "ar": "بوركينا فاسو",
+      "world_bank": "Burkina Faso"
+    },
+    "BGD": {
+      "en": "Bangladesh",
+      "ar": "بنغلاديش",
+      "world_bank": "Bangladesh"
+    },
+    "BGR": {
+      "en": "Bulgaria",
+      "ar": "بلغاريا",
+      "world_bank": "Bulgaria"
+    },
+    "BHR": {
+      "en": "Bahrain",
+      "ar": "البحرين",
+      "world_bank": "Bahrain"
+    },
+    "BHS": {
+      "en": "Bahamas",
+      "ar": "جزر البهاما",
+      "world_bank": "Bahamas, The"
+    },
+    "BIH": {
+      "en": "Bosnia & Herzegovina",
+      "ar": "البوسنة والهرسك",
+      "world_bank": "Bosnia and Herzegovina"
+    },
+    "BLR": {
+      "en": "Belarus",
+      "ar": "بيلاروس",
+      "world_bank": "Belarus"
+    },
+    "BLZ": {
+      "en": "Belize",
+      "ar": "بليز",
+      "world_bank": "Belize"
+    },
+    "BMU": {
+      "en": "Bermuda",
+      "ar": "برمودا",
+      "world_bank": "Bermuda"
+    },
+    "BOL": {
+      "en": "Bolivia",
+      "ar": "بوليفيا",
+      "world_bank": "Bolivia"
+    },
+    "BRA": {
+      "en": "Brazil",
+      "ar": "البرازيل",
+      "world_bank": "Brazil"
+    },
+    "BRB": {
+      "en": "Barbados",
+      "ar": "بربادوس",
+      "world_bank": "Barbados"
+    },
+    "BRN": {
+      "en": "Brunei",
+      "ar": "بروناي",
+      "world_bank": "Brunei Darussalam"
+    },
+    "BTN": {
+      "en": "Bhutan",
+      "ar": "بوتان",
+      "world_bank": "Bhutan"
+    },
+    "BWA": {
+      "en": "Botswana",
+      "ar": "بوتسوانا",
+      "world_bank": "Botswana"
+    },
+    "CAF": {
+      "en": "Central African Republic",
+      "ar": "جمهورية أفريقيا الوسطى",
+      "world_bank": "Central African Republic"
+    },
+    "CAN": {
+      "en": "Canada",
+      "ar": "كندا",
+      "world_bank": "Canada"
+    },
+    "CHE": {
+      "en": "Switzerland",
+      "ar": "سويسرا",
+      "world_bank": "Switzerland"
+    },
+    "CHI": {
+      "en": "Channel Islands",
+      "ar": "Channel Islands",
+      "world_bank": "Channel Islands"
+    },
+    "CHL": {
+      "en": "Chile",
+      "ar": "تشيلي",
+      "world_bank": "Chile"
+    },
+    "CHN": {
+      "en": "China",
+      "ar": "الصين",
+      "world_bank": "China"
+    },
+    "CIV": {
+      "en": "Côte d’Ivoire",
+      "ar": "ساحل العاج",
+      "world_bank": "Cote d'Ivoire"
+    },
+    "CMR": {
+      "en": "Cameroon",
+      "ar": "الكاميرون",
+      "world_bank": "Cameroon"
+    },
+    "COD": {
+      "en": "Congo - Kinshasa",
+      "ar": "الكونغو - كينشاسا",
+      "world_bank": "Congo, Dem. Rep."
+    },
+    "COG": {
+      "en": "Congo - Brazzaville",
+      "ar": "الكونغو - برازافيل",
+      "world_bank": "Congo, Rep."
+    },
+    "COL": {
+      "en": "Colombia",
+      "ar": "كولومبيا",
+      "world_bank": "Colombia"
+    },
+    "COM": {
+      "en": "Comoros",
+      "ar": "جزر القمر",
+      "world_bank": "Comoros"
+    },
+    "CPV": {
+      "en": "Cape Verde",
+      "ar": "الرأس الأخضر",
+      "world_bank": "Cabo Verde"
+    },
+    "CRI": {
+      "en": "Costa Rica",
+      "ar": "كوستاريكا",
+      "world_bank": "Costa Rica"
+    },
+    "CUB": {
+      "en": "Cuba",
+      "ar": "كوبا",
+      "world_bank": "Cuba"
+    },
+    "CUW": {
+      "en": "Curaçao",
+      "ar": "كوراساو",
+      "world_bank": "Curacao"
+    },
+    "CYM": {
+      "en": "Cayman Islands",
+      "ar": "جزر كايمان",
+      "world_bank": "Cayman Islands"
+    },
+    "CYP": {
+      "en": "Cyprus",
+      "ar": "قبرص",
+      "world_bank": "Cyprus"
+    },
+    "CZE": {
+      "en": "Czechia",
+      "ar": "التشيك",
+      "world_bank": "Czechia"
+    },
+    "DEU": {
+      "en": "Germany",
+      "ar": "ألمانيا",
+      "world_bank": "Germany"
+    },
+    "DJI": {
+      "en": "Djibouti",
+      "ar": "جيبوتي",
+      "world_bank": "Djibouti"
+    },
+    "DMA": {
+      "en": "Dominica",
+      "ar": "دومينيكا",
+      "world_bank": "Dominica"
+    },
+    "DNK": {
+      "en": "Denmark",
+      "ar": "الدانمرك",
+      "world_bank": "Denmark"
+    },
+    "DOM": {
+      "en": "Dominican Republic",
+      "ar": "جمهورية الدومينيكان",
+      "world_bank": "Dominican Republic"
+    },
+    "DZA": {
+      "en": "Algeria",
+      "ar": "الجزائر",
+      "world_bank": "Algeria"
+    },
+    "ECU": {
+      "en": "Ecuador",
+      "ar": "الإكوادور",
+      "world_bank": "Ecuador"
+    },
+    "EGY": {
+      "en": "Egypt",
+      "ar": "مصر",
+      "world_bank": "Egypt, Arab Rep."
+    },
+    "ERI": {
+      "en": "Eritrea",
+      "ar": "إريتريا",
+      "world_bank": "Eritrea"
+    },
+    "ESP": {
+      "en": "Spain",
+      "ar": "إسبانيا",
+      "world_bank": "Spain"
+    },
+    "EST": {
+      "en": "Estonia",
+      "ar": "إستونيا",
+      "world_bank": "Estonia"
+    },
+    "ETH": {
+      "en": "Ethiopia",
+      "ar": "إثيوبيا",
+      "world_bank": "Ethiopia"
+    },
+    "FIN": {
+      "en": "Finland",
+      "ar": "فنلندا",
+      "world_bank": "Finland"
+    },
+    "FJI": {
+      "en": "Fiji",
+      "ar": "فيجي",
+      "world_bank": "Fiji"
+    },
+    "FRA": {
+      "en": "France",
+      "ar": "فرنسا",
+      "world_bank": "France"
+    },
+    "FRO": {
+      "en": "Faroe Islands",
+      "ar": "جزر فارو",
+      "world_bank": "Faroe Islands"
+    },
+    "FSM": {
+      "en": "Micronesia",
+      "ar": "ميكرونيزيا",
+      "world_bank": "Micronesia, Fed. Sts."
+    },
+    "GAB": {
+      "en": "Gabon",
+      "ar": "الغابون",
+      "world_bank": "Gabon"
+    },
+    "GBR": {
+      "en": "United Kingdom",
+      "ar": "المملكة المتحدة",
+      "world_bank": "United Kingdom"
+    },
+    "GEO": {
+      "en": "Georgia",
+      "ar": "جورجيا",
+      "world_bank": "Georgia"
+    },
+    "GHA": {
+      "en": "Ghana",
+      "ar": "غانا",
+      "world_bank": "Ghana"
+    },
+    "GIB": {
+      "en": "Gibraltar",
+      "ar": "جبل طارق",
+      "world_bank": "Gibraltar"
+    },
+    "GIN": {
+      "en": "Guinea",
+      "ar": "غينيا",
+      "world_bank": "Guinea"
+    },
+    "GMB": {
+      "en": "Gambia",
+      "ar": "غامبيا",
+      "world_bank": "Gambia, The"
+    },
+    "GNB": {
+      "en": "Guinea-Bissau",
+      "ar": "غينيا بيساو",
+      "world_bank": "Guinea-Bissau"
+    },
+    "GNQ": {
+      "en": "Equatorial Guinea",
+      "ar": "غينيا الاستوائية",
+      "world_bank": "Equatorial Guinea"
+    },
+    "GRC": {
+      "en": "Greece",
+      "ar": "اليونان",
+      "world_bank": "Greece"
+    },
+    "GRD": {
+      "en": "Grenada",
+      "ar": "غرينادا",
+      "world_bank": "Grenada"
+    },
+    "GRL": {
+      "en": "Greenland",
+      "ar": "غرينلاند",
+      "world_bank": "Greenland"
+    },
+    "GTM": {
+      "en": "Guatemala",
+      "ar": "غواتيمالا",
+      "world_bank": "Guatemala"
+    },
+    "GUM": {
+      "en": "Guam",
+      "ar": "غوام",
+      "world_bank": "Guam"
+    },
+    "GUY": {
+      "en": "Guyana",
+      "ar": "غيانا",
+      "world_bank": "Guyana"
+    },
+    "HKG": {
+      "en": "Hong Kong SAR China",
+      "ar": "هونغ كونغ الصينية (منطقة إدارية خاصة)",
+      "world_bank": "Hong Kong SAR, China"
+    },
+    "HND": {
+      "en": "Honduras",
+      "ar": "هندوراس",
+      "world_bank": "Honduras"
+    },
+    "HRV": {
+      "en": "Croatia",
+      "ar": "كرواتيا",
+      "world_bank": "Croatia"
+    },
+    "HTI": {
+      "en": "Haiti",
+      "ar": "هايتي",
+      "world_bank": "Haiti"
+    },
+    "HUN": {
+      "en": "Hungary",
+      "ar": "هنغاريا",
+      "world_bank": "Hungary"
+    },
+    "IDN": {
+      "en": "Indonesia",
+      "ar": "إندونيسيا",
+      "world_bank": "Indonesia"
+    },
+    "IMN": {
+      "en": "Isle of Man",
+      "ar": "جزيرة مان",
+      "world_bank": "Isle of Man"
+    },
+    "IND": {
+      "en": "India",
+      "ar": "الهند",
+      "world_bank": "India"
+    },
+    "IRL": {
+      "en": "Ireland",
+      "ar": "أيرلندا",
+      "world_bank": "Ireland"
+    },
+    "IRN": {
+      "en": "Iran",
+      "ar": "إيران",
+      "world_bank": "Iran, Islamic Rep."
+    },
+    "IRQ": {
+      "en": "Iraq",
+      "ar": "العراق",
+      "world_bank": "Iraq"
+    },
+    "ISL": {
+      "en": "Iceland",
+      "ar": "آيسلندا",
+      "world_bank": "Iceland"
+    },
+    "ISR": {
+      "en": "Israel",
+      "ar": "إسرائيل",
+      "world_bank": "Israel"
+    },
+    "ITA": {
+      "en": "Italy",
+      "ar": "إيطاليا",
+      "world_bank": "Italy"
+    },
+    "JAM": {
+      "en": "Jamaica",
+      "ar": "جامايكا",
+      "world_bank": "Jamaica"
+    },
+    "JOR": {
+      "en": "Jordan",
+      "ar": "الأردن",
+      "world_bank": "Jordan"
+    },
+    "JPN": {
+      "en": "Japan",
+      "ar": "اليابان",
+      "world_bank": "Japan"
+    },
+    "KAZ": {
+      "en": "Kazakhstan",
+      "ar": "كازاخستان",
+      "world_bank": "Kazakhstan"
+    },
+    "KEN": {
+      "en": "Kenya",
+      "ar": "كينيا",
+      "world_bank": "Kenya"
+    },
+    "KGZ": {
+      "en": "Kyrgyzstan",
+      "ar": "قيرغيزستان",
+      "world_bank": "Kyrgyz Republic"
+    },
+    "KHM": {
+      "en": "Cambodia",
+      "ar": "كمبوديا",
+      "world_bank": "Cambodia"
+    },
+    "KIR": {
+      "en": "Kiribati",
+      "ar": "كيريباتي",
+      "world_bank": "Kiribati"
+    },
+    "KNA": {
+      "en": "St. Kitts & Nevis",
+      "ar": "سانت كيتس ونيفيس",
+      "world_bank": "St. Kitts and Nevis"
+    },
+    "KOR": {
+      "en": "South Korea",
+      "ar": "كوريا الجنوبية",
+      "world_bank": "Korea, Rep."
+    },
+    "KWT": {
+      "en": "Kuwait",
+      "ar": "الكويت",
+      "world_bank": "Kuwait"
+    },
+    "LAO": {
+      "en": "Laos",
+      "ar": "لاوس",
+      "world_bank": "Lao PDR"
+    },
+    "LBN": {
+      "en": "Lebanon",
+      "ar": "لبنان",
+      "world_bank": "Lebanon"
+    },
+    "LBR": {
+      "en": "Liberia",
+      "ar": "ليبيريا",
+      "world_bank": "Liberia"
+    },
+    "LBY": {
+      "en": "Libya",
+      "ar": "ليبيا",
+      "world_bank": "Libya"
+    },
+    "LCA": {
+      "en": "St. Lucia",
+      "ar": "سانت لوسيا",
+      "world_bank": "St. Lucia"
+    },
+    "LIE": {
+      "en": "Liechtenstein",
+      "ar": "ليختنشتاين",
+      "world_bank": "Liechtenstein"
+    },
+    "LKA": {
+      "en": "Sri Lanka",
+      "ar": "سريلانكا",
+      "world_bank": "Sri Lanka"
+    },
+    "LSO": {
+      "en": "Lesotho",
+      "ar": "ليسوتو",
+      "world_bank": "Lesotho"
+    },
+    "LTU": {
+      "en": "Lithuania",
+      "ar": "ليتوانيا",
+      "world_bank": "Lithuania"
+    },
+    "LUX": {
+      "en": "Luxembourg",
+      "ar": "لوكسمبورغ",
+      "world_bank": "Luxembourg"
+    },
+    "LVA": {
+      "en": "Latvia",
+      "ar": "لاتفيا",
+      "world_bank": "Latvia"
+    },
+    "MAC": {
+      "en": "Macao SAR China",
+      "ar": "منطقة ماكاو الإدارية الخاصة",
+      "world_bank": "Macao SAR, China"
+    },
+    "MAF": {
+      "en": "St. Martin",
+      "ar": "سان مارتن",
+      "world_bank": "St. Martin (French part)"
+    },
+    "MAR": {
+      "en": "Morocco",
+      "ar": "المغرب",
+      "world_bank": "Morocco"
+    },
+    "MCO": {
+      "en": "Monaco",
+      "ar": "موناكو",
+      "world_bank": "Monaco"
+    },
+    "MDA": {
+      "en": "Moldova",
+      "ar": "مولدوفا",
+      "world_bank": "Moldova"
+    },
+    "MDG": {
+      "en": "Madagascar",
+      "ar": "مدغشقر",
+      "world_bank": "Madagascar"
+    },
+    "MDV": {
+      "en": "Maldives",
+      "ar": "جزر المالديف",
+      "world_bank": "Maldives"
+    },
+    "MEX": {
+      "en": "Mexico",
+      "ar": "المكسيك",
+      "world_bank": "Mexico"
+    },
+    "MHL": {
+      "en": "Marshall Islands",
+      "ar": "جزر مارشال",
+      "world_bank": "Marshall Islands"
+    },
+    "MKD": {
+      "en": "North Macedonia",
+      "ar": "مقدونيا الشمالية",
+      "world_bank": "North Macedonia"
+    },
+    "MLI": {
+      "en": "Mali",
+      "ar": "مالي",
+      "world_bank": "Mali"
+    },
+    "MLT": {
+      "en": "Malta",
+      "ar": "مالطا",
+      "world_bank": "Malta"
+    },
+    "MMR": {
+      "en": "Myanmar (Burma)",
+      "ar": "ميانمار (بورما)",
+      "world_bank": "Myanmar"
+    },
+    "MNE": {
+      "en": "Montenegro",
+      "ar": "الجبل الأسود",
+      "world_bank": "Montenegro"
+    },
+    "MNG": {
+      "en": "Mongolia",
+      "ar": "منغوليا",
+      "world_bank": "Mongolia"
+    },
+    "MNP": {
+      "en": "Northern Mariana Islands",
+      "ar": "جزر ماريانا الشمالية",
+      "world_bank": "Northern Mariana Islands"
+    },
+    "MOZ": {
+      "en": "Mozambique",
+      "ar": "موزمبيق",
+      "world_bank": "Mozambique"
+    },
+    "MRT": {
+      "en": "Mauritania",
+      "ar": "موريتانيا",
+      "world_bank": "Mauritania"
+    },
+    "MUS": {
+      "en": "Mauritius",
+      "ar": "موريشيوس",
+      "world_bank": "Mauritius"
+    },
+    "MWI": {
+      "en": "Malawi",
+      "ar": "ملاوي",
+      "world_bank": "Malawi"
+    },
+    "MYS": {
+      "en": "Malaysia",
+      "ar": "ماليزيا",
+      "world_bank": "Malaysia"
+    },
+    "NAM": {
+      "en": "Namibia",
+      "ar": "ناميبيا",
+      "world_bank": "Namibia"
+    },
+    "NCL": {
+      "en": "New Caledonia",
+      "ar": "كاليدونيا الجديدة",
+      "world_bank": "New Caledonia"
+    },
+    "NER": {
+      "en": "Niger",
+      "ar": "النيجر",
+      "world_bank": "Niger"
+    },
+    "NGA": {
+      "en": "Nigeria",
+      "ar": "نيجيريا",
+      "world_bank": "Nigeria"
+    },
+    "NIC": {
+      "en": "Nicaragua",
+      "ar": "نيكاراغوا",
+      "world_bank": "Nicaragua"
+    },
+    "NLD": {
+      "en": "Netherlands",
+      "ar": "هولندا",
+      "world_bank": "Netherlands"
+    },
+    "NOR": {
+      "en": "Norway",
+      "ar": "النرويج",
+      "world_bank": "Norway"
+    },
+    "NPL": {
+      "en": "Nepal",
+      "ar": "نيبال",
+      "world_bank": "Nepal"
+    },
+    "NRU": {
+      "en": "Nauru",
+      "ar": "ناورو",
+      "world_bank": "Naoero"
+    },
+    "NZL": {
+      "en": "New Zealand",
+      "ar": "نيوزيلندا",
+      "world_bank": "New Zealand"
+    },
+    "OMN": {
+      "en": "Oman",
+      "ar": "عُمان",
+      "world_bank": "Oman"
+    },
+    "PAK": {
+      "en": "Pakistan",
+      "ar": "باكستان",
+      "world_bank": "Pakistan"
+    },
+    "PAN": {
+      "en": "Panama",
+      "ar": "بنما",
+      "world_bank": "Panama"
+    },
+    "PER": {
+      "en": "Peru",
+      "ar": "بيرو",
+      "world_bank": "Peru"
+    },
+    "PHL": {
+      "en": "Philippines",
+      "ar": "الفلبين",
+      "world_bank": "Philippines"
+    },
+    "PLW": {
+      "en": "Palau",
+      "ar": "بالاو",
+      "world_bank": "Palau"
+    },
+    "PNG": {
+      "en": "Papua New Guinea",
+      "ar": "بابوا غينيا الجديدة",
+      "world_bank": "Papua New Guinea"
+    },
+    "POL": {
+      "en": "Poland",
+      "ar": "بولندا",
+      "world_bank": "Poland"
+    },
+    "PRI": {
+      "en": "Puerto Rico",
+      "ar": "بورتوريكو",
+      "world_bank": "Puerto Rico (US)"
+    },
+    "PRK": {
+      "en": "North Korea",
+      "ar": "كوريا الشمالية",
+      "world_bank": "Korea, Dem. People's Rep."
+    },
+    "PRT": {
+      "en": "Portugal",
+      "ar": "البرتغال",
+      "world_bank": "Portugal"
+    },
+    "PRY": {
+      "en": "Paraguay",
+      "ar": "باراغواي",
+      "world_bank": "Paraguay"
+    },
+    "PSE": {
+      "en": "Palestinian Territories",
+      "ar": "الأراضي الفلسطينية",
+      "world_bank": "West Bank and Gaza"
+    },
+    "PYF": {
+      "en": "French Polynesia",
+      "ar": "بولينيزيا الفرنسية",
+      "world_bank": "French Polynesia"
+    },
+    "QAT": {
+      "en": "Qatar",
+      "ar": "قطر",
+      "world_bank": "Qatar"
+    },
+    "ROU": {
+      "en": "Romania",
+      "ar": "رومانيا",
+      "world_bank": "Romania"
+    },
+    "RUS": {
+      "en": "Russia",
+      "ar": "روسيا",
+      "world_bank": "Russian Federation"
+    },
+    "RWA": {
+      "en": "Rwanda",
+      "ar": "رواندا",
+      "world_bank": "Rwanda"
+    },
+    "SAU": {
+      "en": "Saudi Arabia",
+      "ar": "المملكة العربية السعودية",
+      "world_bank": "Saudi Arabia"
+    },
+    "SDN": {
+      "en": "Sudan",
+      "ar": "السودان",
+      "world_bank": "Sudan"
+    },
+    "SEN": {
+      "en": "Senegal",
+      "ar": "السنغال",
+      "world_bank": "Senegal"
+    },
+    "SGP": {
+      "en": "Singapore",
+      "ar": "سنغافورة",
+      "world_bank": "Singapore"
+    },
+    "SLB": {
+      "en": "Solomon Islands",
+      "ar": "جزر سليمان",
+      "world_bank": "Solomon Islands"
+    },
+    "SLE": {
+      "en": "Sierra Leone",
+      "ar": "سيراليون",
+      "world_bank": "Sierra Leone"
+    },
+    "SLV": {
+      "en": "El Salvador",
+      "ar": "السلفادور",
+      "world_bank": "El Salvador"
+    },
+    "SMR": {
+      "en": "San Marino",
+      "ar": "سان مارينو",
+      "world_bank": "San Marino"
+    },
+    "SOM": {
+      "en": "Somalia",
+      "ar": "الصومال",
+      "world_bank": "Somalia, Fed. Rep."
+    },
+    "SRB": {
+      "en": "Serbia",
+      "ar": "صربيا",
+      "world_bank": "Serbia"
+    },
+    "SSD": {
+      "en": "South Sudan",
+      "ar": "جنوب السودان",
+      "world_bank": "South Sudan"
+    },
+    "STP": {
+      "en": "São Tomé & Príncipe",
+      "ar": "ساو تومي وبرينسيبي",
+      "world_bank": "Sao Tome and Principe"
+    },
+    "SUR": {
+      "en": "Suriname",
+      "ar": "سورينام",
+      "world_bank": "Suriname"
+    },
+    "SVK": {
+      "en": "Slovakia",
+      "ar": "سلوفاكيا",
+      "world_bank": "Slovak Republic"
+    },
+    "SVN": {
+      "en": "Slovenia",
+      "ar": "سلوفينيا",
+      "world_bank": "Slovenia"
+    },
+    "SWE": {
+      "en": "Sweden",
+      "ar": "السويد",
+      "world_bank": "Sweden"
+    },
+    "SWZ": {
+      "en": "Eswatini",
+      "ar": "إسواتيني",
+      "world_bank": "Eswatini"
+    },
+    "SXM": {
+      "en": "Sint Maarten",
+      "ar": "سانت مارتن",
+      "world_bank": "Sint Maarten (Dutch part)"
+    },
+    "SYC": {
+      "en": "Seychelles",
+      "ar": "سيشل",
+      "world_bank": "Seychelles"
+    },
+    "SYR": {
+      "en": "Syria",
+      "ar": "سوريا",
+      "world_bank": "Syrian Arab Republic"
+    },
+    "TCA": {
+      "en": "Turks & Caicos Islands",
+      "ar": "جزر توركس وكايكوس",
+      "world_bank": "Turks and Caicos Islands"
+    },
+    "TCD": {
+      "en": "Chad",
+      "ar": "تشاد",
+      "world_bank": "Chad"
+    },
+    "TGO": {
+      "en": "Togo",
+      "ar": "توغو",
+      "world_bank": "Togo"
+    },
+    "THA": {
+      "en": "Thailand",
+      "ar": "تايلاند",
+      "world_bank": "Thailand"
+    },
+    "TJK": {
+      "en": "Tajikistan",
+      "ar": "طاجيكستان",
+      "world_bank": "Tajikistan"
+    },
+    "TKM": {
+      "en": "Turkmenistan",
+      "ar": "تركمانستان",
+      "world_bank": "Turkmenistan"
+    },
+    "TLS": {
+      "en": "Timor-Leste",
+      "ar": "تيمور - ليشتي",
+      "world_bank": "Timor-Leste"
+    },
+    "TON": {
+      "en": "Tonga",
+      "ar": "تونغا",
+      "world_bank": "Tonga"
+    },
+    "TTO": {
+      "en": "Trinidad & Tobago",
+      "ar": "ترينيداد وتوباغو",
+      "world_bank": "Trinidad and Tobago"
+    },
+    "TUN": {
+      "en": "Tunisia",
+      "ar": "تونس",
+      "world_bank": "Tunisia"
+    },
+    "TUR": {
+      "en": "Türkiye",
+      "ar": "تركيا",
+      "world_bank": "Turkiye"
+    },
+    "TUV": {
+      "en": "Tuvalu",
+      "ar": "توفالو",
+      "world_bank": "Tuvalu"
+    },
+    "TZA": {
+      "en": "Tanzania",
+      "ar": "تنزانيا",
+      "world_bank": "Tanzania"
+    },
+    "UGA": {
+      "en": "Uganda",
+      "ar": "أوغندا",
+      "world_bank": "Uganda"
+    },
+    "UKR": {
+      "en": "Ukraine",
+      "ar": "أوكرانيا",
+      "world_bank": "Ukraine"
+    },
+    "URY": {
+      "en": "Uruguay",
+      "ar": "أورغواي",
+      "world_bank": "Uruguay"
+    },
+    "USA": {
+      "en": "United States",
+      "ar": "الولايات المتحدة",
+      "world_bank": "United States"
+    },
+    "UZB": {
+      "en": "Uzbekistan",
+      "ar": "أوزبكستان",
+      "world_bank": "Uzbekistan"
+    },
+    "VCT": {
+      "en": "St. Vincent & Grenadines",
+      "ar": "سانت فنسنت وجزر غرينادين",
+      "world_bank": "St. Vincent and the Grenadines"
+    },
+    "VEN": {
+      "en": "Venezuela",
+      "ar": "فنزويلا",
+      "world_bank": "Venezuela, RB"
+    },
+    "VGB": {
+      "en": "British Virgin Islands",
+      "ar": "جزر فيرجن البريطانية",
+      "world_bank": "British Virgin Islands"
+    },
+    "VIR": {
+      "en": "U.S. Virgin Islands",
+      "ar": "جزر فيرجن الأمريكية",
+      "world_bank": "Virgin Islands (U.S.)"
+    },
+    "VNM": {
+      "en": "Vietnam",
+      "ar": "فيتنام",
+      "world_bank": "Viet Nam"
+    },
+    "VUT": {
+      "en": "Vanuatu",
+      "ar": "فانواتو",
+      "world_bank": "Vanuatu"
+    },
+    "WSM": {
+      "en": "Samoa",
+      "ar": "ساموا",
+      "world_bank": "Samoa"
+    },
+    "XKX": {
+      "en": "Kosovo",
+      "ar": "كوسوفو",
+      "world_bank": "Kosovo"
+    },
+    "YEM": {
+      "en": "Yemen",
+      "ar": "اليمن",
+      "world_bank": "Yemen, Rep."
+    },
+    "ZAF": {
+      "en": "South Africa",
+      "ar": "جنوب أفريقيا",
+      "world_bank": "South Africa"
+    },
+    "ZMB": {
+      "en": "Zambia",
+      "ar": "زامبيا",
+      "world_bank": "Zambia"
+    },
+    "ZWE": {
+      "en": "Zimbabwe",
+      "ar": "زيمبابوي",
+      "world_bank": "Zimbabwe"
+    }
+  },
+  "economy_catalog_sources": [
+    "https://api.worldbank.org/v2/country",
+    "https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-localenames-full/main"
+  ]
 }

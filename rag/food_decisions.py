@@ -2,7 +2,7 @@
 
 import re
 
-from .data_tools.rag_library import searchable
+from rag.data_tools.rag_library import searchable
 
 from .generation import AnswerBlock, Draft
 from .indicators import has_phrase
@@ -42,13 +42,22 @@ def decision_route(question: str) -> str | None:
         return route
     if has_phrase(searchable(question), BRANCH_OPENING):
         return "business_expansion"
+    normalized = searchable(question)
+    shop = has_phrase(normalized, ("محل", "محلات", "متجر", "shop", "store", "boutique"))
+    feasibility = has_phrase(normalized, ("بتكسب", "بيكسب", "تكسب", "ربحية", "مربح", "مربحة", "profitable", "profitability",
+        "هيكسب", "هيجيب فلوس", "يكسب", "هكسب", "مكسب", "يجيب همه", "يجيب همّه", "يسوى",
+        "worth opening", "worth it", "make money", "break even", "break-even",
+    ))
+    specific_evidence = has_phrase(normalized, ("دراسة", "تقرير", "بيانات فعلية", "أرباح فعلية", "study", "survey", "reported earnings"))
+    if shop and feasibility and not specific_evidence:
+        return "retail_feasibility"
     return None
 
 
 def search_profile(route: str | None, country: str) -> tuple[tuple[str, ...], str, str | None]:
     if route is None:
         return (), "", None
-    if route == "business_expansion":
+    if route in {"business_expansion", "retail_feasibility"}:
         return EXPANSION_SOURCES, "market demand competitor analysis site selection break even fixed variable costs", None
     anchors = PROFIT_SOURCES if route == "profit" else BRANCH_SOURCES
     if country != "EGY":
@@ -59,7 +68,7 @@ def search_profile(route: str | None, country: str) -> tuple[tuple[str, ...], st
 
 
 def decision_brief(route: str | None, question: str, records: list[dict], draft: Draft | None = None) -> Draft | None:
-    if route != "business_expansion":
+    if route not in {"business_expansion", "retail_feasibility"}:
         return food_brief(route, question, records, draft)
     numbers = {record["id"]: index for index, record in enumerate(records, 1)}
     if not all(key in numbers for key in EXPANSION_SOURCES):
@@ -81,6 +90,15 @@ def decision_brief(route: str | None, question: str, records: list[dict], draft:
         market = "Compare candidate locations on customer demand, accessibility, competitor prices, and available alternatives. Interview customers or run a small sales pilot before committing to a lease."
         costs = "Add up monthly fixed costs such as rent and salaries. Subtract variable cost from the net selling price to get contribution per sale. If it is positive, divide monthly fixed costs by it to estimate break-even sales volume. Compare that volume with measured demand and budget opening costs separately."
         missing = "Share your business type, candidate locations, expected monthly fixed costs, and contribution per sale to compare the locations."
+    if route == "retail_feasibility":
+        if re.search(r"[ء-ي]", question):
+            market = "كثرة الناس حوالين المحل مؤشر يستاهل الاختبار. جرب تعرض عينة من البضاعة بسعر البيع الحقيقي في المنطقة قبل ما تلتزم بإيجار، وسجل كام واحد اشترى واشترا بكام."
+            costs = "احسب اللي بيفضل من متوسط الفاتورة بعد تكلفة البضاعة وأي مصروف بيتغير مع البيع. لو الهامش موجب، اقسم مصاريف الشهر الثابتة عليه عشان تعرف محتاج كام فاتورة في الشهر للتعادل. قارن العدد بالمبيعات اللي شفتها في التجربة."
+            missing = "متوقع تدفع كام إيجار ومصاريف ثابتة في الشهر؟ ومتوسط الفاتورة وتكلفة بضاعتها هيبقوا كام؟"
+        else:
+            market = "Test demand with a small assortment at the prices you intend to charge. Track purchases and basket size in the proposed area before signing a lease."
+            costs = "Subtract the cost of the goods and other variable costs from the average basket price. If that contribution is positive, divide monthly fixed costs by it to find the number of transactions needed to break even."
+            missing = "What monthly fixed costs, average basket price and merchandise cost do you expect?"
     return Draft(
         status="partial",
         blocks=[AnswerBlock(text=market, citations=[demand]), AnswerBlock(text=costs, citations=[break_even])],

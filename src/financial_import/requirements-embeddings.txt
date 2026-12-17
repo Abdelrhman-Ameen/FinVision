@@ -1,0 +1,2 @@
+# Reuse FinChat's pinned ONNX encoder and tokenizer.
+-r ../../rag/requirements.txt

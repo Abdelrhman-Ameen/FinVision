@@ -14,7 +14,10 @@ import sys
 from tempfile import NamedTemporaryFile
 import unicodedata
 
-from .build_rag_corpus import ROOT, read_cards
+if __package__:
+    from .build_rag_corpus import ROOT, read_cards
+else:
+    from build_rag_corpus import ROOT, read_cards
 
 
 DATA = ROOT / "data"

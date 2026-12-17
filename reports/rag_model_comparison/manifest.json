@@ -1,0 +1,279 @@
+{
+  "models": {
+    "gemma": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "qwen": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+  },
+  "ollama": "0.34.4",
+  "code_hashes": {
+    "__init__.py": "982003f15cc89f45c369513e5ac328dd78fbb86479204de77a180f0c47d29669",
+    "__main__.py": "baa12b093f2fae47d3de15b90bd7dd427c1c6c86f673d65fb7d209969e08c7b2",
+    "app.py": "d18c7003cd10bf7550cc0036404155d7be2368346e3d75670efa9a412dea155c",
+    "book_search.py": "cd506abe6940d179f57ec7e0f78d23746410887e5f8ddf1d5f652e16f012563b",
+    "cash_plan.py": "58dc32dbf70d6e8d0cbc895a66154f3e07aa3b2456deafee18da9af6faf30243",
+    "conversation.py": "6eec316823389f93e1dfe37984f23a3cb36b36117a9c052557644e9b8a5478cc",
+    "embeddings.py": "e53c7c82c9bd1308d80d6302ccf9325589d0769f901f1dab3c92ce2e5be979c5",
+    "evaluate.py": "a0a82c854df6ca03c42865dc22d3162b0abe9c1942bc1b1180149bb0c7d0c1ae",
+    "evidence_guard.py": "a498f14cf52a87e2a9e826e7fad644918fc50e0c644ed216aae2707961b04b2c",
+    "food_decisions.py": "a865a2357c84a55c00fcddb5a4da1b28a9d6df0118c0badc5247f42d54d324fc",
+    "generation.py": "28e20fb36b635fa959c3b2b3b67709004cbfc8a81d4473ff74ac6a767d6d540b",
+    "indicators.py": "87695ad52cd894d6540a214fafc4c4476a2d468e24dbf539ca8c2475d059a288",
+    "planner.py": "45d1e6299f5974eb3cb5d46699f5b739fadac24eeb7127a9c976c1ce5c409124",
+    "retrieval.py": "675ab43faaf6587ef09ec9ad1886046f355f8fe1212fb6f0d22006016c279ec7",
+    "settings.py": "6a24155f18a95331e88ce6af77fa60504fc923f6164abfa79b2ff3ac90ee5df9"
+  },
+  "case_hash": "ddaaf4de8495d5c50a8af7893a252e4d97b89c7f16fb0bd94ee2dddc4a4fcdd4",
+  "case_count": 42,
+  "runs": [
+    {
+      "name": "gemma_expanded_on",
+      "model": "gemma3:4b",
+      "planner": true,
+      "snapshot": "expanded",
+      "records": 91835,
+      "warmups": [
+        {
+          "seconds": 11.792,
+          "http": 200
+        },
+        {
+          "seconds": 5.798,
+          "http": 200
+        }
+      ],
+      "loaded": [
+        {
+          "name": "gemma3:4b",
+          "size": 3029157806,
+          "size_vram": 3029157806,
+          "context_length": 8192
+        },
+        {
+          "name": "qwen3.5:9b",
+          "size": 5828646010,
+          "size_vram": 5828646010,
+          "context_length": 8192
+        }
+      ]
+    },
+    {
+      "name": "gemma_earlier_off",
+      "model": "gemma3:4b",
+      "planner": false,
+      "snapshot": "earlier",
+      "records": 91740,
+      "warmups": [
+        {
+          "seconds": 11.709,
+          "http": 502
+        },
+        {
+          "seconds": 9.395,
+          "http": 200
+        }
+      ],
+      "loaded": [
+        {
+          "name": "gemma3:4b",
+          "size": 3029157806,
+          "size_vram": 3029157806,
+          "context_length": 8192
+        },
+        {
+          "name": "qwen3.5:9b",
+          "size": 5828646010,
+          "size_vram": 5828646010,
+          "context_length": 8192
+        }
+      ]
+    },
+    {
+      "name": "qwen_expanded_on",
+      "model": "qwen3.5:9b",
+      "planner": true,
+      "snapshot": "expanded",
+      "records": 91835,
+      "resume_at": 0,
+      "warmups": [
+        {
+          "seconds": 4.086,
+          "http": 200
+        },
+        {
+          "seconds": 7.538,
+          "http": 200
+        }
+      ],
+      "loaded": [
+        {
+          "name": "qwen3.5:9b",
+          "size": 5828646010,
+          "size_vram": 5828646010,
+          "context_length": 8192
+        },
+        {
+          "name": "gemma3:4b",
+          "size": 3029157806,
+          "size_vram": 3029157806,
+          "context_length": 8192
+        }
+      ]
+    },
+    {
+      "name": "gemma_earlier_off",
+      "model": "gemma3:4b",
+      "planner": false,
+      "snapshot": "earlier",
+      "records": 91740,
+      "resume_at": 11,
+      "warmups": [
+        {
+          "seconds": 5.086,
+          "http": 200
+        },
+        {
+          "seconds": 10.492,
+          "http": 200
+        }
+      ],
+      "loaded": [
+        {
+          "name": "gemma3:4b",
+          "size": 3029157806,
+          "size_vram": 3029157806,
+          "context_length": 8192
+        },
+        {
+          "name": "qwen3.5:9b",
+          "size": 5828646010,
+          "size_vram": 5828646010,
+          "context_length": 8192
+        }
+      ]
+    },
+    {
+      "name": "qwen_earlier_off",
+      "model": "qwen3.5:9b",
+      "planner": false,
+      "snapshot": "earlier",
+      "records": 91740,
+      "resume_at": 0,
+      "warmups": [
+        {
+          "seconds": 5.692,
+          "http": 200
+        },
+        {
+          "seconds": 8.151,
+          "http": 200
+        }
+      ],
+      "loaded": [
+        {
+          "name": "qwen3.5:9b",
+          "size": 5828646010,
+          "size_vram": 5828646010,
+          "context_length": 8192
+        },
+        {
+          "name": "gemma3:4b",
+          "size": 3029157806,
+          "size_vram": 3029157806,
+          "context_length": 8192
+        }
+      ]
+    },
+    {
+      "name": "qwen_earlier_off",
+      "model": "qwen3.5:9b",
+      "planner": false,
+      "snapshot": "earlier",
+      "snapshot_id": "f1039b4756c242c2a27a5906214b2414",
+      "records": 91740,
+      "resume_at": 10,
+      "warmups": [
+        {
+          "seconds": 2.592,
+          "http": 200
+        },
+        {
+          "seconds": 5.716,
+          "http": 200
+        }
+      ],
+      "loaded": [
+        {
+          "name": "qwen3.5:9b",
+          "size": 5828646010,
+          "size_vram": 5828646010,
+          "context_length": 8192
+        },
+        {
+          "name": "gemma3:4b",
+          "size": 3029157806,
+          "size_vram": 3029157806,
+          "context_length": 8192
+        }
+      ]
+    },
+    {
+      "name": "qwen_expanded_off",
+      "model": "qwen3.5:9b",
+      "planner": false,
+      "snapshot": "expanded",
+      "snapshot_id": "53371187b87841cfb06a34d2de15dcfd",
+      "records": 91835,
+      "resume_at": 0,
+      "warmups": [
+        {
+          "seconds": 6.334,
+          "http": 200
+        },
+        {
+          "seconds": 7.885,
+          "http": 200
+        }
+      ],
+      "loaded": [
+        {
+          "name": "qwen3.5:9b",
+          "size": 5828646010,
+          "size_vram": 5828646010,
+          "context_length": 8192
+        },
+        {
+          "name": "gemma3:4b",
+          "size": 3029157806,
+          "size_vram": 3029157806,
+          "context_length": 8192
+        }
+      ]
+    },
+    {
+      "name": "qwen_earlier_on",
+      "model": "qwen3.5:9b",
+      "planner": true,
+      "snapshot": "earlier",
+      "snapshot_id": "f1039b4756c242c2a27a5906214b2414",
+      "records": 91740,
+      "resume_at": 0,
+      "warmups": [
+        {
+          "seconds": 3.476,
+          "http": 200
+        },
+        {
+          "seconds": 7.547,
+          "http": 200
+        }
+      ],
+      "loaded": [
+        {
+          "name": "qwen3.5:9b",
+          "size": 5828646010,
+          "size_vram": 5828646010,
+          "context_length": 8192
+        }
+      ]
+    }
+  ]
+}

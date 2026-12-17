@@ -1,6 +1,6 @@
 """Query terms for looking up books and textbook passages in both supported languages."""
 
-from .data_tools.rag_library import searchable
+from rag.data_tools.rag_library import searchable
 
 from .indicators import has_phrase
 
