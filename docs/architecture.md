@@ -11,9 +11,11 @@ The local demo works without provider accounts. FinChat is an optional market ev
 | Evidence | Use in the MVP |
 | --- | --- |
 | [Shared datasets](../data/README.md) | Use the one-year Poland observations for the research benchmark. Use dated World Bank context as optional evidence. |
-| [ML baseline branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/feature/ml-baseline) | Audit the existing feature tier notebooks, reports and saved models before adopting an artifact. The branch is an experiment and has no agreed serving interface on main. |
-| [FinChat implementation PR](https://github.com/Abdelrhman-Ameen/FinVision/pull/7) | Review and adapt the existing retrieval and citation interface when enabling the optional evidence route. The core dashboard can run with this route disabled. |
+| [ML baseline snapshot](https://github.com/Abdelrhman-Ameen/FinVision/tree/reference/ml-baseline) | Audit the existing feature tier notebooks, reports and saved models before adopting an artifact. The snapshot is an experiment and has no agreed serving interface on main. |
+| [FinChat snapshot](https://github.com/Abdelrhman-Ameen/FinVision/tree/reference/finchat) and [historical PR](https://github.com/Abdelrhman-Ameen/FinVision/pull/7) | Review and adapt the existing retrieval and citation interface when enabling the optional evidence route. The core dashboard can run with this route disabled. |
 | [Phase 1 board](https://github.com/users/Abdelrhman-Ameen/projects/1) | Reference the team's earlier work. Track this MVP through its own milestones. |
+
+Earlier CI and diagrams are preserved in the [RAG CI snapshot](https://github.com/Abdelrhman-Ameen/FinVision/tree/reference/rag-ci) and [UML snapshot](https://github.com/Abdelrhman-Ameen/FinVision/tree/reference/uml). The three team branches are the starting points for current work.
 
 ## Runtime
 

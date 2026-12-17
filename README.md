@@ -45,67 +45,67 @@ flowchart LR
 
 ## Team workstreams
 
-Each lane has five issues and roughly 10 person-days of work. These are estimates for comparing workload, with no calendar deadlines implied. Work top to bottom within your lane. A native **Blocked by** link marks a required handoff from another owner. Build against the synthetic fixtures while the real component is in progress.
+Each lane has five issues and roughly 10 person-days of work. These are estimates for comparing workload, with no calendar deadlines implied. Each person starts at 01 and finishes at 05. The task code gives your order, and the GitHub issue number opens the issue. A native **Blocked by** link marks a required handoff from another owner. Build against the synthetic fixtures while the real component is in progress.
 
 <details>
 <summary><strong>Abdelrhman Ameen</strong> · Backend, cash engine and delivery</summary>
 
-GitHub owner [Abdelrhman-Ameen](https://github.com/Abdelrhman-Ameen) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/abdelrhman-backend)
+[Issues labelled Abdelrhman](https://github.com/Abdelrhman-Ameen/FinVision/issues?q=is%3Aissue+is%3Aopen+label%3AAbdelrhman+label%3A%22mvp%3A+finvision%22) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/abdelrhman-backend)
 
 ~~~bash
 git switch --track origin/team/abdelrhman-backend
 ~~~
 
-| Order | Issue | Effort | Required handoff |
+| Task | Issue | Effort | Required handoff |
 | --- | --- | ---: | --- |
-| 1 | [FV-01 · #16](https://github.com/Abdelrhman-Ameen/FinVision/issues/16) Start the FastAPI service and enforce the shared contract | 1.5 d | — |
-| 2 | [FV-04 · #19](https://github.com/Abdelrhman-Ameen/FinVision/issues/19) Implement deterministic monthly cash-flow analysis | 2.5 d | — |
-| 3 | [FV-07 · #22](https://github.com/Abdelrhman-Ameen/FinVision/issues/22) Generate traceable action suggestions from cash results | 2.5 d | — |
-| 4 | [FV-10 · #25](https://github.com/Abdelrhman-Ameen/FinVision/issues/25) Package the local app and isolate the optional FinChat adapter | 2 d | — |
-| 5 | [FV-13 · #28](https://github.com/Abdelrhman-Ameen/FinVision/issues/28) Run the release gate and rehearse the founder demo | 1.5 d | [FV-14 · #29](https://github.com/Abdelrhman-Ameen/FinVision/issues/29), [FV-15 · #30](https://github.com/Abdelrhman-Ameen/FinVision/issues/30) |
+| **AB-01** | [#16](https://github.com/Abdelrhman-Ameen/FinVision/issues/16) Start the FastAPI service and enforce the shared contract | 1.5 d | — |
+| **AB-02** | [#19](https://github.com/Abdelrhman-Ameen/FinVision/issues/19) Implement deterministic monthly cash-flow analysis | 2.5 d | — |
+| **AB-03** | [#22](https://github.com/Abdelrhman-Ameen/FinVision/issues/22) Generate traceable action suggestions from cash results | 2.5 d | — |
+| **AB-04** | [#25](https://github.com/Abdelrhman-Ameen/FinVision/issues/25) Package the local app and isolate the optional FinChat adapter | 2 d | — |
+| **AB-05** | [#28](https://github.com/Abdelrhman-Ameen/FinVision/issues/28) Run the release gate and rehearse the founder demo | 1.5 d | [AH-05 · #29](https://github.com/Abdelrhman-Ameen/FinVision/issues/29), [TM-05 · #30](https://github.com/Abdelrhman-Ameen/FinVision/issues/30) |
 
 </details>
 
 <details>
 <summary><strong>Ahmed Abosdera</strong> · Stitch, dashboard and browser integration</summary>
 
-GitHub owner [Ahmed-Abosedaira](https://github.com/Ahmed-Abosedaira) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/ahmed-dashboard)
+[Issues labelled Ahmed](https://github.com/Abdelrhman-Ameen/FinVision/issues?q=is%3Aissue+is%3Aopen+label%3AAhmed+label%3A%22mvp%3A+finvision%22) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/ahmed-dashboard)
 
 ~~~bash
 git switch --track origin/team/ahmed-dashboard
 ~~~
 
-| Order | Issue | Effort | Required handoff |
+| Task | Issue | Effort | Required handoff |
 | --- | --- | ---: | --- |
-| 1 | [FV-02 · #17](https://github.com/Abdelrhman-Ameen/FinVision/issues/17) Prototype the founder dashboard in Google Stitch | 1.5 d | — |
-| 2 | [FV-05 · #20](https://github.com/Abdelrhman-Ameen/FinVision/issues/20) Build scenario inputs and visual cash-flow analysis | 2.5 d | — |
-| 3 | [FV-08 · #23](https://github.com/Abdelrhman-Ameen/FinVision/issues/23) Build action cards and a separate research panel | 2.5 d | — |
-| 4 | [FV-11 · #26](https://github.com/Abdelrhman-Ameen/FinVision/issues/26) Connect the dashboard to live cash analysis | 2 d | [FV-07 · #22](https://github.com/Abdelrhman-Ameen/FinVision/issues/22) |
-| 5 | [FV-14 · #29](https://github.com/Abdelrhman-Ameen/FinVision/issues/29) Verify complete dashboard journeys and accessibility | 1.5 d | [FV-12 · #27](https://github.com/Abdelrhman-Ameen/FinVision/issues/27) |
+| **AH-01** | [#17](https://github.com/Abdelrhman-Ameen/FinVision/issues/17) Prototype the founder dashboard in Google Stitch | 1.5 d | — |
+| **AH-02** | [#20](https://github.com/Abdelrhman-Ameen/FinVision/issues/20) Build scenario inputs and visual cash-flow analysis | 2.5 d | — |
+| **AH-03** | [#23](https://github.com/Abdelrhman-Ameen/FinVision/issues/23) Build action cards and a separate research panel | 2.5 d | — |
+| **AH-04** | [#26](https://github.com/Abdelrhman-Ameen/FinVision/issues/26) Connect the dashboard to live cash analysis | 2 d | [AB-03 · #22](https://github.com/Abdelrhman-Ameen/FinVision/issues/22) |
+| **AH-05** | [#29](https://github.com/Abdelrhman-Ameen/FinVision/issues/29) Verify complete dashboard journeys and accessibility | 1.5 d | [TM-04 · #27](https://github.com/Abdelrhman-Ameen/FinVision/issues/27) |
 
 </details>
 
 <details>
 <summary><strong>Tarek Mohamed</strong> · Model evaluation, inference and research safeguards</summary>
 
-GitHub owner [tarek0026](https://github.com/tarek0026) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/tarek-ml)
+[Issues labelled Tarek](https://github.com/Abdelrhman-Ameen/FinVision/issues?q=is%3Aissue+is%3Aopen+label%3ATarek+label%3A%22mvp%3A+finvision%22) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/tarek-ml)
 
 ~~~bash
 git switch --track origin/team/tarek-ml
 ~~~
 
-| Order | Issue | Effort | Required handoff |
+| Task | Issue | Effort | Required handoff |
 | --- | --- | ---: | --- |
-| 1 | [FV-03 · #18](https://github.com/Abdelrhman-Ameen/FinVision/issues/18) Audit the one-year ML baseline and freeze the serving schema | 1.5 d | — |
-| 2 | [FV-06 · #21](https://github.com/Abdelrhman-Ameen/FinVision/issues/21) Compare model performance and test input availability | 2.5 d | — |
-| 3 | [FV-09 · #24](https://github.com/Abdelrhman-Ameen/FinVision/issues/24) Package a versioned research inference adapter | 2.5 d | — |
-| 4 | [FV-12 · #27](https://github.com/Abdelrhman-Ameen/FinVision/issues/27) Connect research inference to the FastAPI app | 2 d | [FV-01 · #16](https://github.com/Abdelrhman-Ameen/FinVision/issues/16) |
-| 5 | [FV-15 · #30](https://github.com/Abdelrhman-Ameen/FinVision/issues/30) Sign off model claims, failure behavior and reproducibility | 1.5 d | — |
+| **TM-01** | [#18](https://github.com/Abdelrhman-Ameen/FinVision/issues/18) Audit the one-year ML baseline and freeze the serving schema | 1.5 d | — |
+| **TM-02** | [#21](https://github.com/Abdelrhman-Ameen/FinVision/issues/21) Compare model performance and test input availability | 2.5 d | — |
+| **TM-03** | [#24](https://github.com/Abdelrhman-Ameen/FinVision/issues/24) Package a versioned research inference adapter | 2.5 d | — |
+| **TM-04** | [#27](https://github.com/Abdelrhman-Ameen/FinVision/issues/27) Connect research inference to the FastAPI app | 2 d | [AB-01 · #16](https://github.com/Abdelrhman-Ameen/FinVision/issues/16) |
+| **TM-05** | [#30](https://github.com/Abdelrhman-Ameen/FinVision/issues/30) Sign off model claims, failure behavior and reproducibility | 1.5 d | — |
 
 </details>
 
 ## Ship in small steps
 
 - Work from your branch and open a PR against `main` for a finished slice. Link the issue with `Closes #<number>` when all its checks pass. Ask one teammate to review the change and include test evidence.
-- Keep contract edits small and reviewed across affected lanes. Merge main into your branch before your next task. Review the existing experiment branches before reusing their code.
+- Keep contract edits small and reviewed across affected lanes. Merge main into your branch before your next task. Use the snapshots in the architecture guide when reviewing earlier experiments.
 - Rehearse the sample locally without provider keys. Use synthetic data in commits, design tools and demo material. Store keys in the local server environment.
