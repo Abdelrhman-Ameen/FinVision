@@ -8,6 +8,7 @@ let analysis = null;
 let periodControls = [];
 let mappingControls = new Map();
 let finalData = null;
+let profile = null;
 let ratioDefinitions = {};
 let requestRun = 0;
 
@@ -44,6 +45,7 @@ function choice(select, items) {
 }
 
 function invalidateResult() {
+  profile = null;
   finalData = null;
   $("results").hidden = true;
   $("reviewed").checked = false;
@@ -99,7 +101,7 @@ function renderPeriods() {
 
       const currency = document.createElement("input");
       currency.type = "text";
-      currency.value = period.currency ?? $("default-currency").value.trim().toUpperCase();
+      currency.value = period.currency ?? "";
       currency.dataset.defaulted = period.currency ? "false" : "true";
       currency.maxLength = 3;
       currency.pattern = "[A-Za-z]{3}";
@@ -113,7 +115,7 @@ function renderPeriods() {
 
       const scale = document.createElement("select");
       choice(scale, [["", "Select a unit"], ["1", "Units"], ["1000", "Thousands"], ["1000000", "Millions"]]);
-      scale.value = period.scale ? String(period.scale) : $("default-scale").value;
+      scale.value = period.scale ? String(period.scale) : "";
       scale.dataset.defaulted = period.scale ? "false" : "true";
       scale.required = true;
       scale.setAttribute("aria-label", "Unit multiplier for " + statement.sheet);
@@ -176,7 +178,7 @@ function renderMappings() {
       const suggestionCell = node("td");
       if (suggestions.length) {
         const first = suggestions[0];
-        const score = `${Math.round(first.score * 100)}%`;
+        const score = first.method === "exact_alias" ? "alias" : `similarity ${first.score.toFixed(3)}`;
         const method = first.method === "exact_alias" ? "Exact name match" : first.method === "embedding" ? "multilingual-e5-small" : "Text similarity";
         suggestionCell.append(node("span", `${fields[first.field]?.label ?? first.field} · ${score}`), node("small", method));
       } else {
@@ -186,9 +188,9 @@ function renderMappings() {
 
       const selector = document.createElement("select");
       selector.setAttribute("aria-label", "Map " + item.label);
-      choice(selector, [["", "Skip item"], ...Object.entries(fields).map(([key, spec]) => [key, spec.label])]);
-      const exact = suggestions.find((candidate) => candidate.method === "exact_alias");
-      if (exact) selector.value = exact.field;
+      choice(selector, [["", "Keep as unmapped"], ...Object.entries(fields).map(([key, spec]) => [key, spec.label])]);
+      const exact = suggestions.filter((candidate) => candidate.method === "exact_alias");
+      if (exact.length === 1) selector.value = exact[0].field;
       selector.addEventListener("change", invalidateResult);
       mappingControls.set(item.id, selector);
       const mapCell = node("td");
@@ -216,7 +218,7 @@ function renderReview() {
     : "multilingual-e5-small is unavailable in this environment. Known-name matches and text-similarity suggestions are shown; you can also map items manually.");
   $("analysis-warnings").textContent = analysis.warnings.join(" ");
   $("ignored-details").hidden = !analysis.ignored_sheets.length;
-  $("ignored-summary").textContent = `Ignored non-financial sheets (${analysis.ignored_sheets.length})`;
+  $("ignored-summary").textContent = `Other sheets retained in JSON (${analysis.ignored_sheets.length})`;
   $("ignored-sheets").textContent = analysis.ignored_sheets.join(" · ");
   renderPeriods();
   renderMappings();
@@ -225,6 +227,9 @@ function renderReview() {
 
 $("file").addEventListener("change", () => {
   requestRun++;
+  $("preview-button").disabled = false;
+  invalidateResult();
+  $("ppe-verified").checked = false;
   $("separator-control").hidden = !Array.from($("file").files).some((file) => /\.csv$/i.test(file.name));
   $("review").hidden = true;
   $("results").hidden = true;
@@ -245,6 +250,10 @@ $("upload-form").addEventListener("submit", async (event) => {
     return;
   }
   const run = ++requestRun;
+  $("default-currency").value = "";
+  $("default-scale").value = "";
+  $("ppe-verified").checked = false;
+  invalidateResult();
   $("preview-button").disabled = true;
   $("review").hidden = true;
   $("results").hidden = true;
@@ -252,6 +261,7 @@ $("upload-form").addEventListener("submit", async (event) => {
   try {
     if (!Object.keys(fields).length) fields = await request("/fields");
     const statements = [];
+    const sources = [];
     const warnings = [];
     const ignoredSheets = [];
     const models = [];
@@ -266,6 +276,7 @@ $("upload-form").addEventListener("submit", async (event) => {
       const result = await request("/prepare?" + query, {
         method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: file,
       });
+      sources.push(...result.sources);
       companies.add(result.company);
       models.push(result.model);
       warnings.push(...(result.warnings ?? []));
@@ -279,6 +290,7 @@ $("upload-form").addEventListener("submit", async (event) => {
     analysis = {
       company: companies.size === 1 ? [...companies][0] : "",
       detected_companies: [...companies],
+      sources,
       files: files.map((file) => file.name),
       statements,
       models,
@@ -287,7 +299,7 @@ $("upload-form").addEventListener("submit", async (event) => {
     };
     renderReview();
     if (companies.size > 1) {
-      status("analysis-warnings", `The files appear to contain different company names (${[...companies].join(", ")}). Enter one company name only if all files belong to the same company; otherwise analyze each company separately.`, true);
+      status("analysis-warnings", `The files appear to contain different company names (${[...companies].join(", ")}). Separate files with different company IDs. Only group files from the same company.`, true);
     }
     status("upload-status", "Analysis complete. Review periods and mappings, then confirm the result.");
   } catch (error) {
@@ -324,6 +336,7 @@ $("default-currency").addEventListener("input", invalidateResult);
 $("default-scale").addEventListener("change", invalidateResult);
 
 function renderDataframe(result) {
+  profile = result.profile;
   finalData = result.dataframe;
   ratioDefinitions = result.ratio_definitions ?? {};
   const columns = finalData.columns;
@@ -364,7 +377,15 @@ function renderDataframe(result) {
   $("result-body").replaceWith(body);
   body.id = "result-body";
   $("results").hidden = false;
-  $("result-summary").textContent = `Created ${finalData.data.length} rows and ${columns.length} columns, including standardized financial items, all 13 Poland ratios, and explanations for ratios that could not be calculated.`;
+  $("result-summary").textContent = `${profile.periods.length} periods · ${profile.facts.length} source amounts · ${profile.unmapped_fact_ids.length} unmapped · ${profile.schedules.length} schedules. CSV includes the original 13 indicators. Full JSON includes additional research features and diagnostics.`;
+  $("review-alert").textContent = profile.periods.map((row) => {
+    const issues = [...row.warnings, ...row.accounting_errors];
+    if (row.basis !== "actual") return issues.join(" ");
+    const tier = row.research.tiers["2"];
+    const state = tier.vector ? "12 basic research inputs available" :
+      ["Basic research inputs withheld", ...row.research.blockers, ...tier.unavailable].join(" · ");
+    return [row.period_end, state, ...issues].join(" ");
+  }).filter(Boolean).join(" / ");
 }
 
 $("confirm-button").addEventListener("click", async () => {
@@ -393,6 +414,7 @@ $("confirm-button").addEventListener("click", async () => {
     analysis,
     periods: periodPayload,
     mappings: Object.fromEntries([...mappingControls].map(([id, select]) => [id, select.value])),
+    ppe_is_all_fixed_assets: $("ppe-verified").checked,
     reviewed: true,
   };
   body.analysis.company = $("company-name").value.trim();
@@ -402,12 +424,13 @@ $("confirm-button").addEventListener("click", async () => {
   }
   const button = $("confirm-button");
   button.disabled = true;
+  const run = requestRun;
   const reviewSnapshot = JSON.stringify(body);
   try {
     const result = await request("/confirm-workbook", {
       method: "POST", headers: {"Content-Type": "application/json"}, body: reviewSnapshot,
     });
-    const stillReviewed = $("reviewed").checked && reviewSnapshot === JSON.stringify({
+    const stillReviewed = run === requestRun && $("reviewed").checked && reviewSnapshot === JSON.stringify({
       analysis,
       periods: Object.fromEntries(periodControls.map((item) => [item.id, {
         period_start: item.start.value || null,
@@ -417,9 +440,10 @@ $("confirm-button").addEventListener("click", async () => {
         scale: Number(item.scale.value),
       }])),
       mappings: Object.fromEntries([...mappingControls].map(([id, select]) => [id, select.value])),
+      ppe_is_all_fixed_assets: $("ppe-verified").checked,
       reviewed: true,
     });
-    if (!stillReviewed) return;
+    if (!stillReviewed || $("company-name").value.trim() !== analysis.company) return;
     renderDataframe(result);
     status("confirm-status", "Standardization is complete. Available ratios have been calculated.");
   } catch (error) {
@@ -429,9 +453,20 @@ $("confirm-button").addEventListener("click", async () => {
   }
 });
 
+$("reviewed").addEventListener("change", () => { if (!$("reviewed").checked) invalidateResult(); });
+$("ppe-verified").addEventListener("change", invalidateResult);
+$("download-profile").addEventListener("click", () => {
+  if (!finalData || !profile) return;
+  const link = node("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(profile, null, 2)], {type: "application/json"}));
+  link.download = "company-profile.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+
 function csvCell(value) {
   let text = value && typeof value === "object" ? JSON.stringify(value) : String(value ?? "");
-  if (/^[\t\r ]*[=+@]/.test(text) || (/^[\t\r ]*-/.test(text) && Number.isNaN(Number(text)))) text = "'" + text;
+  if (/^\s*[=+@]/.test(text) || (/^\s*-/.test(text) && Number.isNaN(Number(text)))) text = "'" + text;
   return `"${text.replaceAll('"', '""')}"`;
 }
 

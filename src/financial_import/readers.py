@@ -21,7 +21,7 @@ from xml.etree.ElementTree import ParseError
 MAX_UPLOAD = 2 * 1024 * 1024
 MAX_UNCOMPRESSED = 12 * 1024 * 1024
 MAX_ROWS = 400
-MAX_COLUMNS = 32
+MAX_COLUMNS = 128
 MAX_SHEETS = 8
 MAX_PREVIEW_TEXT = 400_000
 
@@ -48,7 +48,7 @@ def read_csv(payload: bytes, delimiter: str | None = None) -> list[dict]:
     try:
         for row in csv.reader(StringIO(content, newline=""), delimiter=delimiter, strict=True):
             if len(rows) >= MAX_ROWS or len(row) > MAX_COLUMNS:
-                raise ImportProblem("Each table can contain up to 400 rows and 32 columns. Reduce the file size and upload it again.")
+                raise ImportProblem("Each table can contain up to 400 rows and 128 columns. Reduce the file size and upload it again.")
             rows.append(row)
     except csv.Error as exc:
         raise ImportProblem("The CSV format is invalid. Check its delimiters or choose one manually.") from exc
@@ -96,33 +96,34 @@ def read_xlsx(payload: bytes) -> list[dict]:
         output = []
         for sheet in sheets:
             if (sheet.max_row or 0) > MAX_ROWS or (sheet.max_column or 0) > MAX_COLUMNS:
-                raise ImportProblem("Each sheet can contain up to 400 rows and 32 columns. Copy the required range into a new file.")
-            width = sheet.max_column or MAX_COLUMNS
+                raise ImportProblem("Each sheet can contain up to 400 rows and 128 columns. Copy the required range into a new file.")
+            # Declared dimensions can be absent or stale. Check every actual row.
+            sheet.reset_dimensions()
             rows = []
-            for row in sheet.iter_rows(max_row=MAX_ROWS + 1, max_col=width):
-                if len(rows) == MAX_ROWS:
-                    if any(cell.value is not None for cell in row):
-                        raise ImportProblem("The sheet contains more than 400 rows. Reduce the selected range.")
-                    break
+            for row in sheet.iter_rows():
+                if len(rows) >= MAX_ROWS or len(row) > MAX_COLUMNS:
+                    raise ImportProblem("The sheet exceeds 400 rows or 128 columns.")
                 rows.append([
                     {"value": None, "status": "formula_missing"} if cell.data_type == "f" else preview_cell(cell)
                     for cell in row
                 ])
-                if sheet.max_row and len(rows) == sheet.max_row:
-                    break
 
             if any(isinstance(cell, dict) and cell["status"] == "formula_missing" for row in rows for cell in row):
                 if cached is None:
                     cached = load_workbook(BytesIO(payload), read_only=True, keep_links=False, data_only=True)
-                for index, row in enumerate(cached[sheet.title].iter_rows(max_row=len(rows), max_col=width)):
+                cached[sheet.title].reset_dimensions()
+                for index, row in enumerate(cached[sheet.title].iter_rows(max_row=len(rows))):
                     for col, cell in enumerate(row):
+                        if col >= len(rows[index]):
+                            continue
                         original = rows[index][col]
                         if isinstance(original, dict) and original["status"] == "formula_missing":
                             value = preview_cell(cell)
                             if value is not None:
                                 rows[index][col] = value if isinstance(value, dict) else {"value": value, "status": "formula_cached"}
 
-            output.append({"name": sheet.title, "rows": rows})
+            used = max((i for row in rows for i,x in enumerate(row,1) if x is not None),default=0)
+            output.append({"name": sheet.title, "rows": [(r + [None] * max(0, used-len(r)))[:used] for r in rows]})
         return output
     except (BadZipFile, InvalidFileException, ParseError, DefusedXmlException, KeyError, IndexError, TypeError, OverflowError, RuntimeError, OSError) as exc:
         raise ImportProblem("This Excel file could not be read. Open it, save a new XLSX copy, and upload it again.") from exc

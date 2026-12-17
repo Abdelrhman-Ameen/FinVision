@@ -10,9 +10,9 @@
 <body>
   <main>
     <header class="masthead">
-      <span class="wordmark">ESIS</span>
+      <span class="wordmark">FinVision</span>
       <h1>Financial Statement Standardization</h1>
-      <p>Upload one or more workbooks, review the detected line items and periods, then create a standardized dataset with Poland ratios.</p>
+      <p>Upload one or more workbooks, review the detected line items and periods, then export one company profile with traceable amounts and research inputs.</p>
     </header>
 
     <section class="panel" aria-labelledby="upload-title">
@@ -45,13 +45,13 @@
 
       <h3>Currency and amount units</h3>
       <div class="fields defaults">
-        <label>Default currency<input id="default-currency" value="EGP" maxlength="3" dir="ltr"></label>
+        <label>Default currency<input id="default-currency" placeholder="EGP" maxlength="3" dir="ltr"></label>
         <label>Default unit for undetected amounts
-          <select id="default-scale"><option value="1">Units</option><option value="1000">Thousands</option><option value="1000000">Millions</option></select>
+          <select id="default-scale"><option value="">Select a unit</option><option value="1">Units</option><option value="1000">Thousands</option><option value="1000000">Millions</option></select>
         </label>
         <button type="button" id="apply-defaults">Apply defaults to undetected values</button>
       </div>
-      <p id="metadata-hint" class="hint">Periods with no detected currency or unit are prefilled using the defaults above. Verify these values against the source files before confirming.</p>
+      <p id="metadata-hint" class="hint">Missing currency and scale stay blank until you supply them. Apply common values only if every missing entry uses them. No currency conversion is performed.</p>
 
       <h3>Detected periods</h3>
       <p class="hint">Review each statement's start and end dates, basis, currency, and unit multiplier. Amounts are converted to base currency units in the final dataset.</p>
@@ -64,7 +64,8 @@
       <p class="hint">Exact known-name matches may be preselected. Review every selection; model suggestions are never accepted automatically.</p>
       <div id="mapping-review"></div>
 
-      <label class="check"><input id="reviewed" type="checkbox"> I reviewed the line items, periods, currency, and amount units.</label>
+      <label class="check"><input id="ppe-verified" type="checkbox"> I verified that net property and equipment represents all fixed assets in these statements. Leave unchecked if unsure.</label>
+      <label class="check"><input id="reviewed" type="checkbox"> I checked that all files are for one company and reviewed mappings, dates, currencies, units and any cached Excel results.</label>
       <button id="confirm-button" type="button">Confirm review and generate DataFrame</button>
       <p id="confirm-status" class="status" role="status"></p>
     </section>
@@ -72,9 +73,12 @@
     <section id="results" class="panel" hidden aria-labelledby="result-title">
       <div class="heading">
         <h2 id="result-title">Standardized result</h2>
-        <button id="download-button" type="button">Download CSV</button>
+        <button id="download-profile" type="button">Download full JSON</button>
+        <button id="download-button" type="button">Summary CSV</button>
       </div>
       <p id="result-summary" class="hint"></p>
+      <p id="review-alert" role="status"></p>
+      <p class="hint">Keep JSON private. It includes source sheets, unassigned values and invoices. Research inputs do not constitute a bankruptcy prediction.</p>
       <div class="scroll result-scroll"><table aria-label="Standardized financial statement DataFrame">
         <thead id="result-head"></thead><tbody id="result-body"></tbody>
       </table></div>

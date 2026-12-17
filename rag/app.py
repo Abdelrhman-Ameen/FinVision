@@ -265,6 +265,27 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
             **request.app.state.corpus_stats,
         }
 
+    @api.post("/api/company/evidence")
+    async def private_evidence(request: Request):
+        # Keep private workbook lookups out of planning, chat history, web and generation.
+        from .company_context import lookup_company, schedule_context
+        origin = request.headers.get("origin")
+        if origin and origin != f"{request.url.scheme}://{request.url.netloc}":
+            raise HTTPException(403, "Use the local FinChat origin.")
+        if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+            raise HTTPException(415, "Expected JSON.")
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 16 * 1024 * 1024:
+                raise HTTPException(413, "Reduce the profile size.")
+            body.extend(chunk)
+        try:
+            data = json.loads(body)
+            handler = schedule_context if "table_index" in data else lookup_company
+            return await run_in_threadpool(handler, **data)
+        except (ValueError, TypeError, AttributeError, IndexError, KeyError, ArithmeticError, RecursionError):
+            raise HTTPException(422, "Review the company profile and period selection.") from None
+
     @api.post("/api/chat")
     async def chat(request: Request):
         started = monotonic()

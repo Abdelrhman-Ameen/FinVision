@@ -47,9 +47,14 @@ for _field, _spec in FIELDS.items():
 @lru_cache(maxsize=1)
 def _embedding_model():
     try:
-        from sentence_transformers import SentenceTransformer
+        from rag.embeddings import FILES, LocalEmbeddings, sha256
+        from rag.settings import DEFAULT_CACHE
 
-        return SentenceTransformer(MODEL_ID)
+        path = DEFAULT_CACHE / "model"
+        if all((path / name).is_file() and sha256(path / name) == digest
+               for name, (_, digest) in FILES.items()):
+            return LocalEmbeddings(path)
+        return None
     except Exception:
         # Keep imports and spreadsheet analysis usable without optional model weights.
         return None
@@ -61,10 +66,10 @@ def _passage_vectors():
 
     model = _embedding_model()
     passages = [
-        "passage: " + _DESCRIPTIONS[field] + " " + " ".join(FIELDS[field].aliases)
+        _DESCRIPTIONS.get(field, FIELDS[field].label) + " " + " ".join(FIELDS[field].aliases)
         for field in FIELDS
     ]
-    vectors = model.encode(passages, normalize_embeddings=True, convert_to_numpy=True)
+    vectors = model.encode(passages)
     return np.asarray(vectors)
 
 
@@ -90,26 +95,30 @@ def suggest_mappings(labels: list[str], limit: int = 3) -> tuple[dict[str, list[
         passages = _passage_vectors()
         import numpy as np
 
-        queries = model.encode(
-            ["query: " + label for label in unique],
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-        )
-        similarities = np.asarray(queries) @ passages.T
+        pending = [label for label in unique if len(set(_ALIAS_TO_FIELDS.get(normalize_label(label), []))) != 1]
+        similarities = {}
+        for start in range(0, len(pending), 32):
+            batch = pending[start:start+32]
+            queries = model.encode([label[:256] for label in batch], query=True)
+            similarities.update(zip(batch, np.asarray(queries) @ passages.T))
     except Exception:
         model_error = True
         similarities = None
 
     field_names = list(FIELDS)
     suggestions = {}
-    for row, label in enumerate(unique):
+    for label in unique:
         normalized = normalize_label(label)
         exact = list(dict.fromkeys(_ALIAS_TO_FIELDS.get(normalized, [])))
+        if len(exact) == 1:
+            suggestions[label] = [{"field":exact[0],"score":1.0,"method":"exact_alias"}]
+            continue
         if similarities is not None:
-            scores = [float(value) for value in similarities[row]]
+            scores = [float(value) for value in similarities[label]]
             ranking = sorted(range(len(field_names)), key=lambda index: scores[index], reverse=True)
             ranked = [(field_names[index], scores[index]) for index in ranking]
         else:
+            normalized = normalized[:256]
             ranked = sorted(
                 (
                     (

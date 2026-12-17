@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .readers import ImportProblem, MAX_UPLOAD, preview_sheet
 from .statements import FIELDS, ReviewedStatement, prepare_statement
@@ -16,11 +17,15 @@ from .preparation import analyze_workbook, confirm_workbook as confirm_dataframe
 
 WEB = Path(__file__).with_name("web")
 app = FastAPI(title="Financial statement import")
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 app.mount("/financial-import-assets", StaticFiles(directory=WEB), name="financial-import-assets")
 
 
 @app.middleware("http")
 async def avoid_caching_private_responses(request: Request, call_next):
+    origin = request.headers.get("origin")
+    if request.method == "POST" and origin and origin != f"{request.url.scheme}://{request.url.netloc}":
+        return PlainTextResponse("Open the local import page.", status_code=403)
     response = await call_next(request)
     if request.url.path.startswith("/api/financial-statements/"):
         response.headers["Cache-Control"] = "no-store"
@@ -91,7 +96,7 @@ async def confirm_prepared_workbook(request: Request):
         return await run_in_threadpool(confirm_dataframe, review)
     except json.JSONDecodeError as exc:
         raise HTTPException(422, "Review data is not valid JSON. Analyze the file again.") from exc
-    except (TypeError, KeyError) as exc:
+    except (AttributeError, TypeError, KeyError, IndexError, ArithmeticError) as exc:
         raise HTTPException(422, "Review data is incomplete or invalid. Analyze the file again.") from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc

@@ -17,18 +17,70 @@ class FinancialField:
 
 
 FIELDS = {
-    "net_profit": FinancialField("Net profit", ("net profit", "net income", "profit for the year", "net profit after tax", "earnings for the year", "صافي الخسارة", "صافي الربح بعد الضريبة", "الأرباح النهائية بعد الضريبة")),
-    "sales": FinancialField("Sales", ("sales", "sales revenue", "turnover from trading", "صافي إيراد النشاط", "إيرادات المبيعات")),
+    "book_equity": FinancialField("Book value of equity", ("equity book value", "القيمة الدفترية لحقوق الملكية")),
+    "constant_capital": FinancialField("Constant capital", ("permanent capital", "رأس المال الدائم")),
+    "profit_on_sales": FinancialField("Profit on sales", ("profit from sales",)),
+    "ebitda": FinancialField("EBITDA", ("earnings before interest taxes depreciation and amortization",)),
+    "net_profit": FinancialField("Net profit", ("net profit", "net income", "profit for the year", "net profit after tax", "earnings for the year", "صافي الربح", "صافي الربح بعد الضريبة", "الأرباح النهائية بعد الضريبة")),
+    "sales": FinancialField("Sales", ("sales", "المبيعات", "sales revenue", "turnover from trading", "صافي إيراد النشاط", "إيرادات المبيعات")),
     "total_sales": FinancialField("Total sales", ("total sales", "aggregate turnover", "المبيعات بالكامل", "اجمالي المبيعات")),
     "total_assets": FinancialField("Total assets", ("total assets", "assets in total", "اجمالي الأصول", "مجموع أصول الشركة")),
-    "total_liabilities": FinancialField("Total liabilities", ("total liabilities", "total obligations", "إجمالي الخصوم", "اجمالي الخصوم")),
-    "current_assets": FinancialField("Current assets", ("current assets", "assets realizable within a year", "short term assets", "أصول قصيرة الأجل")),
+    "total_liabilities": FinancialField("Total liabilities", ("إجمالي الالتزامات", "total liabilities", "total obligations", "إجمالي الخصوم", "اجمالي الخصوم")),
+    "current_assets": FinancialField("Current assets", ("الأصول المتداولة", "current assets", "assets realizable within a year", "short term assets", "أصول قصيرة الأجل")),
     "short_term_liabilities": FinancialField("Current liabilities", ("short term liabilities", "current liabilities", "obligations due within 12 months", "الالتزامات المتداولة", "الخصوم المتداولة", "الديون والالتزامات المستحقة خلال سنة")),
     "ebit": FinancialField("EBIT", ("earnings before interest and taxes", "operating earnings excluding interest and tax", "operating profit before interest and tax", "ebit", "الربح قبل الفوائد والضرائب", "ربح التشغيل قبل الفائدة والضريبة")),
-    "equity": FinancialField("Equity", ("equity", "total equity", "shareholders equity", "owners funds", "owners’ funds", "صافي حقوق الملكية", "إجمالي حقوق الملكية", "حقوق المساهمين")),
-    "inventory": FinancialField("Inventory", ("inventory", "inventories", "stock on hand", "مخزون", "بضاعة آخر المدة")),
+    "equity": FinancialField("Equity", ("حقوق الملكية", "equity", "total equity", "shareholders equity", "owners funds", "owners’ funds", "صافي حقوق الملكية", "إجمالي حقوق الملكية", "حقوق المساهمين")),
+    "inventory": FinancialField("Inventory", ("المخزون", "inventory", "inventories", "stock on hand", "مخزون", "بضاعة آخر المدة")),
     "receivables": FinancialField("Receivables", ("receivables", "trade receivables", "accounts receivable", "amounts due from customers", "الذمم المدينة", "مستحقات على العملاء")),
     "total_costs": FinancialField("Total costs", ("total costs", "combined costs", "aggregate costs and expenses", "اجمالي التكاليف", "مجموع التكاليف والمصروفات")),
+    "cost_of_products_sold": FinancialField("Cost of products sold", ("تكلفة المنتجات المباعة",)),
+    "fixed_assets": FinancialField("Fixed assets", ("الأصول الثابتة", "net fixed assets")),
+    "property_and_equipment_net": FinancialField("Property and equipment, net", ("صافي الممتلكات والمعدات",)),
+    "property_and_equipment_gross": FinancialField("Property and equipment at cost", ("تكلفة الممتلكات والمعدات",)),
+    "domestic_sales": FinancialField("Domestic sales", ("المبيعات المحلية",)),
+    "export_sales": FinancialField("Export sales", ("مبيعات التصدير",)),
+    "cost_of_sales": FinancialField("Cost of sales", ("تكلفة المبيعات",)),
+    "gross_profit": FinancialField("Gross profit", ("مجمل الربح",)),
+    "payroll": FinancialField("Payroll", ("الرواتب", "الأجور")),
+    "rent_and_utilities": FinancialField("Rent and utilities", ("الإيجار والمرافق",)),
+    "marketing": FinancialField("Marketing", ("التسويق",)),
+    "other_operating_expenses": FinancialField("Other operating expenses", ("مصروفات تشغيل أخرى",)),
+    "depreciation": FinancialField("Depreciation", ("الإهلاك",)),
+    "total_operating_expenses": FinancialField("Total operating expenses", ("operating expenses","المصروفات التشغيلية")),
+    "operating_profit": FinancialField("Operating profit", ("Operating profit before finance costs","ربح التشغيل")),
+    "interest_expense": FinancialField("Interest expense", ("مصروف الفوائد",)),
+    "financial_expenses": FinancialField("Financial expenses", ("تكاليف التمويل",)),
+    "profit_before_tax": FinancialField("Profit before tax", ("الربح قبل الضريبة",)),
+    "income_tax_expense": FinancialField("Income tax expense", ("مصروف ضريبة الدخل",)),
+    "extraordinary_items": FinancialField("Extraordinary items", ("بنود استثنائية",)),
+    "accumulated_depreciation": FinancialField("Accumulated depreciation", ("مجمع الإهلاك",)),
+    "trade_payables": FinancialField("Trade payables", ("accounts payable","الدائنون")),
+    "income_tax_payable": FinancialField("Income tax payable", ("ضريبة الدخل المستحقة",)),
+    "current_portion_of_bank_debt": FinancialField("Current portion of bank debt", ("القسط الجاري للقروض البنكية",)),
+    "long_term_bank_debt": FinancialField("Long-term bank debt", ("قروض بنكية طويلة الأجل",)),
+    "long_term_liabilities": FinancialField("Long-term liabilities", ("الالتزامات غير المتداولة",)),
+    "short_term_securities": FinancialField("Short-term securities", ("أوراق مالية قصيرة الأجل",)),
+    "paid_in_capital": FinancialField("Paid-in capital", ("رأس المال المدفوع",)),
+    "share_capital": FinancialField("Share capital", ("رأس مال الأسهم",)),
+    "retained_earnings": FinancialField("Retained earnings", ("الأرباح المحتجزة","الأرباح المرحلة")),
+    "total_liabilities_and_equity": FinancialField("Total liabilities and equity", ("إجمالي الالتزامات وحقوق الملكية",)),
+    "total_bank_debt": FinancialField("Total bank debt", ("إجمالي القروض البنكية",)),
+    "opening_cash": FinancialField("Opening cash", ("رصيد أول الفترة",)),
+    "customer_receipts": FinancialField("Customer receipts", ("تحصيلات العملاء",)),
+    "supplier_payments": FinancialField("Supplier payments", ("Cash paid to suppliers","مدفوعات الموردين")),
+    "payroll_paid": FinancialField("Payroll paid", ("الأجور المدفوعة",)),
+    "other_operating_payments": FinancialField("Other operating payments", ("مدفوعات تشغيلية أخرى",)),
+    "interest_paid": FinancialField("Interest paid", ("فوائد مدفوعة",)),
+    "income_tax_paid": FinancialField("Income tax paid", ("ضريبة الدخل المدفوعة",)),
+    "operating_cash_flow": FinancialField("Operating cash flow", ("التدفقات النقدية التشغيلية",)),
+    "capex": FinancialField("Capital expenditure", ("النفقات الرأسمالية",)),
+    "investing_cash_flow": FinancialField("Investing cash flow", ("التدفقات النقدية الاستثمارية",)),
+    "loan_proceeds": FinancialField("Loan proceeds", ("متحصلات القروض",)),
+    "principal_repaid": FinancialField("Principal repaid", ("سداد أصل القرض",)),
+    "equity_injections": FinancialField("Equity injections", ("زيادة رأس المال",)),
+    "dividends_paid": FinancialField("Dividends paid", ("توزيعات الأرباح المدفوعة",)),
+    "financing_cash_flow": FinancialField("Financing cash flow", ("التدفقات النقدية التمويلية",)),
+    "net_change_in_cash": FinancialField("Net change in cash", ("صافي التغير في النقدية",)),
     "cash_balance": FinancialField("Cash and cash equivalents", ("cash and cash equivalents", "cash balance", "cash and near-cash assets", "closing cash", "رصيد آخر الفترة", "النقدية وما في حكمها")),
 }
 
@@ -59,7 +111,7 @@ def parse_amount(raw: str) -> Decimal:
         if inner.startswith(("+", "-")):
             raise ValueError("The negative sign is repeated. Check the amount.")
         value = "-" + inner
-    if not NUMBER.fullmatch(value):
+    if len(value) > 64 or not NUMBER.fullmatch(value):
         raise ValueError("Enter an amount such as 1250.50. Values in parentheses are treated as negative.")
     return Decimal(value.replace(",", ""))
 
@@ -116,7 +168,7 @@ def calculate_statement(review: ReviewedStatement) -> dict:
     warnings = []
     if all(key in values for key in ("total_assets", "total_liabilities", "equity")):
         assets, liabilities, equity = (values[key] for key in ("total_assets", "total_liabilities", "equity"))
-        if abs(assets - (liabilities + equity)) > max(Decimal("0.01"), abs(assets) * Decimal("0.02")):
+        if abs(assets - (liabilities + equity)) > max(Decimal("0.01"), abs(assets) * Decimal("0.000000000001")):
             warnings.append("Balance sheet check: total assets differ from total liabilities plus equity beyond the rounding tolerance.")
     return {
         "currency": review.currency,
@@ -150,6 +202,6 @@ def accounting_warnings(values: dict[str, Decimal]) -> list[str]:
     if not all(key in values for key in ("total_assets", "total_liabilities", "equity")):
         return []
     assets, liabilities, equity = (values[key] for key in ("total_assets", "total_liabilities", "equity"))
-    if abs(assets - (liabilities + equity)) > max(Decimal("0.01"), abs(assets) * Decimal("0.02")):
+    if abs(assets - (liabilities + equity)) > max(Decimal("0.01"), abs(assets) * Decimal("0.000000000001")):
         return ["Balance sheet check: total assets differ from total liabilities plus equity beyond the rounding tolerance."]
     return []
