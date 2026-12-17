@@ -1,43 +1,101 @@
-name: RAG CI
+name: FinVision CI
 
 on:
-  push:
   pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: rag-ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: finvision-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHONUTF8: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-
+    name: Statement imports and FinChat
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          fetch-depth: 0
-
-      - name: Check merge conflicts with main
-        run: |
-          git fetch origin main
-          git merge --no-commit --no-ff origin/main
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
-          cache: "pip"
-          cache-dependency-path: rag/requirements-dev.txt
-
-      - name: Install dependencies
+          cache: pip
+          cache-dependency-path: |
+            rag/requirements*.txt
+            src/financial_import/requirements*.txt
+      - name: Install test dependencies
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r rag/requirements-dev.txt
+          python -m pip install -r rag/requirements-dev.txt -r src/financial_import/requirements-test.txt
+          python -m pip check
+      - name: Run offline tests and check browser scripts
+        run: |
+          node --check src/financial_import/web/import.js
+          node --check rag/web/chat.js
+          python -m pytest -q tests rag/tests --ignore=tests/test_profile_integration.py
 
-      - name: Run RAG tests
-        run: python -m pytest rag/tests -q
+  integration:
+    name: LightGBM, local retrieval and browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      FINVISION_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            rag/requirements*.txt
+            src/financial_import/requirements*.txt
+      - name: Fetch the public reference tag and verify its target
+        run: |
+          git fetch --no-tags --depth=1 origin refs/tags/reference/ml-baseline:refs/tags/reference/ml-baseline
+          test "$(git rev-parse refs/tags/reference/ml-baseline^{commit})" = "$(python -c 'import json; print(json.load(open("src/financial_import/tiers.json"))["source_commit"])')"
+      - name: Install integration dependencies
+        run: |
+          python -m pip install -r rag/requirements-dev.txt -r src/financial_import/requirements-test.txt lightgbm==4.6.0
+          python -m pip check
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund --ignore-scripts playwright-core@1.65.0
+          google-chrome --version
+      - name: Cache only public model weights and the public evidence index
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            .local/rag/model
+            .local/rag/public-index
+            .local/rag/public-indexes
+          key: finchat-public-v1-${{ runner.os }}-${{ hashFiles('rag/embeddings.py', 'rag/retrieval.py', 'rag/data_tools/rag_library.py', 'data/knowledge_base/**') }}
+      - name: Verify model checksums and prepare the local FinChat index
+        run: |
+          for delay in 5 15 30; do
+            if python -m rag prepare; then exit 0; fi
+            sleep "$delay"
+          done
+          exit 1
+      - name: Verify the four research tiers and private evidence API
+        run: python -m pytest -q tests/test_profile_integration.py
+      - name: Upload three workbooks and query the downloaded profiles
+        run: |
+          python -m uvicorn src.financial_import.app:app --host 127.0.0.1 --port 8167 --no-access-log &
+          importer=$!
+          python -m rag serve --port 8168 &
+          chat=$!
+          trap 'kill "$importer" "$chat" 2>/dev/null || true' EXIT
+          for port in 8167 8168; do
+            curl --fail --silent --show-error --retry 15 --retry-delay 2 --retry-connrefused "http://127.0.0.1:$port/" -o /dev/null
+          done
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tests/profile_browser.cjs
