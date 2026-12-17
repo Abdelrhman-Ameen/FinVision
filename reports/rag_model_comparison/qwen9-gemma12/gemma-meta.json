@@ -1,0 +1,32 @@
+{
+  "model": "gemma4:12b-it-q4_K_M",
+  "digest": "6114515d63c17436a7c0417d82820ac65ad643e2806c5a3c89cb62846436ed0b",
+  "details": {
+    "parent_model": "imatrix-20260927-12b/model-q4_K_M.gguf",
+    "format": "gguf",
+    "family": "gemma4",
+    "families": [
+      "gemma4"
+    ],
+    "parameter_size": "11.9B",
+    "quantization_level": "Q4_K_M",
+    "context_length": 262144,
+    "embedding_length": 3840
+  },
+  "ollama": "0.34.4",
+  "app": {
+    "model": "gemma4:12b-it-q4_K_M",
+    "provider": "ollama",
+    "ready": true,
+    "api_configured": false,
+    "web_search_provider": "exa",
+    "indexed_records": 91848,
+    "searchable_sources": 10305,
+    "searchable_books": 151,
+    "annual_observations": 28490
+  },
+  "context": 8192,
+  "index": "31d521c7c57a4668b297e5d39315b2f7",
+  "warmup_seconds": 11.444,
+  "allocated_vram_mib": 1273
+}

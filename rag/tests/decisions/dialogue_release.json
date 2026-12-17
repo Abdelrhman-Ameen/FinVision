@@ -1,0 +1,62 @@
+[
+  {"id":"grouped_growth","turns":[
+    {"q":"What was Poland's real GDP growth in 2021?","route":"historical_indicator","source":"country/POL/indicator/NY.GDP.MKTP.KD.ZG","text_pattern":"POL|Poland"},
+    {"q":"And 2022?","route":"historical_indicator","source":"NY.GDP.MKTP.KD.ZG","text":"2022","text_pattern":"POL|Poland"},
+    {"q":"Same year but for Morocco.","route":"historical_indicator","source":"NY.GDP.MKTP.KD.ZG","text":"2022","text_pattern":"MAR|Morocco"}
+  ]},
+  {"id":"arabic_compare","turns":[
+    {"q":"كام كان نمو الناتج المحلي في المغرب سنة 2019؟","route":"historical_indicator","text":"2019"},
+    {"q":"نفس المؤشر في تونس","route":"historical_indicator","text":"2019","text_pattern":"TUN|تونس"},
+    {"q":"وفي 2021","route":"historical_indicator","text":"2021","text_pattern":"TUN|تونس"}
+  ]},
+  {"id":"replace_indicator","turns":[
+    {"q":"What was Romania's GDP growth in 2019?","route":"historical_indicator","source":"country/ROU/indicator/NY.GDP.MKTP.KD.ZG","text_pattern":"ROU|Romania"},
+    {"q":"I meant inflation, same country and year.","route":"historical_indicator","source":"FP.CPI.TOTL.ZG","text":"2019","text_pattern":"ROU|Romania"}
+  ]},
+  {"id":"switch_closes_context","turns":[
+    {"q":"How much did inflation rise in Turkey in 2023?","route":"historical_indicator","source":"FP.CPI.TOTL.ZG"},
+    {"q":"What was GDP growth in Jordan in 2018?","route":"historical_indicator","source":"NY.GDP.MKTP.KD.ZG","text":"2018","text_pattern":"JOR|Jordan"}
+  ]},
+  {"id":"reply_after_chitchat","turns":[
+    {"q":"كام التضخم السنوي في البرازيل في 2019؟","route":"historical_indicator","text_pattern":"BRA|البرازيل"},
+    {"q":"شكرا","route":"conversation","no_web":true},
+    {"q":"2020 بدلها","route":"historical_indicator","text":"2020","text_pattern":"BRA|البرازيل"}
+  ]},
+  {"id":"fictional_publication","turns":[
+    {"q":"What was the publication month of the Egyptian Central Bank's 2024 Blue Lantern Cafeteria Index?","no_answer":true}
+  ]},
+  {"id":"company_private","turns":[
+    {"q":"Our company's revenue is EGP 82000 and expenses are EGP 67000. How much remains?","answer":true,"route":"calculation","text_pattern":"15[ ,٬]?000","no_web":true},
+    {"q":"Search the web for that.","no_web":true}
+  ]},
+  {"id":"no_topic","turns":[
+    {"q":"طب ابحث ع النت","route":"clarification","no_answer":true,"no_web":true}
+  ]},
+  {"id":"date_not_a_question","turns":[
+    {"q":"2017 بس","route":"clarification","no_answer":true,"no_web":true}
+  ]},
+  {"id":"missing_referent","turns":[
+    {"q":"What about the second one instead?","route":"clarification","no_answer":true,"no_web":true}
+  ]},
+  {"id":"explicit_public_search","turns":[
+    {"q":"Search the web for where COP28 took place.","answer":true,"route":"web_search","text_pattern":"Dubai|United Arab Emirates","source_pattern":"unfccc\\.int|un\\.org"}
+  ]},
+  {"id":"historical_annual_point","turns":[
+    {"q":"What was Morocco's annual real GDP growth in 2014?","answer":true,"route":"historical_indicator","source":"NY.GDP.MKTP.KD.ZG","text_pattern":"MAR|Morocco","no_web":true}
+  ]},
+  {"id":"clarify_ambiguous_comparison","turns":[
+    {"q":"Compare the tax rates for these two.","route":"clarification","no_answer":true,"no_web":true},
+    {"q":"Egypt and Tunisia, corporate income tax for 2024.","answer":true,"text_pattern":"Tunisia|تونس","source_pattern":"gov|impots|oecd|worldbank|tax"}
+  ]},
+  {"id":"resolve_unspecified_metric","turns":[
+    {"q":"قارنلي الارقام بين المغرب وتونس في 2020","route":"clarification","no_answer":true,"no_web":true},
+    {"q":"نمو الناتج المحلي","answer":true,"route":"historical_indicator","text":"2020","required_sources":["country/MAR/indicator/NY.GDP.MKTP.KD.ZG","country/TUN/indicator/NY.GDP.MKTP.KD.ZG"]}
+  ]},
+  {"id":"mixed_date_and_topic_change","turns":[
+    {"q":"What was GDP growth in South Africa in 2020?","route":"historical_indicator","source":"NY.GDP.MKTP.KD.ZG"},
+    {"q":"And in 2021? Also, what was Turkey's inflation that year?","answer":true,"text":"2021","required_sources":["country/ZAF/indicator/NY.GDP.MKTP.KD.ZG","country/TUR/indicator/FP.CPI.TOTL.ZG"]}
+  ]},
+  {"id":"local_business_framework","turns":[
+    {"q":"بفكر اشتري ماكينة تغليف بدل ما اكمل مع مورد خارجي ازاي احسب القرار","answer":true,"text_pattern":"تكلف|تكاليف|استثمار|وحد[ةه]|كاش|حجم"}
+  ]}
+]

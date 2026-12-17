@@ -1,0 +1,47 @@
+[
+  {
+    "id": "eg-mped-sector-gva-fy2026",
+    "kind": "official_series",
+    "regions": ["EGY"],
+    "year": 2026,
+    "scope": "Egypt, FY 2025/2026 (July 2025 to June 2026), largest activity groups by share of total nominal gross value added at factor cost",
+    "source": "https://mped.gov.eg/AdminPanel/sharedFiles/GDP_Note_Q4_25-26_English_version_92d.pdf#page=15",
+    "locator": "Egypt GDP Developments Q4 and FY 2025/2026, Table 2, annual column; shares calculated from activity and total values",
+    "tags": ["Egypt", "national accounts", "gross value added", "GDP composition", "sector contribution", "economic sectors", "2025/2026", "مصر", "الناتج المحلي", "القيمة المضافة", "حجم الاقتصاد", "أكبر القطاعات", "مساهمة القطاعات"],
+    "title_ar": "ترتيب الأنشطة الاقتصادية في مصر حسب حصتها من الناتج المحلي 2025/2026",
+    "finding_ar": "في مصر في السنة المالية 2025/2026، أكبر مجموعات الأنشطة حسب حصتها من إجمالي القيمة المضافة بتكلفة عوامل الإنتاج والأسعار الجارية كانت الزراعة والغابات والصيد 17.58%، الصناعات التحويلية 15.54%، تجارة الجملة والتجزئة 13.49%، والتشييد 10.14%.",
+    "application_ar": "قارن نفس تعريف القطاعات والفترة والأسعار عند استخدام النسب لتحديد الحجم النسبي للأنشطة الاقتصادية.",
+    "limit_ar": "الحصص تقيس حجم النشاط في الاقتصاد. بيانات الأجور وهامش ربح الشركات ونمو الإنتاج الحقيقي تحتاج مؤشرات مستقلة.",
+    "text_en": "Egypt FY 2025/2026 shares of total nominal gross value added at factor cost: agriculture, forestry and fishing 17.58%, manufacturing 15.54%, wholesale and retail 13.49%, construction 10.14%. These are value-added shares, distinct from salaries, business profit and growth rates."
+  },
+  {
+    "id": "eg-mped-sector-gva-fy2025",
+    "kind": "official_series",
+    "regions": ["EGY"],
+    "year": 2025,
+    "scope": "Egypt, FY 2024/2025 (July 2024 to June 2025), largest activity groups by share of total nominal gross value added at factor cost",
+    "source": "https://mped.gov.eg/adminpanel/sharedFiles/%5BGDP_Note_Q4_FY24-25%5D_English_version_-_30_Sept._f39.pdf",
+    "locator": "Egypt GDP Developments Q4 and FY 2024/2025, Table 2, annual column; shares calculated from activity and total values",
+    "tags": ["Egypt", "national accounts", "gross value added", "GDP composition", "sector contribution", "economic sectors", "2024/2025", "مصر", "الناتج المحلي", "القيمة المضافة", "حجم الاقتصاد", "أكبر القطاعات", "مساهمة القطاعات"],
+    "title_ar": "ترتيب الأنشطة الاقتصادية في مصر حسب حصتها من الناتج المحلي 2024/2025",
+    "finding_ar": "في مصر في السنة المالية 2024/2025، أكبر مجموعات الأنشطة حسب حصتها من إجمالي القيمة المضافة بتكلفة عوامل الإنتاج والأسعار الجارية كانت الزراعة والغابات والصيد 17.26%، الصناعات التحويلية 15.12%، تجارة الجملة والتجزئة 13.69%، والتشييد 10.25%.",
+    "application_ar": "قارن نفس تعريف القطاعات والفترة والأسعار عند استخدام النسب لتحديد الحجم النسبي للأنشطة الاقتصادية.",
+    "limit_ar": "الحصص تقيس حجم النشاط في الاقتصاد. بيانات الأجور وهامش ربح الشركات ونمو الإنتاج الحقيقي تحتاج مؤشرات مستقلة.",
+    "text_en": "Egypt FY 2024/2025 shares of total nominal gross value added at factor cost: agriculture, forestry and fishing 17.26%, manufacturing 15.12%, wholesale and retail 13.69%, construction 10.25%. These are value-added shares, distinct from salaries, business profit and growth rates."
+  },
+  {
+    "id": "eg-oecd-entrepreneurship-environment-2025",
+    "kind": "descriptive",
+    "regions": ["EGY"],
+    "year": 2025,
+    "scope": "Egypt, OECD 2025 entrepreneurship policy review and operating environment for startups and MSMEs",
+    "source": "https://www.oecd.org/en/publications/sme-and-entrepreneurship-policy-in-egypt_195d9c43-en/full-report/executive-summary_8f7a387d.html",
+    "locator": "SME and Entrepreneurship Policy in Egypt, Executive summary, business environment and entrepreneur support",
+    "tags": ["assessment:constraints", "Egypt", "startup ecosystem", "business environment", "startup", "startups", "venture capital", "regulatory compliance", "finance barriers", "operating risk", "مصر", "بيئة الأعمال", "ريادة الأعمال", "شركات ناشئة", "المشاريع الناشئة", "مخاطر", "تمويل", "التزامات تنظيمية"],
+    "title_ar": "فرص وعوائق تشغيل الشركات الناشئة والمشروعات الصغيرة في مصر",
+    "finding_ar": "مراجعة OECD لسنة 2025 بتوصف وجود برامج دعم للشركات المبتكرة ونشاط استثمار جريء في مصر. وبتحدد تكلفة الالتزام بالإجراءات، صعوبة الوصول للتمويل، وتحديات الاقتصاد الكلي ضمن العوائق أمام المشروعات ورواد الأعمال.",
+    "application_ar": "في تقييم نشاط محدد افصل تكلفة إجراءات التشغيل عن شروط التمويل والمخاطر المرتبطة بالإيرادات والتكاليف، وحدد أي واحد منهم عايز تقيسه.",
+    "limit_ar": "ده تقييم لبيئة الأعمال والسياسات في مصر. قياس أمان نشاط بعينه أو فرص بقائه محتاج بيانات تخص نشاطه وفترته.",
+    "text_en": "The OECD 2025 review describes support programmes and venture capital activity in Egypt. It identifies regulatory compliance costs, access to finance, and macroeconomic challenges as barriers. It is an ecosystem review, with no survival probabilities for individual startups."
+  }
+]

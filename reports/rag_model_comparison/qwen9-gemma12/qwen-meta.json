@@ -1,0 +1,32 @@
+{
+  "model": "qwen3.5:9b",
+  "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "details": {
+    "parent_model": "model.gguf",
+    "format": "gguf",
+    "family": "qwen35",
+    "families": [
+      "qwen35"
+    ],
+    "parameter_size": "9.0B",
+    "quantization_level": "Q4_K_M",
+    "context_length": 262144,
+    "embedding_length": 4096
+  },
+  "ollama": "0.34.4",
+  "app": {
+    "model": "qwen3.5:9b",
+    "provider": "ollama",
+    "ready": true,
+    "api_configured": false,
+    "web_search_provider": "exa",
+    "indexed_records": 91848,
+    "searchable_sources": 10305,
+    "searchable_books": 151,
+    "annual_observations": 28490
+  },
+  "context": 8192,
+  "index": "31d521c7c57a4668b297e5d39315b2f7",
+  "warmup_seconds": 9.814,
+  "allocated_vram_mib": 5559
+}

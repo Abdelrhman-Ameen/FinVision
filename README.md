@@ -12,9 +12,20 @@ git clone https://github.com/Abdelrhman-Ameen/FinVision.git
 cd FinVision
 ~~~
 
-Main contains shared data, the project plan, and a proposed interface with synthetic fixtures. The three lanes will add runnable components through reviewed PRs. Existing ML and FinChat experiments are linked in the architecture guide.
+You can run FinChat independently today. The dashboard and its proposed API use the shared plan and synthetic examples below. The team will integrate the components through reviewed PRs.
 
 [Architecture and scope](docs/architecture.md) · [Requirements](docs/requirements.md) · [Shared data](data/README.md) · [API contract](contracts/openapi.json) · [Synthetic examples](contracts/examples.json)
+
+## FinChat and datasets
+
+FinChat answers business questions using the project's public knowledge base and cites its sources. It runs as a standalone local app. Connecting it to the dashboard is a separate task.
+
+| I want to | Go to |
+| --- | --- |
+| Run or test FinChat | [Setup and test commands](HOW_TO_RUN.md) · [FinChat guide](rag/README.md) |
+| Follow a request or check its sources | [Chat request diagram](docs/diagrams/rag-chat-request.md) · [Knowledge base](data/knowledge_base/README.md) |
+| Explore financial data | [Poland bankruptcy data](data/poland/README.md) · [Egypt and regional World Bank indicators](data/world-bank/README.md) |
+| Review earlier work | [Model comparisons and question sets](reports/rag_model_comparison/) · [Phase 1 project board](https://github.com/users/Abdelrhman-Ameen/projects/1) |
 
 ## Stages
 

@@ -1,0 +1,390 @@
+[
+{
+    "id": "retail-toy-market-trade",
+    "kind": "official_series",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2023,
+    "scope": "Egypt; WITS Egypt 2023 reported merchandise trade metadata",
+    "source": "https://wits.worldbank.org/CountryProfile/en/Country/EGY/Year/2023",
+    "locator": "WITS Egypt 2023 reported merchandise trade metadata",
+    "tags": [
+      "retail:demand",
+      "لعب أطفال",
+      "استيراد",
+      "toys",
+      "HS",
+      "import"
+    ],
+    "title_ar": "بيانات استيراد اللعب ومستلزمات الأطفال",
+    "finding_ar": "بيانات التجارة الدولية المنشورة لمصر تقيس قيمة أو كمية التجارة المسجلة حسب التصنيف والسنة والشريك.",
+    "application_ar": "راجع رمز تصنيف المنتج قبل ما تقارن مصدري توريد. استخدم ده لفهم المعروض المستورد واختبر إن الأهالي هيدفعوا السعر في المنطقة.",
+    "limit_ar": "قيمة الاستيراد على مستوى الدولة لا تقيس الشراء للمستهلك ولا هوامش محل في محافظة بعينها.",
+    "text_en": "Egyptian trade data can inform sourcing and national supply context. It does not measure households' purchases at a particular shop."
+  },
+  {
+    "id": "retail-retail-business-demography",
+    "kind": "descriptive",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2026,
+    "scope": "Egypt; OECD Business Dynamics Review of Egypt, CAPMAS and enterprise-data scope",
+    "source": "https://www.oecd.org/en/publications/business-dynamics-review-of-egypt_adf24f43-en/full-report/enhancing-egyptian-data-capacity-for-business-dynamics-analysis_562dde00.html",
+    "locator": "OECD Business Dynamics Review of Egypt, CAPMAS and enterprise-data scope",
+    "tags": [
+      "retail:demand",
+      "عدد محلات",
+      "منشآت",
+      "منافسين",
+      "census"
+    ],
+    "title_ar": "قارن عدد المنشآت حسب النشاط بحذر",
+    "finding_ar": "مراجعة OECD لمصر تناقش بيانات المنشآت ودورها في تحليل ديناميكية الشركات وتغطية المصادر المختلفة.",
+    "application_ar": "ابدأ بالمقارنة حسب تصنيف النشاط والجغرافيا والفترة، وبعدها اعمل حصر منافسين ميداني في نطاق المحل.",
+    "limit_ar": "سجل المنشآت والمنشأة النشطة والمحل في شارع محدد مفاهيم مختلفة.",
+    "text_en": "Compare establishment counts using consistent activity, geography and observation period, and validate the actual alternatives in the area."
+  },
+  {
+    "id": "retail-pilot-variants",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Entrepreneurship §10.1",
+    "source": "https://openstax.org/books/entrepreneurship/pages/10-1-launching-the-imperfect-business-lean-startup",
+    "locator": "OpenStax Entrepreneurship §10.1",
+    "tags": [
+      "retail:demand",
+      "اختبار",
+      "حجز",
+      "بايلوت",
+      "MVP"
+    ],
+    "title_ar": "اختبار على قد القرار بدل فتح المحل كله",
+    "finding_ar": "اختبار فرضية بصورة صغيرة قبل الالتزام الكبير يحوّل رأي العميل لمعلومة قابلة للمراجعة.",
+    "application_ar": "لأدوات مدرسية جرّب طلب مسبق بتشكيلة واضحة. للعب اختبر فئتين سعريتين وقس البيع المدفوع لفترة محددة.",
+    "limit_ar": "تجربة صغيرة تحدد ما يحتاج تجربة أكبر، ونتيجتها قد تتغير مع الوقت والمكان.",
+    "text_en": "Choose a small priced offer or preorder that tests the riskiest assumption before committing to a full shop."
+  },
+  {
+    "id": "retail-format-fit",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Marketing §18.2",
+    "source": "https://openstax.org/books/principles-marketing/pages/18-2-major-types-of-retailers",
+    "locator": "OpenStax Principles of Marketing §18.2",
+    "tags": [
+      "retail:location",
+      "كشك",
+      "مساحة",
+      "محل",
+      "format"
+    ],
+    "title_ar": "قارن نوع المحل قبل المقارنة بالإيجار",
+    "finding_ar": "أنواع التجزئة تختلف في حجم التشكيلة ومستوى الخدمة وطريقة الوصول للعملاء.",
+    "application_ar": "قارن كشكًا صغيرًا وتشكيلة منتقاة ومتجرًا أكبر بشروط تكلفة وساعات خدمة ومزيج منتجات مختلفة.",
+    "limit_ar": "الطريقة تقارن تصميم النشاط. تقييم الإيجار المحلي يحتاج عروض وتحقق من المنطقة.",
+    "text_en": "Compare store formats on assortment, service, traffic and fixed commitments before choosing a site."
+  },
+  {
+    "id": "retail-recover-fitout",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Entrepreneurship §9.4",
+    "source": "https://openstax.org/books/entrepreneurship/pages/9-4-developing-startup-financial-statements-and-projections",
+    "locator": "OpenStax Entrepreneurship §9.4",
+    "tags": [
+      "retail:location",
+      "استرداد",
+      "تأمين",
+      "تجهيز",
+      "lease cash"
+    ],
+    "title_ar": "التجهيزات والتأمين في خطة الكاش",
+    "finding_ar": "التوقعات التشغيلية والمالية تحول فرضيات النشاط إلى إيراد ومصروفات وتدفقات نقدية مؤرخة.",
+    "application_ar": "افصل التجهيز غير المسترد من التأمين. ارصد أول تدفق خارج واضبط عدد الشهور للوصول للتعادل.",
+    "limit_ar": "استرداد رأس المال شيء مختلف عن الشهر اللي عمليات المحل بدأت تغطي نفسها.",
+    "text_en": "Model opening cash separately from operating break-even and reserve for slower-than-planned demand."
+  },
+  {
+    "id": "retail-sensitivity-grid",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Management Accounting §3.3",
+    "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-3-perform-break-even-sensitivity-analysis-for-a-single-product-under-changing-business-situations",
+    "locator": "OpenStax Management Accounting §3.3",
+    "tags": [
+      "retail:pricing",
+      "هامش أمان",
+      "تكلفة المورد",
+      "sensitivity"
+    ],
+    "title_ar": "اختبر هامش الأمان مع ارتفاع التكلفة",
+    "finding_ar": "تحليل الحساسية يغير أسعار البيع والتكلفة والحجم لتقييم أثرها في التعادل والنتيجة.",
+    "application_ar": "جرّب سعر المورد الحالي وزيادة محتملة مع كمية بيع أقل. احسب نقطة التعادل لكل حالة قبل اختيار السعر.",
+    "limit_ar": "النتيجة حسب فرضياتك، واستجابة الطلب الفعلية تحتاج بيانات.",
+    "text_en": "Use scenarios for input costs, price and volume to compare break-even and margin of safety."
+  },
+  {
+    "id": "retail-bundles-mix",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Management Accounting §3.4",
+    "source": "https://openstax.org/books/principles-managerial-accounting/pages/3-4-perform-break-even-sensitivity-analysis-for-a-multi-product-environment-under-changing-business-situations",
+    "locator": "OpenStax Management Accounting §3.4",
+    "tags": [
+      "retail:pricing",
+      "باندل",
+      "سلة",
+      "منتجات",
+      "basket mix"
+    ],
+    "title_ar": "العروض المجمعة قد تغير متوسط الهامش",
+    "finding_ar": "تأثير تغير مزيج المنتجات على التعادل يعتمد على الهوامش والوزن النسبي لكل مجموعة.",
+    "application_ar": "احسب متوسط مساهمة الفاتورة مع العرض وقبله، واختبر هل الباندل بيغير طلب المنتجات الأعلى هامشًا.",
+    "limit_ar": "ثبات عدد الفواتير وحده لا يعني ثبات المساهمة عند تغير المزيج.",
+    "text_en": "Compare basket contribution after bundle discounts and rerun the calculation under a changed mix."
+  },
+  {
+    "id": "retail-dated-cash-flow",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; BDC cash flow calculator, inflows/outflows and projected balance",
+    "source": "https://www.bdc.ca/en/articles-tools/entrepreneur-toolkit/templates-business-guides/cash-flow-calculator",
+    "locator": "BDC cash flow calculator, inflows/outflows and projected balance",
+    "tags": [
+      "retail:cash",
+      "رصيد",
+      "دفع وتحويل",
+      "جدول أسبوعي",
+      "scenario"
+    ],
+    "title_ar": "جدول المتاح بعد كل دفعة",
+    "finding_ar": "التوقع يضيف المقبوضات ويطرح المدفوعات من الرصيد المرحل لتحديد الفترات التي قد تحتاج تمويلًا.",
+    "application_ar": "رتب كل دفعة في يومها أو أسبوعها وسجل أقل رصيد. جرب تأخر التحصيل وتقديم دفع المورد.",
+    "limit_ar": "التدفقات والرصيد المتوقع يعتمدان على مواعيد التحصيل، وليس الربح الدفتري.",
+    "text_en": "Project cash balance period by period and identify the lowest balance and the first date below your buffer."
+  },
+  {
+    "id": "retail-wbes-credit-context",
+    "kind": "survey",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2025,
+    "scope": "Egypt; World Bank WBES Egypt 2025–26, population and sampling",
+    "source": "https://microdata.worldbank.org/catalog/8255",
+    "locator": "World Bank WBES Egypt 2025–26, population and sampling",
+    "tags": [
+      "retail:cash",
+      "تمويل رسمي",
+      "وصول للبنوك",
+      "wbes"
+    ],
+    "title_ar": "حدود مسوح تمويل الشركات الرسمية",
+    "finding_ar": "مسح البنك الدولي في مصر يجمع خبرات منشآت خاصة رسمية غير زراعية خلال موجة 2025–26.",
+    "application_ar": "استخدم مؤشرات التمويل لفهم السياق، وقارن قرارك بعقد التمويل والجداول الفعلية.",
+    "limit_ar": "تعريف العينة يحد من التعميم على كشك أو مشروع غير مسجل، والاستبيان لا يضمن قبول التمويل.",
+    "text_en": "WBES measures formal firm experience. Informal micro-operators and individual loan decisions require separate evidence."
+  },
+{
+    "id": "retail-findex-use-vs-hold",
+    "kind": "survey",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2024,
+    "scope": "Egypt; World Bank Global Findex, Egypt survey metadata and payment variables",
+    "source": "https://microdata.worldbank.org/catalog/7897",
+    "locator": "World Bank Global Findex, Egypt survey metadata and payment variables",
+    "tags": [
+      "retail:payments",
+      "محافظ",
+      "بطاقة",
+      "معاملات رقمية",
+      "Findex"
+    ],
+    "title_ar": "السلوك الفعلي للدفع الرقمي",
+    "finding_ar": "Findex يسأل عن امتلاك الحساب واستخدام الخدمات الرقمية بأفراد العينة.",
+    "application_ar": "فرّق بين مؤشرات السكان واستخدام الدفع عند التاجر. اعمل قياس منفصل لنسبة ولاء الزبائن لكل وسيلة.",
+    "limit_ar": "المسح على أفراد وطنيًا وليس سجل عمليات دفع لمحل مصري.",
+    "text_en": "Use Findex to distinguish access and use, then measure actual payment preference at the shop."
+  },
+  {
+    "id": "retail-internet-context",
+    "kind": "official_series",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2026,
+    "scope": "Egypt; MCIT Q2 2026, page 1, Infrastructure Indicators",
+    "source": "https://mcit.gov.eg/Upcont/Documents/Publications_692026000_ICT_Indicators_Quarterly_Bulletin_Q2_2026.pdf",
+    "locator": "MCIT Q2 2026, page 1, Infrastructure Indicators",
+    "tags": [
+      "retail:channels",
+      "إنترنت",
+      "عملاء أونلاين",
+      "digital reach"
+    ],
+    "title_ar": "الوصول الرقمي كخلفية للتجارة الإلكترونية",
+    "finding_ar": "وزارة الاتصالات تفصل اشتراكات الإنترنت عن نسبة الأشخاص المستخدمين للإنترنت في مسح الأسر.",
+    "application_ar": "قارن الوصول لمستخدمي منطقتك مع الطلبات المدفوعة وتكلفة التوصيل الفعلية للقناة.",
+    "limit_ar": "اشتراكات الاتصالات لا تساوي عدد المشترين، والرقم القومي لا يحدد طلب حي.",
+    "text_en": "MCIT ICT indicators describe connections and use, not orders or conversion at a particular seller."
+  },
+  {
+    "id": "retail-middleman-economics",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Marketing §17.1",
+    "source": "https://openstax.org/books/principles-marketing/pages/17-1-the-use-and-value-of-marketing-channels",
+    "locator": "OpenStax Principles of Marketing §17.1",
+    "tags": [
+      "retail:channels",
+      "ماركت بليس",
+      "وسيط",
+      "منصة",
+      "channel choice"
+    ],
+    "title_ar": "البيع بنفسك أو عبر وسيط",
+    "finding_ar": "قنوات التوزيع تؤدي وظائف مثل الوصول للعملاء وتوصيل المعروض ومعالجة المعاملة.",
+    "application_ar": "قارن إيه اللي هتوفره عليك المنصة وإيه اللي هتدفعه في المقابل. سجل العمولة والمرتجعات وزمن التحصيل.",
+    "limit_ar": "المنصة قد توسع الوصول، لكن تقييمها يحتاج مساهمة صافية ومقياس مشتريات مدفوعة.",
+    "text_en": "Compare the distribution functions a marketplace performs with its fees, reach, and settlement terms."
+  },
+  {
+    "id": "retail-law-six-compliance",
+    "kind": "official_methodology",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2025,
+    "scope": "Egypt; Law No. 6 of 2025, Gazette publication Feb 12, articles 1–3 and 10",
+    "source": "https://www.eta.gov.eg/sites/default/files/2025-02/law_no.6.of_.2025.pdf",
+    "locator": "Law No. 6 of 2025, Gazette publication Feb 12, articles 1–3 and 10",
+    "tags": [
+      "retail:tax",
+      "شروط",
+      "حجم أعمال",
+      "إلزام",
+      "Article 3"
+    ],
+    "title_ar": "شروط الالتزام في النظام المبسط",
+    "finding_ar": "المادة الثالثة من قانون 6 لسنة 2025 تتناول تقديم الإقرارات في مواعيدها والانضمام للمنظومات الإلكترونية حسب مراحل الإلزام.",
+    "application_ar": "عند فحص الأهلية راجع آخر إقرار وقرارات الإلزام ووضع النشاط. راجع نص القانون والضرائب قبل بناء ميزانية الضريبة.",
+    "limit_ar": "الطلب وحجم الأعمال وحدهما لا يثبتان انطباق كل الشروط والاستثناءات.",
+    "text_en": "Article 3 requires timely returns and applicable onboarding to electronic systems. Confirm your case with ETA."
+  },
+  {
+    "id": "retail-time-and-capacity",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Entrepreneurship §9.4",
+    "source": "https://openstax.org/books/entrepreneurship/pages/9-4-developing-startup-financial-statements-and-projections",
+    "locator": "OpenStax Entrepreneurship §9.4",
+    "tags": [
+      "retail:staff",
+      "طاقة",
+      "وقت",
+      "عامل",
+      "staffing"
+    ],
+    "title_ar": "حط سقف واقعي لحجم الشغل بعد التعيين",
+    "finding_ar": "التوقعات تترجم الطاقة التشغيلية إلى مبيعات ومصاريف مفترضة وتحتاج الافتراضات تكون صريحة.",
+    "application_ar": "قِس أقصى عدد طلبات في ساعة قبل التعيين وبعده، وافصل بين طاقة الموظف والطلب اللي هتقدر تجيبه.",
+    "limit_ar": "زيادة الطاقة مش بالضرورة تؤدي لنفس الزيادة في المبيعات.",
+    "text_en": "Distinguish added capacity from customer demand; test both before budgeting incremental sales."
+  },
+  {
+    "id": "retail-offer-positioning",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; OpenStax Principles of Marketing §18.1",
+    "source": "https://openstax.org/books/principles-marketing/pages/18-1-retailing-and-the-role-of-retailers-in-the-distribution-channel",
+    "locator": "OpenStax Principles of Marketing §18.1",
+    "tags": [
+      "retail:customers",
+      "خدمة",
+      "عودة",
+      "ولاء",
+      "retention"
+    ],
+    "title_ar": "افهم سبب رجوع العميل للمحل",
+    "finding_ar": "دور بائع التجزئة يشمل القيمة اللي يضيفها من التشكيلة وتوفر المنتجات والخدمة والتجربة.",
+    "application_ar": "اسأل العائدين والجدد ليه اختاروا المحل. غيّر عنصرًا واحدًا زي التوفر أو خدمة ما بعد البيع، وقارن إعادة الشراء.",
+    "limit_ar": "استطلاع رضا بدون سجل مشتريات لا يكفي لقياس الاحتفاظ.",
+    "text_en": "Evaluate repeat behavior together with specific retail value propositions and availability."
+  },
+  {
+    "id": "retail-sourcing-country-risk",
+    "kind": "official_series",
+    "regions": [
+      "EGY"
+    ],
+    "year": 2023,
+    "scope": "Egypt; WITS Egypt 2023 reported merchandise trade metadata",
+    "source": "https://wits.worldbank.org/CountryProfile/en/Country/EGY/Year/2023",
+    "locator": "WITS Egypt 2023 reported merchandise trade metadata",
+    "tags": [
+      "retail:suppliers",
+      "استيراد",
+      "مورد بديل",
+      "تركّز",
+      "landed"
+    ],
+    "title_ar": "مقارنة مصادر التوريد المستوردة",
+    "finding_ar": "بيانات التجارة المصرية المنشورة تفصل المنتج والشريك وفترة الرصد عند توافر التغطية.",
+    "application_ar": "استخدم البيانات لتحديد بدائل أو تركّز محتمل. قارن الموردين بعروضهم وطرق الدفع ومدة الوصول والجودة.",
+    "limit_ar": "بيانات الدولة لا تثبت توافر مخزون أو سعر عند مورد معين.",
+    "text_en": "Reported partner trade can help identify sourcing alternatives. Use actual supplier quotes for the purchasing decision."
+  },
+  {
+    "id": "retail-food-payments-and-inventory",
+    "kind": "practice",
+    "regions": [
+      "GLOBAL"
+    ],
+    "year": null,
+    "scope": "General operating method; BDC cash flow calculator, inflows/outflows and projected balance",
+    "source": "https://www.bdc.ca/en/articles-tools/entrepreneur-toolkit/templates-business-guides/cash-flow-calculator",
+    "locator": "BDC cash flow calculator, inflows/outflows and projected balance",
+    "tags": [
+      "retail:food",
+      "مورد ألبان",
+      "تلف",
+      "cash gap"
+    ],
+    "title_ar": "إدارة دفع المورد سريع التلف",
+    "finding_ar": "خطة التدفقات توضح هل الشراء والدفع يسبقان التحصيل بفترة تخلق عجز تشغيل.",
+    "application_ar": "احسب لكل أسبوع الكاش المتاح، وراجع الهالك وكميات الشراء قبل تغيير عدد دفعات المورد.",
+    "limit_ar": "توقعات الطعام الموسمية تحتاج قياس أيام متقاربة، ومبالغ التوصيل قد تتحصل لاحقًا.",
+    "text_en": "Forecast fresh input payments and receipts independently and adjust the order cycle to the cash gap."
+  }
+]
