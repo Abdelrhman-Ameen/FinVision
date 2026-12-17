@@ -4,7 +4,7 @@
 
 The MVP helps a founder in Egypt answer “When does my cash fall below my safety floor if customers pay later, and which assumption should I test next?” The default demo opens a synthetic EGP example. A founder can also enter a monthly schedule. They compare the baseline and scenario, inspect the reason behind each action, and choose whether to preview a change. The app displays a historical one-year Polish bankruptcy benchmark on a separate tab with its scope and evidence.
 
-The local demo works without provider accounts. FinChat is an optional market evidence view behind a feature flag. Excel/CSV import, authentication, persistent accounts, public hosting, automatic financial actions and open-ended web search belong to follow-up scope. Real company records need a separate data handling plan before any shared or hosted use.
+The local demo works without provider accounts. FinChat is an optional market evidence view behind a feature flag. Dashboard integration of the [standalone Excel/CSV importer](company-profile.md), authentication, persistent accounts, public hosting, automatic financial actions and open-ended web search belong to follow-up scope. Real company records need a separate data handling plan before any shared or hosted use.
 
 ## What is already available
 
@@ -51,7 +51,7 @@ Ahmed owns one Google Stitch design system for the entire product. [AH-01 · #17
 | Journey | Screens and interactions to design | Runtime scope |
 | --- | --- | --- |
 | Getting started | Welcome, example loader, navigation, help, startup profile and saved profiles | MVP includes synthetic examples and local entry. Saved profiles are planned. |
-| Financial input | Manual monthly schedule, Excel/CSV upload, mapping, validation preview and correction | MVP uses manual entry. File import is planned. |
+| Financial input | Manual monthly schedule, Excel/CSV upload, mapping, validation preview and correction | MVP uses manual entry. The [local importer](../src/financial_import/README.md) exports company JSON for future integration. |
 | Scenarios and analysis | Assumption editor, baseline comparison, dashboard, charts, tables, breach and funding gap | MVP |
 | Actions | Ranked suggestions, rationale, supporting metric, change preview, cancel, confirm and rerun | MVP |
 | Model research | Historical example, result, explanation scope, limitations and unavailable model | MVP with an optional model |

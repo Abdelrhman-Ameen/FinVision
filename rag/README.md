@@ -6,6 +6,10 @@ The localhost chatbot answers questions from the project's public knowledge base
 
 See the [local setup and test commands](../HOW_TO_RUN.md). The [chat request state diagram](../docs/diagrams/rag-chat-request.md) shows the request lifecycle.
 
+## Private company evidence
+
+The separate [company evidence endpoint](../docs/company-profile.md#finchat-handoff) reads reviewed annual figures and selected numeric schedule entries locally. It does not send uploads to the chat generator or web search. Use the regular chat page for public questions.
+
 ## What happens to a question
 
 The local semantic planner reads the question, recent turns and a numbered list of amounts found verbatim in the input. It selects calculation, research or both. Python validates the operand references and applies the calculation. A computed block uses the user's figures and has no external citation. A mixed answer keeps the computed result and attaches references to the research blocks. Missing, incompatible or ambiguous figures trigger a targeted follow-up.

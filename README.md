@@ -12,7 +12,7 @@ git clone https://github.com/Abdelrhman-Ameen/FinVision.git
 cd FinVision
 ~~~
 
-You can run FinChat independently today. The dashboard and its proposed API use the shared plan and synthetic examples below. The team will integrate the components through reviewed PRs.
+Run FinChat or the [local XLSX/CSV importer](src/financial_import/README.md) independently. The [company JSON guide](docs/company-profile.md) shows how future dashboard screens can read the same data as FinChat and the research pipeline. The dashboard and its API are still planned.
 
 [Architecture and scope](docs/architecture.md) · [Requirements](docs/requirements.md) · [Shared data](data/README.md) · [API contract](contracts/openapi.json) · [Synthetic examples](contracts/examples.json)
 
