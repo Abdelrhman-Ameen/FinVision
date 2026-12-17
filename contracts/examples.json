@@ -1,0 +1,169 @@
+{
+  "purpose": "Synthetic examples for UI, API and integration tests. All amounts are integer piastres.",
+  "health": {
+    "status": "ok",
+    "mode": "fixture",
+    "benchmark": "available",
+    "evidence": "off"
+  },
+  "cash_request": {
+    "currency": "EGP",
+    "opening_cash_piastres": 50000000,
+    "safety_floor_piastres": 20000000,
+    "months": [
+      {
+        "month": "2026-01",
+        "receipts_piastres": 20000000,
+        "payments_piastres": 25000000,
+        "eligible_payments_piastres": 10000000,
+        "fx_exposed_payments_piastres": 5000000
+      },
+      {
+        "month": "2026-02",
+        "receipts_piastres": 25000000,
+        "payments_piastres": 33000000,
+        "eligible_payments_piastres": 10000000,
+        "fx_exposed_payments_piastres": 5000000
+      },
+      {
+        "month": "2026-03",
+        "receipts_piastres": 30000000,
+        "payments_piastres": 29000000,
+        "eligible_payments_piastres": 10000000,
+        "fx_exposed_payments_piastres": 5000000
+      }
+    ],
+    "scenario": {
+      "start_month_index": 2,
+      "collection_delay_months": 1,
+      "eligible_payment_delta_bps": -1000,
+      "fx_payment_shock_bps": 500
+    }
+  },
+  "cash_response": {
+    "mode": "fixture",
+    "currency": "EGP",
+    "baseline": {
+      "months": [
+        {
+          "month": "2026-01",
+          "receipts_piastres": 20000000,
+          "payments_piastres": 25000000,
+          "closing_cash_piastres": 45000000
+        },
+        {
+          "month": "2026-02",
+          "receipts_piastres": 25000000,
+          "payments_piastres": 33000000,
+          "closing_cash_piastres": 37000000
+        },
+        {
+          "month": "2026-03",
+          "receipts_piastres": 30000000,
+          "payments_piastres": 29000000,
+          "closing_cash_piastres": 38000000
+        }
+      ],
+      "ending_cash_piastres": 38000000,
+      "first_breach_month": null,
+      "peak_shortfall_piastres": 0,
+      "deferred_receipts_piastres": 0
+    },
+    "scenario": {
+      "months": [
+        {
+          "month": "2026-01",
+          "receipts_piastres": 20000000,
+          "payments_piastres": 25000000,
+          "closing_cash_piastres": 45000000
+        },
+        {
+          "month": "2026-02",
+          "receipts_piastres": 0,
+          "payments_piastres": 32250000,
+          "closing_cash_piastres": 12750000
+        },
+        {
+          "month": "2026-03",
+          "receipts_piastres": 25000000,
+          "payments_piastres": 28250000,
+          "closing_cash_piastres": 9500000
+        }
+      ],
+      "ending_cash_piastres": 9500000,
+      "first_breach_month": "2026-02",
+      "peak_shortfall_piastres": 10500000,
+      "deferred_receipts_piastres": 30000000
+    },
+    "actions": [
+      {
+        "id": "review_collection_timing",
+        "priority": "high",
+        "title": "Test earlier collections",
+        "rationale": "The scenario falls below the safety floor and moves collections beyond March.",
+        "evidence": {
+          "metric": "scenario.peak_shortfall_piastres",
+          "value_piastres": 10500000,
+          "unit": "piastres",
+          "month": "2026-03"
+        },
+        "scenario_patch": {
+          "collection_delay_months": 0
+        }
+      }
+    ]
+  },
+  "benchmark_response": {
+    "mode": "fixture",
+    "sample_id": "demo-polish-001",
+    "dataset": "uci_polish_companies_bankruptcy",
+    "evaluation_split": "held_out",
+    "horizon_months": 12,
+    "model_version": "synthetic-fixture-v1",
+    "feature_schema": "example-tier-v1",
+    "score": 0.2,
+    "explanation_scope": "none",
+    "explanation": [],
+    "source_url": "https://doi.org/10.24432/C5F600",
+    "limitation": "Synthetic illustration of the historical research response. No model was evaluated for this fixture."
+  },
+  "evidence_response": {
+    "mode": "fixture",
+    "topic": "inflation",
+    "year": 2024,
+    "summary": "Example for rendering a dated Egypt source. Load a reviewed observation before displaying an indicator value.",
+    "sources": [
+      {
+        "title": "World Bank consumer price inflation series for Egypt",
+        "url": "https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG?locations=EG",
+        "observation_year": 2024
+      }
+    ]
+  },
+  "invalid_request_response": {
+    "error": {
+      "code": "INVALID_INPUT",
+      "message": "Check your monthly rows.",
+      "fields": [
+        {
+          "path": "months.1.month",
+          "message": "Use consecutive months."
+        }
+      ]
+    }
+  },
+  "benchmark_unavailable": {
+    "error": {
+      "code": "BENCHMARK_UNAVAILABLE",
+      "message": "Research model unavailable.",
+      "fields": []
+    }
+  },
+  "evidence_off": {
+    "error": {
+      "code": "EVIDENCE_UNAVAILABLE",
+      "message": "Public evidence is off.",
+      "fields": []
+    }
+  }
+}
