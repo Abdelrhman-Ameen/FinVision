@@ -50,7 +50,7 @@ Each lane has five issues and roughly 10 person-days of work. These are estimate
 <details>
 <summary><strong>Abdelrhman Ameen</strong> · Backend, cash engine and delivery</summary>
 
-[Issues labelled Abdelrhman](https://github.com/Abdelrhman-Ameen/FinVision/issues?q=is%3Aissue+is%3Aopen+label%3AAbdelrhman+label%3A%22mvp%3A+finvision%22) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/abdelrhman-backend)
+[Issues assigned to Abdelrhman](https://github.com/Abdelrhman-Ameen/FinVision/issues?q=is%3Aissue+is%3Aopen+assignee%3AAbdelrhman-Ameen+label%3A%22mvp%3A+finvision%22) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/abdelrhman-backend)
 
 ~~~bash
 git switch --track origin/team/abdelrhman-backend
@@ -69,7 +69,7 @@ git switch --track origin/team/abdelrhman-backend
 <details>
 <summary><strong>Ahmed Abosdera</strong> · Stitch, dashboard and browser integration</summary>
 
-[Issues labelled Ahmed](https://github.com/Abdelrhman-Ameen/FinVision/issues?q=is%3Aissue+is%3Aopen+label%3AAhmed+label%3A%22mvp%3A+finvision%22) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/ahmed-dashboard)
+[Issues assigned to Ahmed](https://github.com/Abdelrhman-Ameen/FinVision/issues?q=is%3Aissue+is%3Aopen+assignee%3AAhmed-Abosedaira+label%3A%22mvp%3A+finvision%22) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/ahmed-dashboard)
 
 ~~~bash
 git switch --track origin/team/ahmed-dashboard
@@ -88,7 +88,7 @@ git switch --track origin/team/ahmed-dashboard
 <details>
 <summary><strong>Tarek Mohamed</strong> · Model evaluation, inference and research safeguards</summary>
 
-[Issues labelled Tarek](https://github.com/Abdelrhman-Ameen/FinVision/issues?q=is%3Aissue+is%3Aopen+label%3ATarek+label%3A%22mvp%3A+finvision%22) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/tarek-ml)
+[Issues assigned to Tarek](https://github.com/Abdelrhman-Ameen/FinVision/issues?q=is%3Aissue+is%3Aopen+assignee%3Atarek0026+label%3A%22mvp%3A+finvision%22) · [Working branch](https://github.com/Abdelrhman-Ameen/FinVision/tree/team/tarek-ml)
 
 ~~~bash
 git switch --track origin/team/tarek-ml
