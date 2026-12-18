@@ -172,19 +172,25 @@ class AnswerBlock(BaseModel):
 
 class Draft(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
-    status: Literal["answered", "partial", "insufficient"]
     blocks: Annotated[list[AnswerBlock], Field(max_length=5)]
     limitations: Annotated[str, Field(max_length=500)]
+    status: Literal["answered", "partial", "insufficient"]
+
+
+def evidence_windows(records):
+    """A single bounded view shared by composition, numeric and semantic review."""
+    remaining = MAX_CONTEXT
+    for record in records:
+        excerpt = record["text"][:min(1900, remaining)]
+        remaining -= len(excerpt)
+        yield excerpt
 
 
 def evidence_context(records: list[dict]) -> list[dict]:
-    remaining = MAX_CONTEXT
     context = []
-    for number, record in enumerate(records, 1):
-        excerpt = record["text"][: min(1900, remaining)]
+    for number, (record, excerpt) in enumerate(zip(records, evidence_windows(records)), 1):
         if not excerpt:
             break
-        remaining -= len(excerpt)
         context.append({
             "number": number, "title": record["title"], "kind": record["kind"],
             "countries": record.get("countries") or [], "regions": record.get("regions") or [],
@@ -198,7 +204,8 @@ def verify_draft(draft: Draft, source_count: int) -> Draft:
     if not draft.blocks:
         return draft.model_copy(update={"status": "insufficient"})
     if draft.status == "insufficient":
-        raise GenerationProblem("invalid_grounding")
+        # Keep candidates for review without promoting a contradictory draft to a complete answer.
+        draft = draft.model_copy(update={"status": "partial"})
     if any(number < 1 or number > source_count for block in draft.blocks for number in block.citations):
         raise GenerationProblem("invalid_grounding")
     return draft

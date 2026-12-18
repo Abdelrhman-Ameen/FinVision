@@ -58,3 +58,28 @@ def test_lot_conservation_and_expense_basis(fate, sold, ok):
         assert result["calculation"]["value"] == "-4"
         assert result["calculation"]["currency"] == "USD"
     assert evaluate_lot(lot.model_copy(update={"expenses": []}), amounts, q)["status"] == "insufficient"
+
+
+@pytest.mark.parametrize("amount,accepted", [("٢٥ ألف جنيه",True), ("٢٥ مليون جنيه",False),
+                                              ("٢٥ ألف دولار",False), ("٢٥ جنيه",False)])
+def test_user_amount_requires_exact_dimensions(amount, accepted):
+    from rag.evidence_guard import check_block
+    from rag.generation import AnswerBlock
+    block = AnswerBlock(text=f"حسب الأرقام اللي ذكرتها، من ميزانيتك {amount} احسب مقدم المكان.", citations=[1])
+    record = dict(text="Premises", origin="curated", kind="practice", regions=["GLOBAL"], finding_ar="المكان")
+    assert bool(check_block(block, [record], "ميزانيتي ٢٥ ألف جنيه", "EGY", True)) == accepted
+
+
+def test_reviewer_sees_identical_excerpt_and_tail():
+    import asyncio
+    import json
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from rag.evidence_guard import review_grounding
+    from rag.generation import AnswerBlock, Draft, evidence_context
+    record = dict(title="study", text="x"*1770+" verified "+"x"*500, kind="study", locator="p.5")
+    draft = Draft(status="answered", limitations="", blocks=[AnswerBlock(text="verified", citations=[1])])
+    llm = SimpleNamespace(structured=AsyncMock(return_value='{"supported_blocks":[1]}'))
+    asyncio.run(review_grounding(llm,draft,[record],"topic","topic",[],"EGY",lookup=True))
+    seen = json.loads(llm.structured.await_args.args[1])["evidence"][0]["text"]
+    assert "verified" in seen and seen == evidence_context([record])[0]["excerpt"]

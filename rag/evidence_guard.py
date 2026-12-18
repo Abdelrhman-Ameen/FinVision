@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from rag.data_tools.rag_library import searchable, words
 
-from .generation import AnswerBlock, Draft, ARABIC_DIGITS, GenerationProblem
+from .generation import AnswerBlock, Draft, ARABIC_DIGITS, GenerationProblem, evidence_windows
 from .indicators import COUNTRY_NAMES, economy_catalog, geography_label, has_phrase, named_countries
 from .book_search import book_query
 
@@ -151,14 +151,27 @@ def check_block(block, records, question, country, arabic):
     if re.search(r"(?:مليار|مليارات)[^()،,.]{0,24}\([^)]{0,16}\bmillions?\b|"
                  r"(?:مليون|ملايين)[^()،,.]{0,24}\([^)]{0,16}\b(?:billions?|bn)\b", block.text, re.I):
         return None
-    cited = [records[i-1] for i in block.citations]
+    if any(i < 1 or i > len(records) for i in block.citations):
+        return None
+    windows = list(evidence_windows(records))
+    if any(not windows[i-1] for i in block.citations):
+        return None
+    cited = [dict(records[i-1], text=windows[i-1]) for i in block.citations]
     markers = CITATION_MARK.findall(block.text)
     if any(not set(map(int, re.findall(r"\d", item))) <= set(block.citations) for item in markers):
         return None
     text = CITATION_MARK.sub("", block.text).strip()
-    measured = quantities(text)
+    measured = quantities(re.sub(r"(?m)^\s*\d{1,2}[.)-]\s+", "", text))
     if re.search(r"حسب (?:افتراضك|الأرقام اللي ذكرتها)|لو افترضنا|assuming your|using your stated", text, re.I):
-        measured -= quantities(question)
+        from .planner import collect_amounts
+        # Trust explicit input amounts only with an identical value, unit, scale and sign.
+        inputs = {(a.value, a.currency, a.percent, a.cadence, a.time_unit) for _,a in collect_amounts(question, [])}
+        mentions = [a for _,a in collect_amounts(text, [])]
+        for number in measured.intersection(quantities(question)):
+            same = [a for a in mentions if number in quantities(a.literal)]
+            if same and all((a.value, a.currency, a.percent, a.cadence, a.time_unit) in inputs
+                            and (a.currency or a.percent) for a in same):
+                measured.discard(number)
     places = list(dict.fromkeys(p for r in cited for p in locations(r)))
     claim_countries = set(named_countries(text))
     local_claim = country in claim_countries
@@ -266,11 +279,11 @@ def render_cards(selected, arabic):
         method = record.get("kind") in {"practice", "official_methodology"}
         if arabic:
             prefix = f"الدليل من {places}. " if places else ("ده إطار عام. " if method else "بلد عينة الدراسة مش محدد في البطاقة دي. ")
-            # Application examples may describe a different business. Only expose the general finding.
             text = prefix + record["finding_ar"]
-            if record.get("kind") == "practice" and record.get("application_ar") and not record.get("id","").startswith("food-"):
-                text += " " + record["application_ar"]
             limit = record["limit_ar"]
+            if record.get("kind") == "practice":
+                # Examples and free-form caveats in legacy cards can name a different product.
+                limit = "طبّق الطريقة على فواتيرك وسجلات التشغيل الفعلية. المصدر ما بيحددش تكلفة نشاطك."
         else:
             prefix = f"Evidence from {places}. " if places else ("General method. " if method else "The study location is not specified in this record. ")
             text = prefix + record["text"].split("\n")[-2]
@@ -371,9 +384,10 @@ async def review_grounding(generator, draft, records, question, request, previou
         for index, block in enumerate(draft.blocks, 1)
     ]
     source_ids = sorted({citation for block in draft.blocks for citation in block.citations})
+    windows = list(evidence_windows(records))
     evidence = [
         {"id": index, "title": records[index - 1]["title"], "published": records[index - 1].get("published"),
-         "scope": records[index - 1].get("scope", ""), "text": records[index - 1]["text"][:1650]}
+         "scope": records[index - 1].get("scope", ""), "text": windows[index - 1]}
         for index in source_ids
     ]
     data = json.dumps({"question": question, "request": request, "previous": previous, "country": country,
@@ -409,27 +423,49 @@ async def review_grounding(generator, draft, records, question, request, previou
                          "for the user's actual goal and is labeled as a method. Reject invented cash timings, costs, "
                          "requirements or outcomes and logically inconsistent formulas. Shared vocabulary is insufficient.")
     try:
-        review_type = TableReview if table else EvidenceReview
-        schema = review_type.model_json_schema()
-        schema["properties"]["supported_blocks"]["items"]["enum"] = [block["id"] for block in blocks]
-        result = await generator.structured(instructions, data, schema)
-        review = review_type.model_validate_json(result)
-        reviewed = set(review.supported_blocks)
-        if table:
-            rows = [" ".join(row.split()) for row in review.evidence_rows if row.strip()]
-            reviewed = {
-                i for i in reviewed if 1 <= i <= len(draft.blocks) and rows
-                and all(any(row in " ".join(records[c - 1]["text"].split())
-                            for c in draft.blocks[i - 1].citations) for row in rows)
-            }
+        # Exact, cited excerpts still need a relevance check. Require explicit per-block
+        # decisions for practice advice to avoid an empty-list default from constrained decoding.
+        if not lookup and all(r.get("kind") == "practice" for r in records):
+            schema = {"type": "object", "additionalProperties": False,
+                      "properties": {str(b["id"]): {"type": "boolean"} for b in blocks},
+                      "required": [str(b["id"]) for b in blocks]}
+            rules = instructions.replace("Return supported_blocks containing only block IDs",
+                                         "Return true only for block IDs").replace(
+                                             "Return an empty list if no block applies.", "Use false for unsupported blocks.")
+            result = await generator.structured(rules, data, schema)
+            decisions = json.loads(result)
+            if (not isinstance(decisions, dict) or decisions.keys() != schema["properties"].keys()
+                    or any(type(v) is not bool for v in decisions.values())):
+                raise ValueError("Malformed practice review")
+            reviewed = {int(i) for i, keep in decisions.items() if keep}
+        else:
+            reviewed = await _review_ids(generator, instructions, data, table, blocks, draft, windows)
     except (GenerationProblem, ValueError):
-        reviewed = set()
+        return Draft(status="insufficient", blocks=[], limitations=(
+            "تعذّر التحقق من المراجع." if re.search(r"[ء-ي]", question) else "Evidence verification failed."))
     kept = [block for index, block in enumerate(draft.blocks, 1) if index in reviewed]
     if len(kept) == len(draft.blocks):
         return draft
     limitations = ("المصادر بتدعم الجزء ده من الإجابة." if re.search(r"[ء-ي]", question)
                    else "The sources support this part of the answer.")
     return Draft(status="partial" if kept else "insufficient", blocks=kept, limitations=limitations if kept else "")
+
+
+async def _review_ids(generator, instructions, data, table, blocks, draft, windows):
+    review_type = TableReview if table else EvidenceReview
+    schema = review_type.model_json_schema()
+    schema["properties"]["supported_blocks"]["items"]["enum"] = [block["id"] for block in blocks]
+    result = await generator.structured(instructions, data, schema)
+    review = review_type.model_validate_json(result)
+    reviewed = set(review.supported_blocks)
+    if table:
+        rows = [" ".join(row.split()) for row in review.evidence_rows if row.strip()]
+        reviewed = {
+            i for i in reviewed if 1 <= i <= len(draft.blocks) and rows
+            and all(any(row in " ".join(windows[c - 1].split())
+                        for c in draft.blocks[i - 1].citations) for row in rows)
+        }
+    return reviewed
 
 
 # A request for a method can be answered without estimating the user's private result.
