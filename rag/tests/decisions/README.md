@@ -39,3 +39,16 @@ From the repository root, with the local index prepared and Ollama running, use 
 The runner uses the FastAPI app and a loopback-only model transport. Web search is off during these tests. Use `--only` for case prefixes. The optional `--think` flag changes the Ollama request while retaining token and time limits. A truncated response counts as a failed request. The company split requires the importer test fixtures and checks values, period, currency and source coordinates with zero model calls.
 
 The 31 development, 17 transfer and 12 challenge cases have all been inspected during development. Treat them as regression checks. Several share a template. The 12 company assertions use three workbooks. The method check tests citation selection, not the quality of an entire answer. Freshness checks expect abstention offline. Check live publishers separately and use a new independent set before reporting accuracy.
+
+## Paired local extraction probe
+
+    python -m rag.tests.decisions.ceiling --seed 348971
+    python -m rag.tests.decisions.ceiling --seed 348971 --think
+    python -m rag.tests.decisions.ceiling --seed 348971 --model qwen3.5:4b
+    python -m rag.tests.decisions.ceiling --seed 348971 --graph
+
+The seed fixes twelve shuffled Arabic and English batch transactions. The direct probe checks event assignments. The graph probe checks the resulting amount and currency. Both 9B and 4B returned 12 correct assignments with thinking disabled. The 9B graph returned 12 correct amounts. With thinking enabled on 9B, seven direct completions hit the output limit and five requests failed. Concurrent index work affected resource availability. Treat this as a budget failure, not a model ranking or a latency comparison.
+
+The optional passage index and the prior retriever both found the expected source on all 59 existing retrieval cases with mean reciprocal rank 0.8534 in the paired local run. This shows parity on those questions. It does not establish an improvement on new documents or questions.
+
+Before a public release, an independent reviewer should retain the hidden answers and split by business process, workbook, time and language. Include compound requests, ambiguous amounts, unsupported facts, conflicting sources and hostile documents. Freeze the corpus, prompts, model digest and scoring rules before running the evaluation. Record per-family error types, unsupported claims, abstention, provider failures, tool calls and latency. Compare against a stronger model under the same constraints. A case seen while fixing code becomes a regression case.

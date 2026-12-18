@@ -32,6 +32,8 @@ from .settings import Settings
 from .workflow import run_turn
 from .session import Sessions, Snapshot
 from .chat_answers import calculated
+from .private_graph import private_turn, CashRequest
+from .runtime import Measurements, PublicCache, index_stamp, policy_context, watch_index
 
 WEB = Path(__file__).with_name("web")
 LOG = logging.getLogger("uvicorn.error")
@@ -58,6 +60,8 @@ class CompanyLookup(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
     profile: dict
     question: QuestionText
+    include_policy: bool = False
+    cash_request: CashRequest | None = None
     period_end: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     currency: str = Field(pattern="^[A-Z]{3}$")
     basis: str = Field(default="actual", min_length=1, max_length=50)
@@ -117,6 +121,10 @@ async def chat_events(run):
 
     def report_search(source):
         nonlocal last_source
+        if isinstance(source, dict):
+            if source.get("type") == "verified_calculation":
+                events.put_nowait({"type":"verified_calculation","text":source["text"]})
+            return
         if source != last_source:
             last_source = source
             events.put_nowait({"type": "search", "source": source})
@@ -125,7 +133,7 @@ async def chat_events(run):
         try:
             response = await run(report_search)
         except Exception:
-            LOG.exception("RAG chat request failed while streaming")
+            LOG.error("RAG chat request failed while streaming")
             response = JSONResponse({"detail": "الطلب ماكملش. جرّب تاني."}, status_code=500)
         events.put_nowait({"type": "result", "http_status": response.status_code, "data": json.loads(response.body)})
 
@@ -141,9 +149,10 @@ async def chat_events(run):
         await gather(task, return_exceptions=True)
 
 
-def create_app(*, settings: Settings | None = None, retriever=None, transport=None) -> FastAPI:
+def create_app(*, settings: Settings | None = None, retriever=None, transport=None, cash_engine=None) -> FastAPI:
     config = settings or Settings.load()
     sessions = Sessions()
+    metrics = Measurements()
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
@@ -162,8 +171,22 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
                 Ollama(config.ollama_url, config.planner_model, client)
                 if config.provider == "ollama" and config.planner_model else generator
             )
-            application.state.services = Services(config, library, planner, generator, client)
-            yield
+            client.public_cache = PublicCache()
+            client.indicator_cache = PublicCache()
+            application.state.services = Services(config, library, planner, generator, client, metrics)
+            application.state.private_capacity = BoundedSemaphore(2)
+            watcher=None
+            if retriever is None:
+                application.state.index_stamp=index_stamp(config.cache)
+                watcher=create_task(watch_index(application,config.cache,corpus_stats))
+            try:
+                yield
+            finally:
+                if watcher:
+                    watcher.cancel()
+                    await gather(watcher,return_exceptions=True)
+                await client.public_cache.close()
+                await client.indicator_cache.close()
 
     api = FastAPI(title="ESIS evidence chat", lifespan=lifespan, docs_url=None, redoc_url=None)
     api.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
@@ -171,7 +194,11 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
 
     @api.middleware("http")
     async def response_headers(request: Request, call_next):
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            LOG.error("FinChat request failed. No request contents retained.")
+            response = JSONResponse({"detail":"Request failed"},status_code=500)
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Content-Security-Policy"] = (
@@ -191,6 +218,9 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
     @api.get("/api/status")
     async def status(request: Request):
         return {
+            "passage_vectors": len(index.ids)
+            if (index := getattr(request.app.state.services.library, "passage_index", None)) is not None
+            else 0,
             "model": config.model,
             "provider": config.provider,
             "ready": await request.app.state.services.generator.ready(),
@@ -199,10 +229,30 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
             **request.app.state.corpus_stats,
         }
 
+    @api.get("/api/metrics")
+    async def measurements():
+        return metrics.summary()
+
+    @api.post("/api/feedback/{key}/{kind}")
+    async def feedback(request: Request, key: str, kind: str):
+        if request.headers.get("origin") != f"{request.url.scheme}://{request.url.netloc}":
+            raise HTTPException(403, "Local origin required")
+        if kind not in {"number", "source", "missing"} or not metrics.report(key, kind):
+            raise HTTPException(400, "Invalid or duplicate report")
+        return {"recorded": True}
+
+    @api.delete("/api/session")
+    async def forget(request: Request):
+        if request.headers.get("origin") != f"{request.url.scheme}://{request.url.netloc}":
+            raise HTTPException(403, "Local origin required")
+        sessions.entries.pop(request.headers.get("X-FinChat-Session", ""), None)
+        return {"deleted": True}
+
     @api.post("/api/company/evidence")
     async def private_evidence(request: Request):
         # Keep private workbook lookups out of planning, chat history, web and generation.
-        from .company_context import lookup_company, schedule_context
+        from .company_context import schedule_context
+
         origin = request.headers.get("origin")
         if origin and origin != f"{request.url.scheme}://{request.url.netloc}":
             raise HTTPException(403, "Use the local FinChat origin.")
@@ -220,8 +270,24 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
                 handler = schedule_context
             else:
                 selection = CompanyLookup.model_validate(data)
-                handler = lookup_company
+
+                async def official():
+                    return await policy_context(request.app.state.services)
+
+                capacity = request.app.state.private_capacity
+                if capacity.locked():
+                    raise HTTPException(429, "Busy", headers={"Retry-After": "5"})
+                async with capacity:
+                    return await private_turn(
+                        selection.model_dump(exclude={"include_policy", "cash_request"}),
+                        policy=official if selection.include_policy else None,
+                        cash_request=selection.cash_request,
+                        cash_engine=cash_engine,
+                        library=request.app.state.services.library,
+                    )
             return await run_in_threadpool(handler, **dict(selection))
+        except TimeoutError:
+            raise HTTPException(504, "Company lookup timed out") from None
         except (ValueError, TypeError, AttributeError, IndexError, KeyError, ArithmeticError, RecursionError):
             raise HTTPException(422, "Review the company profile and period selection.") from None
 
@@ -242,6 +308,7 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
         if payload.country not in COUNTRY_TERMS and payload.country not in economy_catalog():
             raise HTTPException(422, "اختار بلد من البيانات المتاحة.")
 
+        services = request.app.state.services
         snapshot = None
         if payload.session is not None:
             snapshot = sessions.get(payload.session) if payload.session else Snapshot()
@@ -251,6 +318,33 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
             payload.pending_clarification = snapshot.pending
 
         async def run(report_search):
+            try:
+                response = await dispatch(report_search)
+                if not isinstance(response, JSONResponse) or response.status_code != 200:
+                    metrics.counts[f"http.{response.status_code}"] += 1
+                    return response
+                data = json.loads(response.body)
+                from .response_policy import annotate
+
+                annotate(data, services, request_id, payload.question)
+                metrics.record(request_id, data["route"], data["status"])
+                if payload.session and data.get("context_update", {}).get("session") not in {
+                    None,
+                    payload.session,
+                }:
+                    sessions.entries.pop(payload.session, None)
+                return JSONResponse(data, headers={"X-Request-ID": request_id})
+            finally:
+                metrics.timing("turn", monotonic() - started)
+
+        async def dispatch(report_search):
+            from .response_policy import boundary
+
+            if refusal := boundary(payload.question):
+                return JSONResponse(refusal)
+            if snapshot and (remembered := snapshot.verified_result(payload.question)):
+                remembered["context_update"] = {"session": sessions.put(snapshot)}
+                return JSONResponse(remembered)
             if snapshot and snapshot.expense and (text := snapshot.expense.recall(payload.question)):
                 answer = calculated(text, "", "opening_balance")
                 answer["calculation"] = snapshot.expense.calculation()
@@ -258,10 +352,19 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
                 return JSONResponse(answer, headers={"X-Request-ID": request_id})
             capacity = request.app.state.capacity
             if capacity.locked():
-                return JSONResponse({"error":{"code":"busy","message":"السيرفر مشغول. حاول تاني بعد لحظات."}},
-                                    status_code=429, headers={"Retry-After":"5","X-Request-ID":request_id})
+                from .concepts import glossary
+
+                ar = bool(re.search(r"[ء-ي]", payload.question))
+                if definition := glossary(payload.question, request.app.state.services.library, ar):
+                    return JSONResponse(definition)
+                metrics.counts["busy"] += 1
+                return JSONResponse(
+                    {"error": {"code": "busy", "message": "السيرفر مشغول. حاول تاني بعد لحظات."}},
+                    status_code=429,
+                    headers={"Retry-After": "5", "X-Request-ID": request_id},
+                )
             async with capacity:
-                return await respond(request, payload, started, request_id, report_search, snapshot)
+                return await respond(request, payload, started, request_id, report_search, snapshot, services)
 
         accepts_events = any(
             value.strip().lower() == CHAT_EVENTS for value in request.headers.get("accept", "").split(",")
@@ -271,7 +374,7 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
                                      headers={"X-Request-ID": request_id, "X-Accel-Buffering": "no"})
         return await run(lambda source: None)
 
-    async def respond(request: Request, payload: ChatInput, started: float, request_id: str, report_search, snapshot):
+    async def respond(request: Request, payload: ChatInput, started: float, request_id: str, report_search, snapshot, services):
         # A short confirmation belongs to the active question, even when it also matches small talk.
         confirming = (payload.previous_questions and payload.pending_clarification
                       and BUDGET_CONFIRMATION.fullmatch(normalize_conversation(payload.question)))
@@ -302,7 +405,7 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
         try:
             async with timeout(CHAT_DEADLINE):
                 result = await run_turn(
-                    request.app.state.services, payload.question, payload.country, previous, pending, report_search
+                    services, payload.question, payload.country, previous, pending, report_search
                 )
                 turn = result["turn"]
                 if code := result.get("error"):

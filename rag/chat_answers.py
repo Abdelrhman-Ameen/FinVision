@@ -20,6 +20,8 @@ def citation(number: int, record: dict) -> dict:
         "title": record["title"],
         "url": record["source"],
         "origin": record["origin"],
+        **({"authority":record["authority"]} if record.get("authority") else {}),
+        **({"indicator": record["indicator"]} if "indicator" in record else {}),
         "kind": record["kind"],
         "published": record.get("published"),
         "locator": record["locator"],
@@ -118,6 +120,8 @@ def complete_answer(state: ChatState, draft, records, route, related=None):
         answer["blocks"] = arithmetic["blocks"] + answer["blocks"]
         answer["route"] = "calculation_and_retrieval"
         answer["operation"] = arithmetic["operation"]
+        if state.get("receipt"):
+            answer["calculation"] = state["receipt"]
         answer["limitations"] = " ".join(filter(None, (arithmetic["limitations"], answer["limitations"])))
         if draft.status == "insufficient" or arithmetic["status"] != "answered":
             answer["status"] = "partial" if answer["blocks"] else "insufficient"

@@ -214,6 +214,10 @@ class HybridRetriever:
         self.indexed_records, self.representatives = semantic_records(self.database)
         with np.load(active / VECTORS, allow_pickle=False) as index:
             revision = str(index["revision"].item())
+        from .passage_index import FILE, PassageIndex
+        self.revision = revision
+        self.generation = active
+        self.passage_index = PassageIndex(active, revision) if (active / FILE).is_file() else None
         self.vectors = load_vectors(active / VECTORS, self.representatives, revision)
         self.by_id = {record["id"]: record for record in self.representatives}
         self.encoder = LocalEmbeddings(cache / "model")
@@ -370,6 +374,14 @@ class HybridRetriever:
                 identifier = lexical_by_source.get(source["document_id"], source["id"])
                 contextual.setdefault(identifier, source)
                 combined[identifier] += 1.0 / (24 + rank)
+        if self.passage_index is not None:
+            for rank, row in enumerate(self.passage_index.find(self.database, queries), 1):
+                contextual[row["id"]] = row
+                # Page similarity should refine a source hit without displacing a
+                # directly matched curated fact solely because a book has more pages.
+                weight = 1.1 if not use_decision_profile else .55
+                if row["id"] not in combined or not use_decision_profile:
+                    combined[row["id"]] += weight / (24 + rank)
         best = sorted(
             combined,
             key=lambda identifier: (

@@ -164,6 +164,8 @@ async def search_public(state: ChatState, runtime: Runtime[Services]):
             deps.web_client, config.web_search, alternative or search.query, key=config.ollama_search_key
         )
     except WebSearchUnavailable:
+        if deps.metrics:
+            deps.metrics.counts["search.unavailable"]+=1
         if alternative:
             return {"web_records": [], "retried": True}
         note = "بحث الويب غير متاح دلوقتي." if state["arabic"] else "Web search is temporarily unavailable."
@@ -218,6 +220,7 @@ async def search_public(state: ChatState, runtime: Runtime[Services]):
                   else current_cpi(web_records, state["turn"].question, arabic))
     if notice:
         text, record = notice
+        record = dict(record, authority="official_release")
         official = Draft(
             status="partial" if public_context.guidance else "answered",
             blocks=[AnswerBlock(text=text, citations=[1])],
@@ -304,6 +307,7 @@ async def verify_web(state: ChatState, runtime: Runtime[Services]):
         )
     except GenerationProblem:
         proposed = insufficient("")
+    original_count=len(proposed.blocks)
     proposed = guard_draft(proposed, evidence, lookup_question if factual_request else query, country, arabic)
     checked = proposed
     if proposed.blocks:
@@ -318,6 +322,9 @@ async def verify_web(state: ChatState, runtime: Runtime[Services]):
             lookup=mode in {"look_up", "source_brief"},
         )
 
+    if deps.metrics and original_count:
+        deps.metrics.counts["verification.web.blocks"]+=original_count
+        deps.metrics.counts["verification.web.removed"]+=original_count-len(checked.blocks)
     return retry_or_finish(state, checked, evidence)
 
 

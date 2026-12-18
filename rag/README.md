@@ -10,6 +10,10 @@ See the [local setup and test commands](../HOW_TO_RUN.md). The [chat request sta
 
 The separate [company evidence endpoint](../docs/company-profile.md#finchat-handoff) reads reviewed annual figures and selected numeric schedule entries locally. It does not send uploads to the chat generator or web search. In the chat page attach a reviewed `finvision.company.v1` JSON export, check the reporting period and ask for a line item. The selector defaults to the latest actual period when available. The response links the amount to workbook cells. Detach the file to return to public chat. A rejected file disables submission until replaced or detached. Switching modes clears the public session token. Raw spreadsheets must go through the importer first.
 
+For a calculation, ask for working capital, current ratio or net profit margin. Every operand must be reviewed for one period, currency and basis. A separate [private graph](private_graph.py) can join the result with an approved local cash method. The policy checkbox also requests a fixed public CBE topic. It is off by default and sends no company fields, user text or identifiers. Neither the local method nor a policy rate predicts the company's funding terms.
+
+The team backend can pass its synchronous cash function to `create_app(cash_engine=...)` and include `cash_request` from the [shared contract](../contracts/openapi.json) in the company POST. It takes integer piastres and consecutive months immediately after the selected period. Opening cash must match reviewed closing cash when supplied. Only reconciled live baseline and scenario paths are accepted. Missing schedules, fixtures, unavailable engines and failed reconciliation never create a projected shortfall. The standalone UI has no monthly schedule editor. The team engine and authentication must be connected by the host before shared use.
+
 ## FinChat architecture roadmap
 
 These stages describe FinChat only. The repository-wide MVP milestones follow a separate schedule.
@@ -33,7 +37,16 @@ FastAPI validates the request and handles simple greetings. A verified opening b
 ```mermaid
 flowchart TD
     U[FinChat] -->|Reviewed company JSON| X[Local evidence endpoint]
-    X --> Y[Amount and source cells]
+    X --> H[Validate profile scope and optional schedule]
+    H --> Y[Reviewed cells and Decimal calculations]
+    H --> J[Reconcile optional host cash scenarios]
+    H --> K[Read approved local method]
+    H -->|Explicit opt-in only| Z[Fixed public CBE request]
+    Y --> FUSE[Join typed private results and report gaps]
+    J --> FUSE
+    K --> FUSE
+    Z --> FUSE
+    FUSE --> UI[Display with sources and limitations]
     U -->|Public question| Q[Check short-lived session]
     Q --> R[Resolve context and missing inputs]
     R -->|Exact glossary request| A
@@ -69,6 +82,8 @@ flowchart TD
     D -->|Direct answer| A
     L -->|Book or evidence card| A
     F -->|Supported| A
+    A -->|Verified calculation or pending question| Q
+    A --> UI
 ```
 
 <details>
@@ -88,17 +103,17 @@ python -m pytest -q rag/tests/test_workflow.py
 <details>
 <summary>State, privacy and failures</summary>
 
-- [Typed state](chat_state.py) lasts for one request. The retriever, provider clients and settings travel through runtime context. FinChat uses no graph checkpointer and disables LangSmith tracing for each invocation. The browser starts with `session: ""` and sends the opaque token returned in `context_update.session` on subsequent turns. [Server snapshots](session.py) include up to three prior questions, the pending prompt and a typed opening expense when known. They expire after 30 minutes or earlier on eviction from the 512-entry process-local cache. Tokens are bearer capabilities. An expired token produces HTTP 409. Clients omitting the session field can still supply their own short history.
+- [Typed state](chat_state.py) lasts for one request. The retriever, provider clients and settings travel through runtime context. FinChat uses no graph checkpointer and disables LangSmith tracing for each invocation. The browser starts with `session: ""` and sends the opaque token returned in `context_update.session` on subsequent turns. [Server snapshots](session.py) include up to three prior questions, the pending prompt, a typed opening expense when known and the latest eligible calculation receipt. Only validated Python outputs can become receipts. Earlier messages remain untrusted context. An explicit request such as **show my last calculation** can recall a receipt. A new topic clears it. Snapshots expire after 30 minutes or earlier on eviction from the 512-entry process-local cache. Tokens are bearer capabilities. An expired token produces HTTP 409. Clients omitting the session field can still supply their own short history.
 - [Web policy](web_workflow.py) checks the setting, evidence gap and public scope before search. An unsupported public brief may try one distinct, screened query. Both attempts apply source filters. A failed second attempt retains the original evidence for the publication fallback.
 - [Answer assembly](chat_answers.py) combines computed blocks with cited evidence. An unsuccessful generation can still return a verified calculation. A provider error without a usable fallback retains its HTTP error code.
-- The graph has a 45-second deadline and a shared limit of three model requests including retries. Four chat turns can run concurrently per process. Excess turns receive HTTP 429 with Retry-After. JSON and NDJSON clients use the same graph. Only search progress and the final result reach the browser. Cancelling the stream cancels the graph task.
+- The graph has a 45-second deadline and a shared limit of three model requests including retries. Four chat turns can run concurrently per process. Excess turns receive HTTP 429 with Retry-After. JSON and NDJSON clients use the same graph. Ollama streams draft tokens to the server. Incomplete drafts are discarded. Browser events expose search progress, an optional verified calculation before research finishes and the final result. Raw model text stays behind verification. Cancelling the stream cancels the graph task.
 - The private company evidence endpoint bypasses the chat graph. Public chat still uses the configured provider, so keep private figures out of public prompts.
 
 </details>
 
 ## What happens to a question
 
-When enabled, the semantic planner reads the question, recent turns and a numbered list of amounts found verbatim in the input. It selects calculation, research or both. Python validates the operand references and applies the calculation. A computed block uses the user's figures and has no external citation. A mixed answer keeps the computed result and attaches references to the research blocks. For a single [purchase and sale](transactions.py), Qwen links clause IDs to events. Python checks all amounts, distinguishes capital from fees and calculates with Decimal. The result includes the formula, inputs and currency. Unsold inventory with an uncertain fate, mixed currencies and unclear unit prices require clarification. Multiple lots, partial spoilage and inventory valuation need additional rules. Other legacy calculations may still return text only.
+When enabled, the semantic planner reads the question, recent turns and a numbered list of amounts found verbatim in the input. It selects calculation, research or both. Python validates the operand references and applies the calculation. A computed block uses the user's figures and has no external citation. A mixed answer keeps the computed result and attaches references to the research blocks. For a single [purchase and sale](transactions.py), Qwen links clause IDs to events. Python checks all amounts, distinguishes capital from fees and calculates with Decimal. The result includes the formula, inputs and currency. Unsold inventory with an uncertain fate, mixed currencies and unclear unit prices require clarification. An explicit split between spoiled and retained units must conserve the purchased quantity. The receipt carries retained units at cost. Multiple lots, salvage value and alternative inventory valuation need additional rules. Other legacy calculations may still return text only.
 
 Focused research covers small shops, food outlets and local services in Egypt. The retail cards in the knowledge base cover demand, location, pricing, inventory, cash, payments, channels, regulation, tax, staffing, customers, food operations and suppliers. Published Egyptian data offers local context. Cross-market operating methods come with their applicability limits. Wider questions still use the general index.
 
@@ -109,11 +124,11 @@ The Ollama example uses `RAG_WEB_SEARCH=auto`. Existing installations must set i
 
 For a single named country, future year and explicit IMF GDP request, the graph can read [IMF DataMapper](https://www.imf.org/external/datamapper/) directly. It sends only fixed dataset paths and a country code. The graph checks the WEO edition, series, unit, country and year before presenting nominal GDP in billions of current US dollars (NGDPD), per capita GDP in current US dollars (NGDPDPC) or annual real GDP growth (NGDP_RPCH). Missing measures stay missing. For Egypt, current urban annual CPI and policy decisions require dated official evidence. Older releases cannot be promoted by general generation on those routes. Disabling web lookup also disables these calls.
 
-Opening a shop with a stated budget starts a local cost checklist. The session tracks the pending question so a confirmation can advance to setup or stock costs. No local price estimate is inferred. Qwen can also select relevant operating methods from a bounded catalogue of reviewed cards. These display the existing text with its sources and limitations. Generated claims still go through citation checks.
+Recognizing a new business with a stated budget starts a local cost checklist. The session tracks the pending question so a confirmation can advance to setup or stock costs. No local price estimate is inferred. Qwen can also select relevant operating methods from a bounded catalogue of reviewed cards. These display the existing text with its sources and limitations. Generated claims still go through citation checks.
 
 1. The server handles standalone greetings, thanks, and other recognized conversational turns directly in Arabic or English. These replies skip retrieval and generation. A greeting with a business question continues to evidence lookup. Follow-ups can reuse the last substantive question.
-2. It retrieves with SQLite FTS5 across the passage text and cosine similarity over the 384-dimensional source embeddings, using `intfloat/multilingual-e5-small` on the CPU. It combines the rankings and keeps one passage per publication, with a preference for matching country evidence. Book queries can search the page-level text directly.
-3. The configured model receives a bounded set of evidence excerpts, the question and short question history, and returns structured text blocks with numbered sources. The server validates the structure and checks every citation against the evidence included in that request. It supplies the actual source links, dates and attribution.
+2. It combines optional overlapping publisher passage vectors with SQLite FTS5 across the passage text and cosine similarity over the 384-dimensional source embeddings, using `intfloat/multilingual-e5-small` on the CPU. It combines the rankings and keeps one passage per publication, with a preference for matching country evidence. Book queries can search the page-level text directly.
+3. The configured model receives a bounded set of evidence excerpts, the question and short question history, and returns structured text blocks with numbered sources. The server validates the structure and checks every citation against the evidence included in that request. It supplies the actual source links, dates and attribution. For generated claims on the reviewed path, sentence decisions share one verification request. All parts of a block must survive together. Evidence windows, units, scope and periods constrain the review. Model verification can still be wrong.
 4. For supported questions about a specific historical year, it looks up the annual observation and cites the original WDI series. For selected Egyptian figures, it can cite the dated Central Bank or Ministry of Planning release. It gives a coverage message and official reference for values outside the snapshots.
 
 The local page holds displayed messages in memory and keeps the session token in tab storage when available. Reloading can recover follow-up context without restoring the transcript. In Ollama mode, generation requests go to the loopback server. In Gemini mode, questions and evidence excerpts go to Gemini, so use public or non-sensitive questions. The local index contains published evidence and annual data. [Embedding model card](https://huggingface.co/intfloat/multilingual-e5-small) · [Gemini structured output](https://aistudio.google.com/docs/structured-output)
@@ -137,7 +152,13 @@ The API tests simulate Gemini, Ollama and web responses and verify source links,
 
 For a live smoke test, ask whether an Egyptian study compared loans and grants for small businesses and check that the answer opens the study in the sources panel. With web search enabled, run `rag/tests/decisions/benchmark.py` with `--cases rag/tests/decisions/web_search_holdout.txt` to compare local, web and clarification routes.
 
-Public corpus rebuilds stage the SQLite evidence and vector files together before changing the active index pointer. A running server keeps its current public snapshot until restarted. Previous public index generations are retained for readers using those snapshots.
+Public corpus rebuilds stage the SQLite evidence and vector files together before changing the active index pointer. Use `python -m rag passages` after `python -m rag prepare` to add the optional dense index. It uses windows of up to 685 characters with 100 characters of overlap. Budget time for local encoding and memory for both generations during a refresh. The running server checks the active pointer and passage file every 30 seconds, validates the replacement and swaps readers only after a stable load. This does not schedule upstream data collection. Previous public index generations are retained for readers using those snapshots.
+
+## Operational limits
+
+- Ollama may retry one temporary transport failure when the three-call budget leaves room for verification. Repeated failures suspend local inference briefly. Independent public caches coalesce identical approved lookups. TTLs are 90 seconds for public topics, five minutes for configured releases and one hour for IMF API paths. The release date and scope still need to pass their own checks.
+- Responses include block types, source IDs, publication metadata, local code hashes and an index revision when available. Metrics aggregate timings and counters in memory. A feedback click records one category per retained answer ID. It stores no question and cannot reconstruct a regression case. Reproduce a reported problem with synthetic data before adding a test.
+- This loopback build has no durable audit log, end-user identity, tenant access policies, external telemetry, contracted search capacity or production inference benchmark. Keep deployment gated on the host's authenticated authorization, encrypted transport and storage, retention, abuse limits, independent evaluation and load testing. Do not expose the local service to real company traffic.
 
 ## Local API
 
@@ -146,6 +167,9 @@ Public corpus rebuilds stage the SQLite evidence and vector files together befor
 | `GET /` | Chat interface |
 | `GET /api/status` | Index size, configured provider and model, and generator readiness |
 | `POST /api/chat` | JSON with `question`, optional `session` or legacy `previous_questions` and optional ISO-3 `country` |
-| `POST /api/company/evidence` | Local lookup in a reviewed company profile |
+| `POST /api/company/evidence` | Local company evidence and optional reconciled scenario inputs |
+| `DELETE /api/session` | Remove the local session using the same origin and X-FinChat-Session header |
+| `GET /api/metrics` | Per-process counts and latency percentiles over the latest 1,000 samples per stage |
+| `POST /api/feedback/{id}/{kind}` | Same-origin report for number, source or missing evidence |
 
 The server binds to loopback. A public deployment needs its own authentication, quota controls, live-source policies and review of how user data is handled.

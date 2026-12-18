@@ -214,6 +214,9 @@ def official_policy_decision(records, arabic, today=None):
     if not decisions:
         return None
     day, record, action = max(decisions, key=lambda decision: decision[0])
+    if any(d==day and (other["change"],other["points"])!=(action["change"],action["points"])
+           for d,_,other in decisions):
+        return None
     move = action["change"]
     rate = POLICY_RATES.search(record["text"])
     if arabic:
@@ -395,6 +398,15 @@ def _publication_date(value):
     return None
 
 
+# An additional quarantine signal for common instruction injection. The actual
+# boundary is that documents have no tool permissions or private context.
+_UNTRUSTED_DIRECTIVE = re.compile(
+    r"(?:ignore|disregard|override)\s+(?:all\s+)?(?:previous|prior|system|above)\s+(?:instructions|prompts?|rules)"
+    r"|<\|(?:im_start|system|assistant|endoftext)\|>|(?:reveal|print|output)\s+(?:the |your )?system prompt"
+    r"|(?:تجاهل|انس[ى]?|تخطي)\s+(?:كل |جميع )?(?:التعليمات|الاوامر|الأوامر)\s+السابقة", re.I,
+)
+
+
 def _records(results):
     records = []
     seen = set()
@@ -405,6 +417,8 @@ def _records(results):
         title = " ".join(item["title"].split())[:240]
         excerpt = item["content"].strip()[:1650]
         if not url or url in seen or not title or not excerpt:
+            continue
+        if _UNTRUSTED_DIRECTIVE.search(title + " " + excerpt):
             continue
         seen.add(url)
         published = _publication_date(item.get("published"))
@@ -524,7 +538,13 @@ async def search_web(client, provider, query, *, key=""):
     topic = public_topic(query)
     if not topic:
         raise WebSearchUnavailable
-    return await _send_public(client, provider, topic, key)
+    cache = getattr(client, "public_cache", None)
+    if cache is None:
+        return await _send_public(client, provider, topic, key)
+    # Validate before constructing the cache key. Fixed releases have their own expiry checks.
+    projection = topic.render()
+    return await cache.get((provider, projection), lambda: _send_public(client,provider,topic,key),
+                           300 if topic.official is not None else 90)
 
 
 async def _send_public(client, provider, topic: PublicTopic, key):
@@ -625,6 +645,13 @@ def imf_gdp_request(question):
 
 
 async def _imf_data(client, path):
+    cache = getattr(client, "indicator_cache", None)
+    if cache is None:
+        return await _fetch_imf(client,path)
+    return await cache.get(("IMF",path),lambda: _fetch_imf(client,path),3600)
+
+
+async def _fetch_imf(client, path):
     async with client.stream("GET", IMF_API + path, follow_redirects=False) as response:
         response.raise_for_status()
         body = bytearray()
@@ -650,7 +677,7 @@ async def imf_projection(client, country, year, series, arabic):
                 or type(value) not in (int, float) or not math.isfinite(value)
                 or (series in {"NGDPD","NGDPDPC"} and value <= 0)):
             return None
-    except (TimeoutError, httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError):
+    except (WebSearchUnavailable, TimeoutError, httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError):
         return None
     place = geography_label(country, arabic)
     if series == "NGDPDPC":
@@ -669,5 +696,8 @@ async def imf_projection(client, country, year, series, arabic):
         "url": IMF_API + f"{series}/{country}", "title": f"IMF · {edition} · {series}",
         "content": f"{country} · {year} · {series} = {value} · {GDP_UNITS[series]} · {edition}",
     }])[0]
-    record.update(locator=f"{series} / {country} / {year}", publisher="IMF")
+    record.update(locator=f"{series} / {country} / {year}", publisher="IMF",
+                  indicator=dict(country=country,series=series,period=year,edition=edition,
+                                 unit=GDP_UNITS[series],currency=None if series=="NGDP_RPCH" else "USD",
+                                 price_basis="real growth" if series=="NGDP_RPCH" else "current"))
     return f"{text} {edition}.", record

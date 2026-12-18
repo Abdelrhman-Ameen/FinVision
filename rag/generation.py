@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 import json
+from time import monotonic
 import re
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
@@ -335,6 +336,8 @@ class Ollama:
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._/-]*:[a-zA-Z0-9._-]+", model) or "cloud" in model.casefold():
             raise ValueError("OLLAMA_MODEL must be a local model name with an explicit tag")
         self.base = f"{url.scheme}://{url.netloc}"
+        self.failures=0
+        self.retry_after=0.0
         self.model = model
         self.client = client
 
@@ -354,7 +357,7 @@ class Ollama:
         ]
         body = {
             "model": self.model,
-            "stream": False, "think": False,
+            "stream": True, "think": False,
             "messages": [
                 {"role": "system", "content": answer_instructions(context)},
                 {"role": "user", "content": prompt_input(question, previous, evidence, context)},
@@ -420,8 +423,63 @@ class Ollama:
         return draft
 
     async def complete(self, body: dict) -> str:
+        if monotonic() < self.retry_after:
+            raise GenerationProblem("ollama_unavailable")
+        try:
+            try:
+                result = await self._complete(body)
+            except GenerationProblem as first:
+                # Retry a transient local transport failure only with budget to spare.
+                # Leave one call for verification and never retry a timeout or invalid output.
+                if first.code != "ollama_unavailable" or (remaining_calls() or 0) < 2:
+                    raise
+                from asyncio import sleep
+
+                await sleep(0.25)
+                result = await self._complete(body)
+        except GenerationProblem as error:
+            if error.code in {"ollama_timeout", "ollama_unavailable"}:
+                self.failures += 1
+                if self.failures >= 3:
+                    self.retry_after = monotonic() + 20
+            raise
+        self.failures = 0
+        return result
+
+    async def _draft_stream(self, body):
+        """Consume Ollama's token stream locally. Only reviewed text may reach the browser."""
+        parts = []
+        size = 0
+        async with self.client.stream("POST", f"{self.base}/api/chat", json=body, timeout=90.0) as response:
+            if response.status_code == 404:
+                raise GenerationProblem("ollama_model_missing")
+            if response.is_error:
+                raise GenerationProblem("ollama_unavailable")
+            try:
+                async for line in response.aiter_lines():
+                    if not line:
+                        continue
+                    size += len(line)
+                    if size > 2_000_000:
+                        break
+                    event = json.loads(line)
+                    chunk = event["message"]["content"]
+                    if type(event["done"]) is not bool or not isinstance(chunk, str):
+                        break
+                    parts.append(chunk)
+                    if event["done"]:
+                        if event.get("done_reason") == "stop":
+                            return "".join(parts)
+                        break
+            except (KeyError, TypeError, ValueError) as exc:
+                raise GenerationProblem("incomplete_generation") from exc
+        raise GenerationProblem("incomplete_generation")
+
+    async def _complete(self, body: dict) -> str:
         try:
             charge_call()
+            if body.get("stream"):
+                return await self._draft_stream(body)
             response = await self.client.post(f"{self.base}/api/chat", json=body, timeout=90.0)
         except httpx.TimeoutException as exc:
             raise GenerationProblem("ollama_timeout") from exc

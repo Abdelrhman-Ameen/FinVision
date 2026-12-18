@@ -20,6 +20,8 @@ class Lot(BaseModel):
     sold: str
     sale_unit_price: str
     expenses: list[str] = Field(max_length=8)
+    discarded_units: str | None = None
+    retained_units: str | None = None
     capital: list[str] = Field(max_length=1)
     stock_clause: int = Field(ge=0)
     disposition: Literal["discarded", "retained", "unknown", "mixed"]
@@ -59,6 +61,10 @@ def is_lot(q):
 
 def clarify(ar, topic):
     prompts = {
+        "units": (
+            "كمية الشراء والبيع بوحدات مختلفة. وضّح الكميتين وسعر كل وحدة بنفس مقياس الوزن أو العدد.",
+            "The purchase and sale use different units. Restate quantities and prices using one unit.",
+        ),
         "stock": (
             "الباقي اتلف كله، ولا لسه عندك مخزون سليم؟ لو فيه مخزون، وضّح الكمية السليمة والتالفة.",
             "How much of the remainder was discarded and how much is still inventory?",
@@ -97,6 +103,9 @@ def evaluate_lot(lot, amounts, q):
         return clarify(ar, "basis")
     keys = ("purchased", "purchase_unit_price", "sold", "sale_unit_price")
     supplied = [raw[k] for k in keys] + lot.expenses + lot.capital
+    split = lot.discarded_units is not None and lot.retained_units is not None
+    if split:
+        supplied.extend([lot.discarded_units, lot.retained_units])
     known = Counter(str(a.value) for a in amounts)
     currencies = {a.currency for a in amounts if a.currency}
     if (
@@ -112,11 +121,21 @@ def evaluate_lot(lot, amounts, q):
     if quantities - Counter(str(a.value) for a in amounts if not a.currency):
         return clarify(ar, "basis")
     n, buy, m, sell = [Decimal(raw[k]) for k in keys]
-    if n <= 0 or m > n:
+    if n <= 0 or m > n or not currencies:
         return clarify(ar, "basis")
     if n == m and (lot.stock_clause or any(LOSS_STATEMENT.fullmatch(x) for x in clauses(q).values())):
         return clarify(ar, "stock")
-    if n != m:
+    damaged = n - m
+    retained = Decimal(0)
+    if split:
+        damaged, retained = Decimal(lot.discarded_units), Decimal(lot.retained_units)
+        if (
+            damaged + retained + m != n
+            or n == m
+            or re.search(r"\b(?:if|might|maybe|not|لو|ممكن|مش|يمكن)\b", normalize(q), re.I)
+        ):
+            return clarify(ar, "stock")
+    elif n != m:
         evidence = clauses(q).get(lot.stock_clause, "")
         if not evidence or evidence not in normalize_amounts(q):
             return clarify(ar, "stock")
@@ -134,10 +153,10 @@ def evaluate_lot(lot, amounts, q):
         ):
             return clarify(ar, "stock")
     fees = sum(map(Decimal, lot.expenses), Decimal(0))
-    profit = m * sell - n * buy - fees
+    profit = m * sell - (m + damaged) * buy - fees
     code = next(iter(currencies), "")
     unit = currency_name(code, ar) if code else ("وحدة نقدية" if ar else "monetary units")
-    equation = f"({m} × {sell}) − ({n} × {buy}) − {fees} = {profit} {unit}"
+    equation = f"({m} × {sell}) − ({m + damaged} × {buy}) − {fees} = {profit} {unit}"
     text = (
         f"نتيجة الدفعة قبل أي مصاريف تانية {equation}."
         if ar
@@ -149,7 +168,17 @@ def evaluate_lot(lot, amounts, q):
         "value": str(profit),
         "currency": code,
         "inputs": raw,
-        "formula": "sold * sale_unit_price - purchased * purchase_unit_price - sum(expenses)",
+        "formula": "sold × sale_unit_price − (sold + discarded) × purchase_unit_price − expenses",
+        "inventory": {
+            "discarded": str(damaged),
+            "retained": str(retained),
+            "carrying_cost": str(retained * buy),
+        },
+        "assumptions": [
+            "المتبقي السليم مخزون بسعر الشراء. التالف بلا قيمة ومصاريف الدفعة المذكورة مخصومة بالكامل."
+            if ar
+            else "Unsold usable inventory stays at cost. Loss has no salvage value and all stated fees are expensed."
+        ],
     }
     return answer
 
@@ -165,12 +194,16 @@ UNCERTAIN = re.compile(
 )
 
 
+class UnitMismatch(ValueError):
+    """Quantities cannot be reconciled without conversion."""
+
+
 def bind_events(links, parts):
     """Only bind real clause IDs with unambiguous quantities and unit prices."""
     event_ids = [links.purchase_clause, links.sale_clause, *links.expense_clauses, *links.capital_clauses]
     if len(event_ids) != len(set(event_ids)) or not set(event_ids) <= parts.keys():
         raise ValueError("Unknown or repeated event")
-    if links.stock_clause and links.stock_clause not in parts:
+    if links.stock_clause and (links.stock_clause not in parts or links.stock_clause in event_ids):
         raise ValueError("Unknown inventory event")
 
     def amounts(i):
@@ -192,6 +225,12 @@ def bind_events(links, parts):
                 raise ValueError("Ambiguous price position")
             if markers[0]:
                 values.reverse()
+        if not re.search(
+            r"بسعر|سعر|(?:لل|ال)(?:وحده|واحده?|قطعه|كيلو|علبه|كرتونه|قرص|عبوه)\b|each\b|apiece\b|per\s+\w+|@\s*\d",
+            parts[i],
+            re.I,
+        ):
+            raise ValueError("No explicit unit price")
         if re.search(r"اجمالي|المجموع|جمله|total|altogether|in all", parts[i], re.I):
             raise ValueError("Total is not a unit price")
         return [str(a.value) for a in values]
@@ -217,7 +256,7 @@ def bind_events(links, parts):
         return "kg" if name in ("كيلوجرام", "كجم", "كيلو") else name
 
     if unit(purchase) and unit(sale) and unit(purchase) != unit(sale):
-        raise ValueError("Incompatible quantity units")
+        raise UnitMismatch("Incompatible quantity units")
     n, buy = priced(links.purchase_clause)
     m, sell = priced(links.sale_clause)
     for i in links.expense_clauses:
@@ -230,6 +269,10 @@ def bind_events(links, parts):
     for i in links.capital_clauses:
         if not re.search(r"معايا|ميزاني|راس ?مال|budget|capital", parts[i], re.I):
             raise ValueError("Unverified capital")
+    assigned = set(event_ids)
+    for i in parts.keys() - assigned:
+        if amounts(i):
+            raise ValueError("Unassigned financial quantity")
     disposition = links.disposition
     stock_id = links.stock_clause
     # A complete affirmative statement of loss is stronger than a missing model label.
@@ -256,6 +299,20 @@ async def compute_lot(model, question):
     if not 4 <= len(a) <= 13:
         return clarify(ar, "basis")
     parts = clauses(question)
+    inventory = {}
+    for i, part in list(parts.items()):
+        for role, pattern in (
+            ("discarded_units", r"(?:discarded|spoiled|damaged|تالف|تلف|باظ)"),
+            ("retained_units", r"(?:retained|in stock|remaining|سليم|مخزون|باقي)"),
+        ):
+            if re.fullmatch(rf"(?:{pattern}\s+\d+|\d+\s+{pattern})", part, re.I):
+                values = collect_amounts(part, [])
+                if role in inventory or len(values) != 1:
+                    return clarify(ar, "stock")
+                inventory[role] = str(values[0][1].value)
+                del parts[i]
+    if len(inventory) == 1:
+        return clarify(ar, "stock")
     data = json.dumps({"clauses": parts}, ensure_ascii=False)
     schema = LotLinks.model_json_schema()
     for field in schema["properties"].values():
@@ -266,9 +323,14 @@ async def compute_lot(model, question):
         output = await model.structured(INSTRUCTIONS, data, schema)
         links = LotLinks.model_validate_json(output)
         lot = bind_events(links, parts)
+        if inventory:
+            lot = lot.model_copy(update={**inventory, "disposition": "mixed"})
+    except UnitMismatch:
+        return clarify(ar, "units")
     except ValueError:
         return clarify(ar, "basis")
     result = evaluate_lot(lot, a, question)
     if "calculation" in result:
         result["calculation"]["events"] = links.model_dump()
+        result["calculation"]["spans"] = [amount.literal for amount in a]
     return result

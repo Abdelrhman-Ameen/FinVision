@@ -456,3 +456,10 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .company-picker:focus-within { outline: 2px solid var(--accent); }
 #profile-period { max-width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
 #profile-note { overflow-wrap: anywhere; }
+
+.block-type {display:block;font-size:.76rem;color:inherit;opacity:.8;margin-block:.65rem .25rem}
+.feedback,.receipt {font-size:.82rem;margin-block:.55rem;overflow-wrap:anywhere}
+.feedback summary,.receipt summary {cursor:pointer;opacity:.8}
+.feedback button {border:1px solid currentColor;color:inherit;background:none;border-radius:.5rem;padding:.3rem .55rem;margin:.3rem .1rem;cursor:pointer}
+#policy-option {font-size:.8rem;line-height:1.6}
+#policy-option input {vertical-align:middle;accent-color:#7096ed}

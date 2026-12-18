@@ -3,6 +3,7 @@
 from collections import OrderedDict
 from dataclasses import dataclass
 from decimal import Decimal
+import json
 import re
 import secrets
 from time import monotonic
@@ -60,7 +61,7 @@ class OpeningExpense:
             return None
         ar = bool(re.search(r"[ء-ي]", text))
         role = (
-            ("أول طلبية شاملة النقل" if ar else "opening inventory including delivery")
+            ("تكاليف التشغيل أو أول طلبية قبل التحصيل" if ar else "operations or initial supplies before receipts")
             if self.role == "inventory"
             else ("المكان والتجهيزات" if ar else "premises and equipment")
         )
@@ -78,6 +79,25 @@ class Snapshot:
     history: tuple[str, ...] = ()
     pending: str = ""
     expense: OpeningExpense | None = None
+    receipt: str = ""
+
+    def verified_result(self, question):
+        if not self.receipt or not re.fullmatch(
+            r"(?:what was the last result|show (?:the |my )?last calculation|repeat the calculation|"
+            r"اخر (?:حساب|حسبه|نتيجه)(?: كانت? كام)?|وريني اخر حسبه|كرر الحسبه)[؟?.! ]*",
+            normalize(question).strip(),
+            re.I,
+        ):
+            return None
+        from .chat_answers import calculated
+
+        calc = json.loads(self.receipt)
+        ar = bool(re.search(r"[ء-ي]", question))
+        unit = calc.get("unit") or calc.get("currency", "")
+        label = "آخر نتيجة مؤكدة" if ar else "Last verified result"
+        answer = calculated(f"{label} ({calc['kind']}) {calc['value']} {unit}.", "", "recall")
+        answer["calculation"] = calc
+        return answer
 
     def advance(self, question, answer):
         ctx = answer["context_update"]
@@ -91,7 +111,17 @@ class Snapshot:
                 capital, cost = amounts[0][1], costs[0][1]
                 expense = OpeningExpense(capital.value, cost.value, capital.currency, role)
                 answer["calculation"] = expense.calculation()
-        return Snapshot(tuple(ctx["previous_questions"]), ctx["pending_clarification"], expense)
+        # History is untrusted conversation context. Only Python receipts become facts.
+        calc = answer.get("calculation", {})
+        receipt = ""
+        if (
+            answer.get("route") in {"calculation", "calculation_and_retrieval"}
+            and calc.get("formula")
+            and calc.get("inputs")
+            and Decimal(calc["value"]).is_finite()
+        ):
+            receipt = json.dumps(calc, ensure_ascii=False)
+        return Snapshot(tuple(ctx["previous_questions"]), ctx["pending_clarification"], expense, receipt)
 
 
 class Sessions:

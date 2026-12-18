@@ -1,6 +1,8 @@
 """FinChat's request-local LangGraph. FastAPI owns the deadline and HTTP response."""
 
 import re
+from time import monotonic
+from functools import wraps
 from asyncio import gather
 from collections.abc import Callable
 
@@ -37,7 +39,7 @@ from .evidence_guard import (
 from .transactions import compute_lot, is_lot
 from .concepts import glossary
 from .financial_scenarios import calculate_scenarios
-from .food_decisions import OPEN_SHOP, decision_brief, decision_route, opening_balance, opening_budget_brief, shop_budget
+from .food_decisions import opening_intent, decision_brief, decision_route, opening_balance, opening_budget_brief, shop_budget
 from .generation import AnswerBlock, Draft, GenerationProblem, inference_budget, remaining_calls, numbers, propose_pilot
 from .indicators import (
     DIGITS,
@@ -48,7 +50,7 @@ from .indicators import (
     infer_country,
     recent_egypt_source,
 )
-from .planner import collect_amounts, normalize_amounts, execute, plan_research, requested_public_research, route_turn, tax_basis_mismatch
+from .planner import unified_plan, collect_amounts, normalize_amounts, execute, plan_research, requested_public_research, route_turn, tax_basis_mismatch
 from .retrieval import HybridRetriever
 from .turn_context import ResolvedTurn, reference_text, resolve_turn
 from .web_search import WEB_COMMAND, imf_projection_plan, imf_projection, public_context_lookup, public_research_query
@@ -112,7 +114,7 @@ async def resolve(state: ChatState, runtime: Runtime[Services]):
         brief = opening_budget_brief(subject, amount, arabic, premises, deps.library)
         if brief:
             runtime.stream_writer("knowledge_base")
-            prior = tuple(previous[-1:]) if previous and not OPEN_SHOP.search(reference_text(question)) else ()
+            prior = tuple(previous[-1:]) if previous and not opening_intent(reference_text(question)) else ()
             turn = ResolvedTurn(subject, False, "followup" if prior else "standalone", prior)
             return {"turn": turn, "answer": reply(*brief, "opening_budget")}
     if previous and not WEB_COMMAND.match(reference_text(question)):
@@ -271,6 +273,7 @@ async def calculate(state: ChatState, runtime: Runtime[Services]):
     cutoff = state["cutoff"]
     calculation = None
     calculation_operation = ""
+    receipt, unified_research = {}, None
     facet = "general"
     plan = None
     evidence_request = ""
@@ -304,9 +307,16 @@ async def calculate(state: ChatState, runtime: Runtime[Services]):
             if not (wants_public_research or public_context):
                 return {"answer": calculated(*calculation, calculation_operation)}
         elif not method_only and need_math:
-            plan, amounts, evidence_request = await route_turn(
-                deps.planner, calculation_input, calculation_history
-            )
+            if config.provider=="ollama" and isinstance(deps.library, HybridRetriever) and collect_amounts(calculation_input,[]):
+                plan,amounts,evidence_request,unified_research=await unified_plan(
+                    deps.planner,calculation_input,calculation_history)
+                if plan is None:
+                    prompt = "حدّد المطلوب والمبالغ ووحدة كل رقم." if arabic else "Confirm the calculation and units of each amount."
+                    return {"answer": reply(insufficient(prompt), [], "clarification")}
+            else:
+                plan, amounts, evidence_request = await route_turn(
+                    deps.planner, calculation_input, calculation_history
+                )
             if plan:
                 facet = plan.facet
                 if plan.operation != "none" and plan.intent in {"calculate", "mixed"}:
@@ -325,9 +335,16 @@ async def calculate(state: ChatState, runtime: Runtime[Services]):
                             if evidence_request
                             else calculation_input
                         )
-                        calculation = execute(plan, amounts, arithmetic_question)
+                        calculation = execute(plan, amounts, arithmetic_question,receipt=receipt)
                     if plan.intent == "calculate" and not wants_public_research:
-                        return {"answer": calculated(*calculation, calculation_operation)}
+                        result = calculated(*calculation, calculation_operation)
+                        if receipt:
+                            result["calculation"]=receipt
+                        if not calculation[0] and calculation[1]:
+                            result["route"]="clarification"
+                        return {"answer":result}
+    if receipt.get("formula") and calculation and calculation[0] and not calculation[1]:
+        runtime.stream_writer({"type": "verified_calculation", "text": calculation[0]})
     if not evidence_request and wants_public_research:
         evidence_request = wants_public_research
     if not calculation and re.search(
@@ -350,6 +367,7 @@ async def calculate(state: ChatState, runtime: Runtime[Services]):
     return dict(
         calculation=calculation,
         calculation_operation=calculation_operation,
+        receipt=receipt, unified_research=unified_research,
         facet=facet,
         plan=plan,
         evidence_request=evidence_request,
@@ -430,7 +448,7 @@ async def research_plan(state: ChatState, runtime: Runtime[Services]):
     calculation = state["calculation"]
     isolated_topic = state["isolated_topic"]
     previous = state["previous"]
-    research = None
+    research = state.get("unified_research")
     wants_public_research = state["wants_public_research"]
     country = state["country"]
     arabic = state["arabic"]
@@ -449,7 +467,7 @@ async def research_plan(state: ChatState, runtime: Runtime[Services]):
                 facet = next(iter(topics)) if len(topics) == 1 else state["facet"]
                 return {"answer": complete_answer({**state, "facet": facet}, draft, records, "evidence_card")}
         # Leave two calls available for generation and claim review.
-        if remaining_calls() is None or remaining_calls() >= 3:
+        if not research and (remaining_calls() is None or remaining_calls() >= 3):
             research = await plan_research(deps.planner, research_focus, [] if evidence_request else previous)
         if research and research.clarification and calculation is None and not wants_public_research:
             return {
@@ -602,6 +620,9 @@ async def verify_local(state: ChatState, runtime: Runtime[Services]):
             country,
             lookup=lookup,
         )
+    if deps.metrics and state["draft"].blocks:
+        deps.metrics.counts["verification.local.blocks"]+=len(state["draft"].blocks)
+        deps.metrics.counts["verification.local.removed"]+=len(state["draft"].blocks)-len(draft.blocks)
     if brief := decision_brief(route, question, retrieved, draft):
         return {"answer": complete_answer(state, brief, retrieved, brief_route)}
     if draft.status == "insufficient":
@@ -640,6 +661,19 @@ async def evidence_fallback(state: ChatState, runtime: Runtime[Services]):
     return candidate(insufficient(""), [], "retrieval")
 
 
+def measured(step):
+    @wraps(step)
+    async def run(state, runtime):
+        start = monotonic()
+        try:
+            return await step(state, runtime)
+        finally:
+            if runtime.context.metrics:
+                runtime.context.metrics.timing(step.__name__, monotonic() - start)
+
+    return run
+
+
 def build_graph():
     graph = StateGraph(ChatState, context_schema=Services, input_schema=TurnInput, output_schema=TurnOutput)
     for step in (
@@ -659,7 +693,7 @@ def build_graph():
         verify_web,
         finish_web,
     ):
-        graph.add_node(step)
+        graph.add_node(measured(step))
 
     def advance(source, target, *, can_offer_web=False):
         def route(state: ChatState):
@@ -702,13 +736,13 @@ async def run_turn(
     market: str,
     history: list[str],
     pending: str,
-    report_search: Callable[[str], None],
+    report_search: Callable[[str | dict], None],
 ) -> TurnOutput:
     inputs = TurnInput(raw_question=question, market=market, history=history, pending=pending)
     config = RunnableConfig(recursion_limit=20, callbacks=[])
     # Never export questions or retrieved evidence, even when tracing is enabled globally.
     result = None
-    with inference_budget(), tracing_context(enabled=False, parent=False):
+    with inference_budget() as budget, tracing_context(enabled=False, parent=False):
         async for kind, data in CHAT_GRAPH.astream(
             inputs,
             context=services,
@@ -721,6 +755,8 @@ async def run_turn(
                 report_search(data)
             elif "answer" in data or "error" in data:
                 result = data
+    if services.metrics:
+        services.metrics.counts[f"inference_calls.{3-budget.remaining}"]+=1
     if result is None:
         raise RuntimeError("Chat graph ended without an answer or provider error")
     return result

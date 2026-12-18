@@ -372,26 +372,49 @@ def publication_reference(request, search_terms, records, arabic):
 
 class EvidenceReview(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    supported_blocks: list[int] = Field(max_length=5)
+    supported_blocks: list[int] = Field(max_length=15)
 
 
 class TableReview(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     evidence_rows: list[str] = Field(max_length=6)
-    supported_blocks: list[int] = Field(max_length=5)
+    supported_blocks: list[int] = Field(max_length=15)
 
 
 async def review_grounding(generator, draft, records, question, request, previous, country, *, lookup):
-    # The numerical guard already ran. Check the remaining claims against what the evidence measures.
-    blocks = [
-        {"id": index, "text": block.text, "citations": block.citations}
-        for index, block in enumerate(draft.blocks, 1)
-    ]
+    # Split generated evidence into sentences in one call. Keep each original block
+    # atomic at display time so a missing qualification cannot reverse its meaning.
+    extractive = not lookup and all(r.get("kind") == "practice" for r in records)
+    blocks, groups = [], []
+    for block in draft.blocks:
+        parts = [block.text] if extractive else re.split(r"(?<=[.!?؟؛;])\s+|\n+", block.text)
+        group = set()
+        for part in parts:
+            if part.strip():
+                key = len(blocks) + 1
+                group.add(key)
+                blocks.append({"id": key, "text": part.strip(), "citations": block.citations})
+        if not group or len(blocks) > 15:
+            return Draft(
+                status="insufficient",
+                blocks=[],
+                limitations=(
+                    "تعذّر التحقق من كل الادعاءات."
+                    if re.search(r"[ء-ي]", question)
+                    else "Too many or empty claims."
+                ),
+            )
+        groups.append(group)
     source_ids = sorted({citation for block in draft.blocks for citation in block.citations})
     windows = list(evidence_windows(records))
     evidence = [
-        {"id": index, "title": records[index - 1]["title"], "published": records[index - 1].get("published"),
-         "scope": records[index - 1].get("scope", ""), "text": windows[index - 1]}
+        {
+            "id": index,
+            "title": records[index - 1]["title"],
+            "published": records[index - 1].get("published"),
+            "scope": records[index - 1].get("scope", ""),
+            "text": windows[index - 1],
+        }
         for index in source_ids
     ]
     data = json.dumps({"question": question, "request": request, "previous": previous, "country": country,
@@ -429,7 +452,7 @@ async def review_grounding(generator, draft, records, question, request, previou
     try:
         # Exact, cited excerpts still need a relevance check. Require explicit per-block
         # decisions for practice advice to avoid an empty-list default from constrained decoding.
-        if not lookup and all(r.get("kind") == "practice" for r in records):
+        if extractive:
             schema = {"type": "object", "additionalProperties": False,
                       "properties": {str(b["id"]): {"type": "boolean"} for b in blocks},
                       "required": [str(b["id"]) for b in blocks]}
@@ -451,11 +474,11 @@ async def review_grounding(generator, draft, records, question, request, previou
                 if phrase and any(phrase in " ".join(windows[c-1].split()) for c in block["citations"]):
                     reviewed.add(block["id"])
         else:
-            reviewed = await _review_ids(generator, instructions, data, table, blocks, draft, windows)
+            reviewed = await _review_ids(generator, instructions, data, table, blocks, windows)
     except (GenerationProblem, ValueError):
         return Draft(status="insufficient", blocks=[], limitations=(
             "تعذّر التحقق من المراجع." if re.search(r"[ء-ي]", question) else "Evidence verification failed."))
-    kept = [block for index, block in enumerate(draft.blocks, 1) if index in reviewed]
+    kept = [block for block, group in zip(draft.blocks, groups, strict=True) if group <= reviewed]
     if len(kept) == len(draft.blocks):
         return draft
     limitations = ("المصادر بتدعم الجزء ده من الإجابة." if re.search(r"[ء-ي]", question)
@@ -463,7 +486,7 @@ async def review_grounding(generator, draft, records, question, request, previou
     return Draft(status="partial" if kept else "insufficient", blocks=kept, limitations=limitations if kept else "")
 
 
-async def _review_ids(generator, instructions, data, table, blocks, draft, windows):
+async def _review_ids(generator, instructions, data, table, blocks, windows):
     review_type = TableReview if table else EvidenceReview
     schema = review_type.model_json_schema()
     schema["properties"]["supported_blocks"]["items"]["enum"] = [block["id"] for block in blocks]
@@ -473,9 +496,9 @@ async def _review_ids(generator, instructions, data, table, blocks, draft, windo
     if table:
         rows = [" ".join(row.split()) for row in review.evidence_rows if row.strip()]
         reviewed = {
-            i for i in reviewed if 1 <= i <= len(draft.blocks) and rows
+            i for i in reviewed if 1 <= i <= len(blocks) and rows
             and all(any(row in " ".join(windows[c - 1].split())
-                        for c in draft.blocks[i - 1].citations) for row in rows)
+                        for c in blocks[i - 1]["citations"]) for row in rows)
         }
     return reviewed
 

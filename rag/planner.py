@@ -548,7 +548,7 @@ def check_unit_prices(plan, amounts):
     explicit_roles = {"price": [], "variable": []}
     labels = {
         "price": r"سعر(?:ها|ه| البيع)?|بيع(?:ها|ه)?|بعت(?:ها|ه)?|بتتباع|sell(?:ing)?(?: price)?|selling price",
-        "variable": r"تكلف\w*|اشتريت\w*|شراء|بتقف|bought|purchase price|(?:unit )?cost",
+        "variable": r"تكلف\w*|اشتريت\w*|شراء|بتقف|\b(?:pay|paid|buy|bought|purchase price|(?:unit )?cost)\b",
     }
     for index, (turn, amount) in enumerate(amounts, 1):
         if turn != 1 or amount.percent:
@@ -645,7 +645,7 @@ def tax_basis_mismatch(question):
     return ""
 
 
-def execute(plan, amounts, question):
+def execute(plan, amounts, question, *, receipt=None):
     arabic = bool(re.search(r"[ء-ي]",question))
     issue_messages = {
         "currency": ("الأرقام بعملات مختلفة. ابعت سعر التحويل اللي هتستخدمه أو وحّد العملة قبل الحساب.", "Use one currency or supply the exchange rate to use."),
@@ -838,6 +838,12 @@ def execute(plan, amounts, question):
         suffix = "%"
     elif operation not in {"break_even","runway","save_time"} and currency:
         suffix = " " + currency_name(currency, arabic)
+    if receipt is not None:
+        receipt.update(kind=operation,value=str(value),currency=currency,
+                       unit=suffix.strip() or ("units" if operation=="break_even" else ""),
+                       formula=expression,inputs={k:str(v[k]) for k in roles},
+                       spans={k:picked[k].literal for k in roles},
+                       assumptions=["الحسبة مبنية على الأرقام المذكورة فقط." if arabic else "Based only on the supplied inputs."])
     label = fixed_labels[operation][lang]
     if (operation == "break_even" and "price" in picked and picked["price"].cadence == "day"
             and re.search(r"تاجير|ايجار|\brent(?:al|ing)?\b", basis, re.I)):
@@ -861,7 +867,9 @@ def expansion_result(values, currency, monthly, yearly, arabic):
     income, cost = values["income"], values["cost"]
     net = income - cost
     unit = currency_name(currency, arabic)
-    formatted = (lambda value: " ".join(filter(None,(fmt(value),unit))))
+    def formatted(value):
+        return " ".join(filter(None, (fmt(value), unit)))
+
     if arabic:
         base = f"لو الدخل قبل المصاريف والرقمين لنفس الفترة، الصافي {formatted(net)} من {fmt(income)} − {fmt(cost)}."
     else:
@@ -883,3 +891,130 @@ def expansion_result(values, currency, monthly, yearly, arabic):
         text = f"{base} Save {formatted(saving)} monthly. At the same cost level, required monthly income is {formatted(target_income)}."
         assumption = "This assumes receipts are collected and annual amounts, if used, are spread evenly across months."
     return text, assumption
+
+
+class ToolPlan(Plan):
+    """One constrained model pass for ordinary numeric and mixed requests."""
+
+    operands: list[str] = Field(max_length=32)
+    deliverable: Literal["method", "fact", "assessment", "decision", "procedure", "none"]
+
+
+async def unified_plan(generator, question, history):
+    """Only positional references cross the arithmetic boundary. No model-written numbers or web queries."""
+    amounts = collect_amounts(question, history)
+    schema = ToolPlan.model_json_schema()
+    props = schema["properties"]
+    roles = sorted(set().union(*OPERATIONS.values()) | {"extra", "unused", "balance", "periods", "target"})
+    props["operands"].update(
+        minItems=len(amounts), maxItems=len(amounts), items={"type": "string", "enum": roles}
+    )
+    instructions = PLANNING_INSTRUCTIONS.split("First write")[0] + PLANNING_INSTRUCTIONS[
+        PLANNING_INSTRUCTIONS.index("Then choose") :
+    ].replace("Do not supply numbers or choose indices yet.", "")
+    instructions += """
+Return one JSON plan. In operands label EACH input in order using its financial role, or unused.
+Use deliverable none for pure calculations. For mixed requests label the independent evidence goal.
+Never treat initial capital as revenue. Profit on stated revenue less expenses uses surplus.
+Operation roles: """ + json.dumps(OPERATIONS)
+    try:
+        result = ToolPlan.model_validate_json(
+            await generator.structured(instructions, planning_prompt(question, history, amounts), schema)
+        )
+    except (ValueError, GenerationProblem):
+        return None, amounts, "", None
+    if len(result.operands) != len(amounts):
+        return None, amounts, "", None
+    binding = {name: i for i, name in enumerate(result.operands, 1) if name != "unused"}
+    issue = result.issue
+    if len(binding) != sum(k != "unused" for k in result.operands):
+        issue = "ambiguity"
+    if result.operation != "none" and result.intent != "research":
+        allowed = set(OPERATIONS[result.operation])
+        allowed.update(
+            {
+                "break_even": {"variable", "price"},
+                "runway": {"income", "cost"},
+                "fund_expansion": {"periods", "balance", "target"},
+                "saving": {"balance"},
+                "save_time": {"extra"},
+            }.get(result.operation, set())
+        )
+        if binding.keys() - allowed or any(
+            turn == 1 and role == "unused" for (turn, _), role in zip(amounts, result.operands)
+        ):
+            issue = "ambiguity"
+        if result.operation == "surplus":
+            for i, (turn, a) in enumerate(amounts, 1):
+                prefix = a.context.partition(a.literal)[0].strip().lower()
+                if turn != 1:
+                    continue
+                if (
+                    re.search(
+                        r"(?:مصروفات|مصاريف|التكاليف|expenses|costs?|payments)\s*(?:of|were|is|are|بلغت|=|:)?$",
+                        prefix,
+                    )
+                    and binding.get("income") == i
+                ):
+                    issue = "ambiguity"
+                if (
+                    re.search(
+                        r"(?:مبيعات|ايراد|ايرادات|revenue|sales|receipts|income)\s*(?:of|were|is|are|بلغت|=|:)?$",
+                        prefix,
+                    )
+                    and binding.get("cost") == i
+                ):
+                    issue = "ambiguity"
+    plan = Plan.model_validate(
+        {**result.model_dump(exclude={"deliverable", "operands"}), "issue": issue, "operands": binding}
+    )
+    if (
+        result.operation in {"contribution", "margin", "markup", "surplus"}
+        and len(amounts) == 2
+        and not history
+    ):
+        if result.operation == "surplus":
+            labelled = {}
+            for i, (_, amount) in enumerate(amounts, 1):
+                prefix = amount.context.partition(amount.literal)[0].lower().strip()
+                label = re.search(
+                    r"(مصروفات|مصاريف|التكاليف|تكاليف|expenses|costs?|payments|مبيعات|ايراد|ايرادات|revenue|sales|receipts|income)(?:ي|نا)?(?: الشهر)?\s*(?:of|were|was|is|are|بلغت|=|:)?\s*$",
+                    prefix,
+                )
+                if label:
+                    role = (
+                        "cost"
+                        if re.search(r"مصروف|مصاريف|تكاليف|expenses|cost|payments", label[1])
+                        else "income"
+                    )
+                    labelled[role] = i
+        else:
+            labelled = check_unit_prices(plan.model_copy(update={"operands": {}}), amounts).operands
+        if len(labelled) == 2:
+            plan = plan.model_copy(
+                update={"issue": "none" if plan.issue == "ambiguity" else plan.issue, "operands": labelled}
+            )
+        elif result.operation != "surplus":
+            plan = plan.model_copy(update={"issue": "ambiguity"})
+    if plan.operation == "surplus" and history and issue == "none":
+        plan = check_cash_correction(plan, amounts, question)
+    evidence = ""
+    research = None
+    parts = COMPOUND_QUESTION.split(question, maxsplit=1)
+    if plan.operation != "none" and plan.intent in {"mixed", "calculate"}:
+        if len(parts) == 2 and parts[0].strip() and parts[1].strip():
+            plan = plan.model_copy(update={"intent": "mixed"})
+        elif plan.intent == "mixed" and not re.search(
+            r"ازاي|إزاي|كيف|why|how (?:do|can|should)|explain|recommend|انصح", question, re.I
+        ):
+            plan = plan.model_copy(update={"intent": "calculate"})
+    if plan.intent != "calculate":
+        evidence = parts[-1].strip() if len(parts) == 2 and plan.intent == "mixed" else ""
+        research = ResearchQuery(
+            deliverable=result.deliverable if result.deliverable != "none" else "fact",
+            request=(evidence or question)[:260],
+            missing_detail="",
+            clarification="",
+            search_terms="",
+        )
+    return plan, amounts, evidence, research

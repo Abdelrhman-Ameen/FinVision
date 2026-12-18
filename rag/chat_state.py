@@ -23,6 +23,7 @@ class Services:
     planner: Ollama | Gemini
     generator: Ollama | Gemini
     web_client: httpx.AsyncClient
+    metrics: object | None = None
 
 
 class TurnInput(TypedDict):
@@ -74,6 +75,8 @@ class ChatState(TurnInput, TurnOutput, total=False):
 
     calculation: tuple[str, str] | None
     calculation_operation: str
+    receipt: dict
+    unified_research: ResearchQuery | None
     facet: str
     plan: Plan | None
     evidence_request: str

@@ -127,7 +127,12 @@ function showAnswer(result, placeholder) {
   placeholder.removeAttribute("role");
   placeholder.className = "message answer";
   placeholder.replaceChildren();
-  for (const block of result.blocks) {
+  const labels = {verified_calculation:"حساب موثّق", calculation:"حساب", general_method:"طريقة عامة",
+    official_data:"بيانات رسمية", private_fact:"من ملف الشركة", advisory_boundary:"حدود المساعدة",
+    cited_evidence:"دليل بمصدر", guidance:"إرشاد"};
+  for (const [index,block] of result.blocks.entries()) {
+    const label = labels[result.block_types?.[index] || block.kind];
+    if (label) placeholder.append(element("small",label,"block-type"));
     const numbers = new Set(block.citations);
     const text = block.text.replace(/\s*\[\s*(\d+)\s*\]/g, (marker, number) =>
       numbers.has(Number(number)) ? "" : marker
@@ -149,6 +154,35 @@ function showAnswer(result, placeholder) {
     developer.dir = "ltr";
     profile.append(developer);
     placeholder.append(profile);
+  }
+  if (result.calculation?.formula) {
+    const receipt = element("details","","receipt");
+    receipt.append(element("summary","تفاصيل الحسبة"));
+    const formula = element("p",result.calculation.formula);
+    formula.dir = "ltr";
+    receipt.append(formula);
+    for (const assumption of result.calculation.assumptions || []) receipt.append(element("p",assumption));
+    placeholder.append(receipt);
+  }
+  if (result.audit?.id && !company && result.route !== "conversation") {
+    const controls = element("details","","feedback");
+    controls.append(element("summary","الإبلاغ عن مشكلة"));
+    for (const [code,title] of [["number","رقم غلط"],["source","مصدر قديم"],["missing","معلومة ناقصة"]]) {
+      const button = element("button",title);
+      button.type = "button";
+      button.addEventListener("click",async () => {
+        try {
+          const response = await fetch("/api/feedback/"+result.audit.id+"/"+code,{method:"POST"});
+          controls.textContent = response.ok ? "اتسجل البلاغ محليًا من غير نص السؤال." : "تعذّر تسجيل البلاغ.";
+        } catch { controls.textContent = "تعذّر الاتصال بالسيرفر."; }
+      });
+      controls.append(button);
+    }
+    placeholder.append(controls);
+  }
+  if (result.advisory) {
+    placeholder.append(element("small",labels[result.advisory.kind],"block-type"),
+                       element("p",result.advisory.text,"limit"));
   }
   if (result.limitations) {
     const limit = element("p", result.limitations, "limit");
@@ -185,6 +219,7 @@ async function readChatResponse(response, onSearch) {
         if (!line) continue;
         const event = JSON.parse(line);
         if (event.type === "search") onSearch(event.source);
+        if (event.type === "verified_calculation") onSearch(null, event.text);
         if (event.type === "result") {
           if (event.http_status >= 400) {
             throw new Error(event.data.error?.message || event.data.detail || "الطلب ماكملش.");
@@ -212,7 +247,10 @@ function unlinkCompany() {
   current?.abort();
   current = null;
   company = null;
+  if (session) fetch("/api/session",{method:"DELETE",headers:{"X-FinChat-Session":session}}).catch(()=>{});
   setSession("");
+  byId("policy-option").hidden = true;
+  byId("include-policy").checked = false;
   fileInput.value = "";
   question.value = "";
   period.replaceChildren();
@@ -250,9 +288,10 @@ fileInput.addEventListener("change", async () => {
       .sort((a, b) => String(b.row.period_end).localeCompare(String(a.row.period_end)));
     if (actual.length) period.selectedIndex = actual[0].index;
     company = {profile};
+    byId("policy-option").hidden = false;
     period.hidden = byId("profile-remove").hidden = false;
     note.textContent = String(profile.company || "بيانات الشركة").slice(0, 65);
-    privacy.textContent = "وضع خاص محلي. اسأل عن بند مالي مثل المبيعات. البحث والموديل متوقفان هنا.";
+    privacy.textContent = "الملف والسؤال بيفضلوا محليًا. جرّب رأس المال العامل أو نسبة التداول. إضافة الفائدة اختيارية.";
     byId("welcome").hidden = true;
     question.focus();
   } catch {
@@ -271,7 +310,7 @@ async function askCompany(text, request, placeholder) {
   const {period_end, currency, basis} = profile.periods[period.selectedIndex];
   const response = await fetch("/api/company/evidence", {
     method: "POST", signal: request.signal, headers: {"Content-Type":"application/json"},
-    body: JSON.stringify({profile, period_end, currency, basis, question:text}),
+    body: JSON.stringify({profile, period_end, currency, basis, question:text, include_policy:byId("include-policy").checked}),
   });
   if (!response.ok) throw new Error("راجع الفترة والتعارضات في ملف الشركة قبل استخدام البند.");
   const data = await response.json();
@@ -281,11 +320,29 @@ async function askCompany(text, request, placeholder) {
     const number = sources.length + 1;
     const location = item.sources.map(s => [s.sheet, s.cell].join("!")).join(" · ");
     const amount = Number(item.amount).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
-    blocks.push({text: [item.field, amount, currency, period_end, basis].join(" · "), citations:[number]});
+    blocks.push({kind:"private_fact", text: [item.field, amount, currency, period_end, basis].join(" · "), citations:[number]});
     sources.push({number, title:location, authors:[], published:period_end, locator:basis, excerpt:item.amount});
   }
-  const limitations = blocks.length ? "من ملف الشركة المحدد. القيم المعروضة مقربة لمنزلتين." :
+  for (const calc of data.calculations || []) {
+    const citations = calc.fields.map(field=>data.items.findIndex(item=>item.field===field)+1);
+    blocks.push({kind:"verified_calculation",text:calc.formula+" = "+calc.value+" "+calc.unit,citations});
+  }
+  if (data.method) {
+    const number = sources.length+1;
+    sources.push({...data.method.source,number});
+    blocks.push({kind:"general_method",text:data.method.text,citations:[number]});
+  }
+  if (data.official) {
+    const number = sources.length+1;
+    sources.push({...data.official,number,authors:[],locator:"CBE",excerpt:data.official.text});
+    blocks.push({kind:"official_data",text:data.official.text,citations:[number]});
+  }
+  let limitations = data.items.length || data.calculations?.length ? "من ملف الشركة المحدد. القيم المعروضة مقربة لمنزلتين." :
     (data.unmapped.length ? "البند محتاج مراجعة الربط في المستورد." : "ما لقيتش بند مطابق في الفترة دي. جرّب اسم البند المسجل.");
+  if (data.needs_schedule) limitations = "تحديد شهر العجز محتاج رصيد افتتاحي وجدول تحصيل ومدفوعات شهري وحد الأمان. القوائم السنوية وحدها ما تكفيش.";
+  if (data.missing?.length) limitations += " بعض البنود المطلوبة ناقصة أو المقام غير صالح للحساب.";
+  if (data.policy_unavailable) limitations += " تعذّر التحقق من بيان حديث.";
+  if (data.official) limitations += " سعر البنك المركزي مش عرض تمويل لشركتك.";
   showAnswer({blocks, sources, references:[], limitations}, placeholder);
 }
 
@@ -313,8 +370,11 @@ async function send(event) {
       setSession("");
       throw new Error("الجلسة انتهت. ابعت سؤالك تاني مع التفاصيل اللي محتاجها.");
     }
-    const result = await readChatResponse(response, (source) => {
-      if (request === current && searchMessages[source]) placeholder.textContent = searchMessages[source];
+    let verified = "";
+    const result = await readChatResponse(response, (source, preview) => {
+      if (request !== current) return;
+      if (preview) verified = preview + "\n";
+      placeholder.textContent = verified + (searchMessages[source] || "براجع المصادر…");
     });
     if (request !== current) return;
     if (result.context_update?.session) {
