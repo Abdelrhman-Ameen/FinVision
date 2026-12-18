@@ -11,7 +11,7 @@ from src.financial_import.statements import FIELDS
 
 def _period(profile, period_end, currency, basis):
     """Select reviewed numeric fields explicitly. Never attach underlying papers or notes."""
-    if profile.get("schema") != "finvision.company.v1":
+    if profile.get("schema") != "finvision.company.v1" or profile.get("unit") != "base_currency_unit":
         raise ValueError("Unknown company schema.")
     rows = [
         r
@@ -30,6 +30,8 @@ def _period(profile, period_end, currency, basis):
         or r["alignment_conflict"]
     ):
         raise ValueError("Resolve conflicting company data before using it in FinChat.")
+    if any(type(i) is not int or not 0 <= i < len(profile["facts"]) for i in r["fact_ids"]):
+        raise ValueError("Invalid source index.")
     return r
 
 

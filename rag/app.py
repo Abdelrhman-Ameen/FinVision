@@ -3,7 +3,7 @@
 import json
 import logging
 import re
-from asyncio import Queue, create_task, gather, timeout
+from asyncio import BoundedSemaphore, Queue, create_task, gather, timeout
 from contextlib import asynccontextmanager, closing
 from hashlib import sha256
 from pathlib import Path
@@ -51,6 +51,23 @@ ERRORS = {
     "invalid_grounding": (502, "الرد ما قدرش يربط كل نقطة بالمصادر المتاحة. جرّب تعيد صياغة السؤال."),
 }
 QuestionText = Annotated[str, Field(min_length=1, max_length=900)]
+
+
+class CompanyLookup(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    profile: dict
+    question: QuestionText
+    period_end: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    currency: str = Field(pattern="^[A-Z]{3}$")
+    basis: str = Field(default="actual", min_length=1, max_length=50)
+
+
+class ScheduleLookup(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    profile: dict
+    table_index: int = Field(ge=0)
+    row_index: int = Field(ge=0)
+    field: str = Field(pattern="^[A-Za-z][A-Za-z0-9_]{0,99}$")
 
 
 class ChatInput(BaseModel):
@@ -130,6 +147,7 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
     @asynccontextmanager
     async def lifespan(application: FastAPI):
         library = retriever if retriever is not None else await run_in_threadpool(HybridRetriever, config.cache)
+        application.state.capacity = BoundedSemaphore(4)
         application.state.corpus_stats = await run_in_threadpool(corpus_stats, library.database)
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(38, connect=8), transport=transport, follow_redirects=False,
@@ -196,8 +214,13 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
             body.extend(chunk)
         try:
             data = json.loads(body)
-            handler = schedule_context if "table_index" in data else lookup_company
-            return await run_in_threadpool(handler, **data)
+            if "table_index" in data:
+                selection = ScheduleLookup.model_validate(data)
+                handler = schedule_context
+            else:
+                selection = CompanyLookup.model_validate(data)
+                handler = lookup_company
+            return await run_in_threadpool(handler, **dict(selection))
         except (ValueError, TypeError, AttributeError, IndexError, KeyError, ArithmeticError, RecursionError):
             raise HTTPException(422, "Review the company profile and period selection.") from None
 
@@ -232,7 +255,12 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
                 answer["calculation"] = snapshot.expense.calculation()
                 answer["context_update"] = {"session": sessions.put(snapshot)}
                 return JSONResponse(answer, headers={"X-Request-ID": request_id})
-            return await respond(request, payload, started, request_id, report_search, snapshot)
+            capacity = request.app.state.capacity
+            if capacity.locked():
+                return JSONResponse({"error":{"code":"busy","message":"السيرفر مشغول. حاول تاني بعد لحظات."}},
+                                    status_code=429, headers={"Retry-After":"5","X-Request-ID":request_id})
+            async with capacity:
+                return await respond(request, payload, started, request_id, report_search, snapshot)
 
         accepts_events = any(
             value.strip().lower() == CHAT_EVENTS for value in request.headers.get("accept", "").split(",")

@@ -198,7 +198,7 @@ def current_cpi(records, question, arabic, today=None):
     return text, record
 
 
-def official_policy_decision(records, arabic):
+def official_policy_decision(records, arabic, today=None):
     """Read the dated decision from an official release with an explicit action."""
     decisions = []
     for record in records:
@@ -209,7 +209,7 @@ def official_policy_decision(records, arabic):
         action = POLICY_ACTION.search(record["text"])
         if len(dates) == 1 and action:
             day = next(iter(dates))
-            if 0 <= (date.today()-day).days <= 65:
+            if 0 <= ((today or date.today())-day).days <= 65:
                 decisions.append((day, record, action))
     if not decisions:
         return None

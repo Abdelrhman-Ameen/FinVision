@@ -447,3 +447,12 @@ a { color: var(--accent); text-underline-offset: .2em; }
   .message { animation: appear .16s ease-out; }
   @keyframes appear { from { opacity: .45; transform: translateY(3px); } }
 }
+
+.company-controls {
+  width: min(100%, 710px); margin: 0 auto .55rem; color: var(--muted);
+  display: flex; gap: .55rem; align-items: center; flex-wrap: wrap; font-size: .8rem;
+}
+.company-picker, #profile-remove { color: var(--accent); cursor: pointer; }
+.company-picker:focus-within { outline: 2px solid var(--accent); }
+#profile-period { max-width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+#profile-note { overflow-wrap: anywhere; }

@@ -145,7 +145,7 @@ function showAnswer(result, placeholder) {
 }
 
 function enableSend() {
-  byId("send").disabled = current !== null || !question.value.trim();
+  byId("send").disabled = current !== null || !question.value.trim() || !!(company && !company.profile);
   const counter = byId("length");
   counter.hidden = question.value.length === 0;
   counter.textContent = `${question.value.length} / ${question.maxLength}`;
@@ -183,10 +183,94 @@ async function readChatResponse(response, onSearch) {
   }
 }
 
+// Company mode has its own endpoint. Never fall back to a public prompt on a read error.
+let company = null;
+let fileVersion = 0;
+const fileInput = byId("profile-file");
+const period = byId("profile-period");
+const note = byId("profile-note");
+const privacy = byId("privacy-note");
+const publicNotice = privacy.textContent;
+
+function unlinkCompany() {
+  fileVersion++;
+  current?.abort();
+  current = null;
+  company = null;
+  fileInput.value = "";
+  question.value = "";
+  period.replaceChildren();
+  period.hidden = byId("profile-remove").hidden = true;
+  privacy.textContent = publicNotice;
+  note.textContent = "ملف JSON مُراجع من مستورد FinVision";
+  byId("messages").replaceChildren();
+  byId("welcome").hidden = false;
+  sourceCards([], []);
+  enableSend();
+}
+
+byId("profile-remove").addEventListener("click", unlinkCompany);
+fileInput.addEventListener("change", async () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+  unlinkCompany();
+  const version = fileVersion;
+  company = {loading: true};
+  enableSend();
+  try {
+    if (file.size > 16 * 1024 * 1024) throw new Error();
+    const data = JSON.parse(await file.text());
+    if (version !== fileVersion) return;
+    const profile = data.profile || data;
+    if (profile.schema !== "finvision.company.v1" || profile.unit !== "base_currency_unit"
+        || !Array.isArray(profile.periods) || !profile.periods.length || !Array.isArray(profile.facts)) throw new Error();
+    for (const row of profile.periods) {
+      period.append(element("option", [row.period_end, row.currency, row.basis].join(" · ")));
+    }
+    company = {profile};
+    period.hidden = byId("profile-remove").hidden = false;
+    note.textContent = String(profile.company || "بيانات الشركة").slice(0, 65);
+    privacy.textContent = "وضع خاص محلي. اسأل عن بند مالي مثل المبيعات. البحث والموديل متوقفان هنا.";
+    byId("welcome").hidden = true;
+    question.focus();
+  } catch {
+    if (version !== fileVersion) return;
+    // A rejected attachment must not silently downgrade to public chat.
+    company = {invalid: true};
+    period.replaceChildren();
+    byId("profile-remove").hidden = false;
+    note.textContent = "تعذّر قراءة الملف. اختار ملف شركة مُراجع أو افصله للرجوع للمحادثة.";
+  }
+  enableSend();
+});
+
+async function askCompany(text, request, placeholder) {
+  const profile = company.profile;
+  const {period_end, currency, basis} = profile.periods[period.selectedIndex];
+  const response = await fetch("/api/company/evidence", {
+    method: "POST", signal: request.signal, headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({profile, period_end, currency, basis, question:text}),
+  });
+  if (!response.ok) throw new Error("راجع الفترة والتعارضات في ملف الشركة قبل استخدام البند.");
+  const data = await response.json();
+  if (current !== request) return;
+  const blocks = [], sources = [];
+  for (const item of data.items) {
+    const number = sources.length + 1;
+    const location = item.sources.map(s => [s.sheet, s.cell].join("!")).join(" · ");
+    const amount = Number(item.amount).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+    blocks.push({text: [item.field, amount, currency, period_end, basis].join(" · "), citations:[number]});
+    sources.push({number, title:location, authors:[], published:period_end, locator:basis, excerpt:item.amount});
+  }
+  const limitations = blocks.length ? "من ملف الشركة المحدد. القيم المعروضة مقربة لمنزلتين." :
+    (data.unmapped.length ? "البند محتاج مراجعة الربط في المستورد." : "ما لقيتش بند مطابق في الفترة دي. جرّب اسم البند المسجل.");
+  showAnswer({blocks, sources, references:[], limitations}, placeholder);
+}
+
 async function send(event) {
   event.preventDefault();
   const text = question.value.trim();
-  if (!text || current) return;
+  if (!text || current || (company && !company.profile)) return;
   const request = new AbortController();
   current = request;
   question.value = "";
@@ -196,6 +280,7 @@ async function send(event) {
   const placeholder = addMessage("بجهّز الرد…", "pending");
   placeholder.setAttribute("role", "status");
   try {
+    if (company) return await askCompany(text, request, placeholder);
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: {"Content-Type": "application/json", Accept: chatEvents},
@@ -249,6 +334,7 @@ document.querySelectorAll(".suggestion").forEach((button) => {
 });
 
 byId("reset").addEventListener("click", () => {
+  unlinkCompany();
   current?.abort();
   current = null;
   session = "";
