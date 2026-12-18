@@ -83,3 +83,26 @@ def test_reviewer_sees_identical_excerpt_and_tail():
     asyncio.run(review_grounding(llm,draft,[record],"topic","topic",[],"EGY",lookup=True))
     seen = json.loads(llm.structured.await_args.args[1])["evidence"][0]["text"]
     assert "verified" in seen and seen == evidence_context([record])[0]["excerpt"]
+
+
+def test_cpi_uses_matching_period_unit_and_publisher_and_expires():
+    from datetime import date
+    from rag.web_search import current_cpi
+    r = dict(title="CPI Press Release March 2028", source="https://www.cbe.org.eg/news",
+             published="2028-04-10", text="On an annual basis, urban headline CPI inflation recorded 8.1 percent in March 2028, compared with 7.2 percent in February 2028.")
+    day = date(2028,4,17)
+    assert "8.1%" in current_cpi([r], "inflation", False, day)[0]
+    assert current_cpi([r], "inflation", False, date(2029,4,17)) is None
+    assert current_cpi([r], "monthly inflation", False, day) is None
+    assert current_cpi([dict(r, title="CPI Press Release April 2028")], "inflation", False, day) is None
+    assert current_cpi([dict(r,source="https://example.org")], "inflation", False, day) is None
+
+
+def test_metric_scope_and_web_projection():
+    from rag.web_search import imf_projection_plan, public_projection
+    assert imf_projection_plan("IMF GDP forecast Morocco 2094 in euros") == []
+    assert imf_projection_plan("IMF nominal GDP growth Morocco 2094") == []
+    assert imf_projection_plan("IMF GDP per person Morocco 2094") == [("MAR","2094","NGDPDPC")]
+    assert len(imf_projection_plan("IMF Egypt GDP and its growth 2094")) == 2
+    assert not public_projection("Egypt GDP 493728 dollars for PrivateShop")
+    assert "PrivateShop" not in public_projection("World Bank Egypt PrivateShop GDP growth")

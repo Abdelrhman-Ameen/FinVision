@@ -1,6 +1,7 @@
 """FinChat's request-local LangGraph. FastAPI owns the deadline and HTTP response."""
 
 import re
+from asyncio import gather
 from collections.abc import Callable
 
 from langchain_core.runnables import RunnableConfig
@@ -49,7 +50,7 @@ from .indicators import (
 from .planner import collect_amounts, normalize_amounts, execute, plan_research, requested_public_research, route_turn, tax_basis_mismatch
 from .retrieval import HybridRetriever
 from .turn_context import ResolvedTurn, reference_text, resolve_turn
-from .web_search import WEB_COMMAND, imf_gdp_request, imf_projection, public_context_lookup, public_research_query
+from .web_search import WEB_COMMAND, imf_projection_plan, imf_projection, public_context_lookup, public_research_query
 from .web_workflow import after_verification, approve_search, finish_web, search_public, verify_web
 
 FOLLOWUP = re.compile(
@@ -78,15 +79,28 @@ async def resolve(state: ChatState, runtime: Runtime[Services]):
                   if re.search(r"[ء-ي]", question) else "Please use digits, a decimal point and a currency, without grouping separators.")
         return {"turn": ResolvedTurn(question, False, "clarify", remember=False),
                 "answer": reply(insufficient(prompt), [], "clarification")}
-    if deps.config.web_search != "off" and (request := imf_gdp_request(question)):
-        runtime.stream_writer("web")
-        projection = await imf_projection(deps.web_client, *request, arabic=bool(re.search(r"[ء-ي]", question)))
-        if projection:
-            text, record = projection
-            draft = Draft(status="answered", blocks=[AnswerBlock(text=text, citations=[1])], limitations="")
-            answer = reply(draft, [record], "web_search")
-            answer["web_search"] = {"provider": "imf", "status": "answered"}
-            return {"turn": ResolvedTurn(question, False), "answer": answer}
+    requests = imf_projection_plan(question)
+    if requests is not None and deps.config.web_search != "off":
+        ar = bool(re.search(r"[ء-ي]",question))
+        if requests:
+            runtime.stream_writer("web")
+        resolved = await gather(*(imf_projection(deps.web_client, *spec, arabic=ar) for spec in requests))
+        records, blocks = [], []
+        for result in resolved:
+            if result:
+                text, record = result
+                records.append(record)
+                blocks.append(AnswerBlock(text=text, citations=[len(records)]))
+        full = bool(blocks) and len(blocks) == len(requests)
+        note = "" if full else (
+            "ما قدرتش أوثّق كل المؤشرات بالوحدة المطلوبة. المتاح إجمالي الناتج أو نصيب الفرد بالدولار، والنمو الحقيقي بالنسبة المئوية."
+            if ar else "Could not verify every requested measure. Supported series are total or per capita GDP in USD and real growth in percent.")
+        status = "answered" if full else "partial" if blocks else "insufficient"
+        draft = Draft(status=status, blocks=blocks, limitations=note)
+        answer = reply(draft, records, "web_search" if requests else "clarification")
+        if requests:
+            answer["web_search"] = {"provider":"imf","status":status}
+        return {"turn": ResolvedTurn(question, False), "answer":answer}
     if balance := opening_balance(question, previous, pending):
         return {"turn": ResolvedTurn(question, False, "followup", (previous[-1],)),
                 "answer": calculated(balance, "", "opening_balance")}
@@ -160,6 +174,8 @@ async def observations(state: ChatState, runtime: Runtime[Services]):
     public_context = public_context_lookup(
         raw_question, country, independent_analysis=explicit_web, include_guidance=not explicit_web
     )
+    if not public_context and config.web_search != "off":
+        public_context = public_context_lookup(question, country, independent_analysis=True, include_guidance=False)
     if turn.observations:
         observed = {}
         limitations = []
@@ -263,7 +279,7 @@ async def calculate(state: ChatState, runtime: Runtime[Services]):
     isolated_topic = public_research_query(wants_public_research)
     factual_request = wants_public_research if practical_request and isolated_topic else ""
     pilot = ""
-    if config.semantic_planner and not explicit_web and not cutoff and not book_list_request(query):
+    if config.semantic_planner and not public_context and not explicit_web and not cutoff and not book_list_request(query):
         # A contextual budget alone cannot supply the operands of a transaction.
         method_only = (config.provider == "ollama" and isinstance(deps.library, HybridRetriever)
                        and not wants_public_research and not calculation_history

@@ -92,7 +92,7 @@ class PublicContext:
 
 PUBLIC_CONTEXT_TOPICS = (
     PublicContext(
-        r"(?:(?:البنك|للبنك) المركزي|لجنه السياسه النقديه|central bank of egypt|cbe|monetary policy committee).*"
+        r"سعر الفايده|سعر الفائده|policy rate|(?:(?:البنك|للبنك) المركزي|لجنه السياسه النقديه|central bank of egypt|cbe|monetary policy committee).*"
         r"(?:اجتماع|قرار|بيان|الفايده|الفائده|meeting|decision|press release|policy rate|interest rate)|"
         r"(?:اجتماع|قرار|بيان|الفايده|الفائده|meeting|decision|press release|policy rate|interest rate).*"
         r"(?:(?:البنك|للبنك) المركزي|لجنه السياسه النقديه|central bank of egypt|cbe|monetary policy committee)",
@@ -154,6 +154,50 @@ POLICY_MONTHS_AR = ("يناير", "فبراير", "مارس", "أبريل", "م�
                     "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
 
 
+def current_cpi(records, question, arabic, today=None):
+    """Extract an observed year-on-year urban rate, never a comparison or forecast."""
+    today = today or date.today()
+    if not re.search(r"تضخم|inflation|\bcpi\b", question, re.I):
+        return None
+    if re.search(r"شهري|اساسي|أساسي|ريف|متوقع|توقع|monthly|core|rural|forecast", question, re.I):
+        return None
+    releases = []
+    for r in records:
+        if urlsplit(r["source"]).hostname not in {"www.cbe.org.eg", "cbe.org.eg"}:
+            continue
+        try:
+            published = date.fromisoformat(r.get("published") or "")
+        except ValueError:
+            continue
+        if not 0 <= (today-published).days <= 45:
+            continue
+        title = re.search(r"\bCPI Press Release\s+([A-Za-z]+)\s+(\d{4})\b",r["title"],re.I)
+        if not title:
+            continue
+        try:
+            month = datetime.strptime(" ".join(title.groups()), "%B %Y").date()
+        except ValueError:
+            continue
+        if not 1 <= (today.year-month.year)*12 + today.month-month.month <= 2 or published < month:
+            continue
+        reading = re.search(
+            r"On an annual basis,?\s+urban headline CPI inflation\s+(?:recorded|reached|stood at)\s+"
+            r"(-?\d+(?:\.\d+)?)\s*(?:percent|%)\s+in\s+([A-Za-z]+)\s+(\d{4})\b",
+            r["text"], re.I)
+        if reading and reading.groups()[1:] == title.groups():
+            releases.append((month, published, reading[1], r))
+    if not releases:
+        return None
+    month, published, value, record = max(releases, key=lambda x: x[:2])
+    if any(row[:2] == (month,published) and row[2] != value for row in releases):
+        return None
+    text = (f"التضخم العام السنوي في مدن مصر بلغ {value}% في {POLICY_MONTHS_AR[month.month-1]} "
+            f"{month.year}، حسب بيان البنك المركزي المنشور في {published.isoformat()}." if arabic else
+            f"Egypt’s urban headline inflation was {value}% year on year in {month:%B %Y}, "
+            f"according to the central bank release of {published.isoformat()}.")
+    return text, record
+
+
 def official_policy_decision(records, arabic):
     """Read the dated decision from an official release with an explicit action."""
     decisions = []
@@ -165,7 +209,7 @@ def official_policy_decision(records, arabic):
         action = POLICY_ACTION.search(record["text"])
         if len(dates) == 1 and action:
             day = next(iter(dates))
-            if day <= date.today():
+            if 0 <= (date.today()-day).days <= 65:
                 decisions.append((day, record, action))
     if not decisions:
         return None
@@ -393,7 +437,53 @@ def _exa_results(body, content_type):
     ]
 
 
+# A model suggestion is never itself permission to transmit arbitrary text. Rebuild a
+# public topic solely from audited vocabulary, known countries and calendar years.
+PUBLIC_TERMS = frozenset("""
+world bank imf weo oecd central monetary policy committee decision rates interest credit inflation
+headline urban consumer price index cpi gdp growth economy economic statistics real nominal exchange
+currency market official report research study publication release bulletin survey date latest
+annual year monthly fiscal quarterly unemployment exports imports tariff trade investment environment
+business small enterprises sme tax corporate income statutory vat standard simplified receipt
+registration legal compliance manual licensing permits egyptian policy grants loans financing finance
+payments merchant digital cash demand sales inventory risk margin cost accounting startup costs
+definition methodology analysis compare difference causes rate capital working regulation sector
+profit evidence procedure data forecast international fund current prices industry manufacturing
+retail food agriculture services employment payroll wages electricity energy export import study
+results firm firms financial central bank statistics statistics price productivity competition
+public experiment trial loan grant authority fee settlement fees duties regulations forecast
+البنك المركزي المصري التضخم سعر الفائدة الفائده الناتج المحلي الاجمالي النمو الحقيقي البطالة
+الضرائب ضريبة ضريبه الدخل الشركات المنشآت قانون تقرير دراسة دراسه بيان رسمي النقد الدولي صندوق
+الاسعار اسعار الفايدة الفايده الصرف الدولار جنيه اجمالي سنوي شهري التجارة التجارة الائتمان
+التمويل تكلفة تكلفه رخصة تراخيص نشاط سوق اجراءات إجراءات تحليل بيانات احصاءات مؤشرات الصادرات
+الواردات الكهرباء قطاع الاستثمار التجزئة مشروعات صغيرة قروض منح المدفوعات الالكترونية السياسة النقدية
+""".casefold().split())
+
+
+def public_projection(query):
+    if not query or _sensitive(query):
+        return ""
+    if query in {topic.query for topic in PUBLIC_CONTEXT_TOPICS}:
+        return query
+    if re.fullmatch(r"Central Bank of Egypt official headline CPI inflation latest release as of "
+                    r"\d{4}-\d{2}-\d{2} [A-Za-z]+ \d{4}", query):
+        return query
+    if set(numbers(query)) - set(YEAR.findall(_normalized(query))):
+        return ""
+    places = named_countries(query)
+    countries = {geography_label(code, False) for code in places}
+    allowed = PUBLIC_TERMS | {w.casefold() for country in countries for w in country.split()}
+    terms = [word for word in re.findall(r"[^\W_]+", query)
+             if word.casefold() in allowed or YEAR.fullmatch(word)]
+    if len(terms) < 2 or not any(t.casefold() in PUBLIC_TERMS for t in terms):
+        return ""
+    return " ".join(terms[:30])[:200]
+
+
 async def search_web(client, provider, query, *, key=""):
+    query = public_projection(query)
+    if not query:
+        raise WebSearchUnavailable
     if provider == "ollama":
         url, headers = OLLAMA_SEARCH, {"Authorization": f"Bearer {key}"}
         payload = {"query": query, "max_results": RESULTS}
@@ -428,12 +518,43 @@ async def search_web(client, provider, query, *, key=""):
 
 
 IMF_API = "https://www.imf.org/external/datamapper/api/v1/"
-GDP_UNITS = {"NGDPD": "Billions of U.S. dollars", "NGDP_RPCH": "Annual percent change"}
+GDP_UNITS = {"NGDPDPC": "U.S. dollars per capita", "NGDPD": "Billions of U.S. dollars", "NGDP_RPCH": "Annual percent change"}
+
+
+def imf_projection_plan(question):
+    """Return validated series, an explicit unsupported request, or None for other topics."""
+    text = _normalized(question).lower()
+    if (not re.search(r"\b(?:imf|weo|international monetary fund|صندوق النقد)", text)
+            or not re.search(r"\b(?:gdp|الناتج المحلي|للناتج المحلي)\b", text)
+            or not any(int(y) > date.today().year for y in YEAR.findall(text))):
+        return None
+    if re.search(r"€|\beur\b|euro|يورو|ريال|درهم|yuan|sterling|gbp|yen|جنيه|بالعمله|"
+                 r"من غير|باستثناء|without|excluding|except|not (?:the )?imf|ليس|مش من", text):
+        return []
+    growth = bool(re.search(r"growth|نمو", text))
+    per_capita = bool(re.search(r"per (?:head|person|capita)|نصيب|للفرد", text))
+    nominal = bool(re.search(r"nominal|اسمي|بالاسعار الجاريه|current prices", text))
+    if (growth and (nominal or per_capita)) or (per_capita and re.search(r"real|حقيقي",text)):
+        return []
+    compound = bool(re.search(r"\b(?:و(?:معدل )?(?:نمو|النمو)|and (?:its |real )?(?:gdp )?growth)", text))
+    simple = re.sub(r"per (?:head|person|capita)|نصيب|للفرد|\band (?:its |real )?(?:gdp )?growth", "", text)
+    if compound:
+        simple = re.sub(r"و(?:معدل )?(?:نمو|النمو)ه?", "", simple)
+    match = imf_gdp_request(simple)
+    if not match:
+        return []
+    country, year, series = match
+    if compound:
+        return [(country, year, code) for code in ("NGDPD", "NGDP_RPCH")]
+    return [(country, year, "NGDPDPC" if per_capita else series)]
 
 
 def imf_gdp_request(question):
     """Only handle an unambiguous forward-looking national GDP level or growth request."""
     text = _normalized(question).lower()
+    if (re.search(r"per head|per person|eur\b|euro|يورو|€|من غير|without|و(?:معدل )?نمو", text)
+            or re.search(r"growth|نمو", text) and re.search(r"nominal|اسمي", text)):
+        return None
     years = YEAR.findall(text)
     if (len(years) != 1 or int(years[0]) <= date.today().year or _sensitive(text)
             or not re.search(r"\b(?:gdp|الناتج المحلي|للناتج المحلي)\b", text)
@@ -480,12 +601,15 @@ async def imf_projection(client, country, year, series, arabic):
         if (details["dataset"] != "WEO" or details["unit"] != GDP_UNITS[series]
                 or not re.fullmatch(r"World Economic Outlook \([A-Za-z]+ 20\d{2}\)", edition)
                 or type(value) not in (int, float) or not math.isfinite(value)
-                or (series == "NGDPD" and value <= 0)):
+                or (series in {"NGDPD","NGDPDPC"} and value <= 0)):
             return None
     except (TimeoutError, httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError):
         return None
     place = geography_label(country, arabic)
-    if series == "NGDPD":
+    if series == "NGDPDPC":
+        text = (f"توقع صندوق النقد لنصيب الفرد من الناتج المحلي في {place} سنة {year} هو {value:,} دولار أمريكي بالأسعار الجارية."
+                if arabic else f"Projected GDP per capita in {place} for {year} is US$ {value:,} at current prices.")
+    elif series == "NGDPD":
         text = (f"صندوق النقد الدولي بيتوقع إن الناتج المحلي الإجمالي الاسمي في {place} سنة {year} "
                 f"يوصل لـ {value:,} مليار دولار أمريكي بالأسعار الجارية."
                 if arabic else f"The IMF projects nominal GDP in {place} at US$ {value:,} billion "

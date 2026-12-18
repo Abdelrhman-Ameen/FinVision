@@ -15,6 +15,7 @@ from .web_search import (
     decide_web,
     event_sources,
     official_policy_decision,
+    current_cpi,
     public_research_query,
     search_web,
 )
@@ -211,14 +212,14 @@ async def search_public(state: ChatState, runtime: Runtime[Services]):
                 else "I searched for the official release and still need a source confirming the decision and date.",
             )
         return {"answer": answer}
-    if (
-        public_context
-        and public_context.policy_release
-        and (decision_notice := official_policy_decision(web_records, arabic))
-    ):
-        text, record = decision_notice
+    notice = None
+    if public_context:
+        notice = (official_policy_decision(web_records, arabic) if public_context.policy_release
+                  else current_cpi(web_records, state["turn"].question, arabic))
+    if notice:
+        text, record = notice
         official = Draft(
-            status="answered",
+            status="partial" if public_context.guidance else "answered",
             blocks=[AnswerBlock(text=text, citations=[1])],
             limitations=public_context.guidance,
         )
