@@ -21,3 +21,20 @@ def test_untyped_numeric_mention_is_not_a_pass(text):
     row = dict(http=200, kind="calc", expected="140", result={
         "route": "calculation", "blocks": [{"text": text}], "status": "answered"})
     assert score(row) == "unverified"
+
+
+def test_snapshots_do_not_confuse_roles_or_share_sessions():
+    from decimal import Decimal
+    from rag.session import Sessions, Snapshot, OpeningExpense
+
+    store = Sessions(limit=2)
+    a, b = [store.put(Snapshot(expense=OpeningExpense(Decimal(1700), Decimal(600), "EGP", role)))
+            for role in ("setup", "inventory")]
+    assert store.get(a).expense.calculation()["inputs"]["setup"] == "600"
+    assert store.get(b).expense.calculation()["inputs"]["inventory"] == "600"
+    assert store.get(a).expense.recall("What is my balance?")
+    assert store.get(a).expense.recall("How much is a new machine?") is None
+    store.put(Snapshot())
+    assert store.get(a) is None and store.get(b) and store.get("untrusted") is None
+    expired = Sessions(ttl=-1)
+    assert expired.get(expired.put(Snapshot())) is None

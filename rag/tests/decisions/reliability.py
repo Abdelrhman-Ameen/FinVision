@@ -146,7 +146,7 @@ def main():
             if args.only and not any(key.startswith(x) for x in args.only):
                 continue
             start = perf_counter()
-            before, ctx = transport.calls, {}
+            before, ctx = transport.calls, {"session": ""} if kind == "memory" else {}
             for turn in turns:
                 r = (c.post("/api/company/evidence", json=turn) if isinstance(turn,dict)
                      else c.post("/api/chat", json={"question": turn, **ctx}))

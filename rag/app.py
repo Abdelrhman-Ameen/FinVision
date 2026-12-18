@@ -30,6 +30,8 @@ from .indicators import economy_catalog
 from .retrieval import HybridRetriever
 from .settings import Settings
 from .workflow import run_turn
+from .session import Sessions, Snapshot
+from .chat_answers import calculated
 
 WEB = Path(__file__).with_name("web")
 LOG = logging.getLogger("uvicorn.error")
@@ -54,6 +56,7 @@ QuestionText = Annotated[str, Field(min_length=1, max_length=900)]
 class ChatInput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
     question: QuestionText
+    session: Annotated[str | None, Field(max_length=64)] = None
     scope: Literal["public"] = "public"
     previous_questions: Annotated[list[QuestionText], Field(max_length=3)] = Field(default_factory=list)
     pending_clarification: Annotated[str, Field(max_length=250)] = ""
@@ -122,6 +125,7 @@ async def chat_events(run):
 
 def create_app(*, settings: Settings | None = None, retriever=None, transport=None) -> FastAPI:
     config = settings or Settings.load()
+    sessions = Sessions()
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
@@ -214,8 +218,21 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
         if payload.country not in COUNTRY_TERMS and payload.country not in economy_catalog():
             raise HTTPException(422, "اختار بلد من البيانات المتاحة.")
 
+        snapshot = None
+        if payload.session is not None:
+            snapshot = sessions.get(payload.session) if payload.session else Snapshot()
+            if snapshot is None:
+                raise HTTPException(409, "Conversation expired. Start a new chat.")
+            payload.previous_questions = list(snapshot.history)
+            payload.pending_clarification = snapshot.pending
+
         async def run(report_search):
-            return await respond(request, payload, started, request_id, report_search)
+            if snapshot and snapshot.expense and (text := snapshot.expense.recall(payload.question)):
+                answer = calculated(text, "", "opening_balance")
+                answer["calculation"] = snapshot.expense.calculation()
+                answer["context_update"] = {"session": sessions.put(snapshot)}
+                return JSONResponse(answer, headers={"X-Request-ID": request_id})
+            return await respond(request, payload, started, request_id, report_search, snapshot)
 
         accepts_events = any(
             value.strip().lower() == CHAT_EVENTS for value in request.headers.get("accept", "").split(",")
@@ -225,12 +242,19 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
                                      headers={"X-Request-ID": request_id, "X-Accel-Buffering": "no"})
         return await run(lambda source: None)
 
-    async def respond(request: Request, payload: ChatInput, started: float, request_id: str, report_search):
+    async def respond(request: Request, payload: ChatInput, started: float, request_id: str, report_search, snapshot):
         # A short confirmation belongs to the active question, even when it also matches small talk.
         confirming = (payload.previous_questions and payload.pending_clarification
                       and BUDGET_CONFIRMATION.fullmatch(normalize_conversation(payload.question)))
         if not confirming and (turn := conversational_turn(payload.question)):
             intent, text = turn
+            if payload.pending_clarification and intent == "acknowledgment":
+                ctx = ({"session": payload.session} if snapshot else {
+                    "previous_questions": payload.previous_questions,
+                    "pending_clarification": payload.pending_clarification})
+                return JSONResponse({"route": "clarification", "status": "insufficient", "blocks": [],
+                                     "limitations": payload.pending_clarification, "sources": [], "references": [],
+                                     "context_update": ctx}, headers={"X-Request-ID": request_id})
             answer = {
                 "status": "answered", "route": "conversation", "intent": intent,
                 "blocks": [{"text": text, "citations": []}], "limitations": "",
@@ -274,6 +298,8 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
         )
         followup = answer["limitations"][:250] if asks else ""
         answer["context_update"] = turn.context_update(previous, followup, raw=payload.question if financial else "")
+        if snapshot is not None:
+            answer["context_update"] = {"session": sessions.put(snapshot.advance(payload.question, answer))}
         LOG.info("rag request=%s context=%s route=%s result=%s web=%s sources=%d elapsed_ms=%.0f",
                  request_id, turn.state, answer["route"], answer["status"],
                  answer.get("web_search", {}).get("status", "skipped"),

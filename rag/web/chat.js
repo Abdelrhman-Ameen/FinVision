@@ -11,8 +11,7 @@ const searchMessages = {
   knowledge_base: "بدور على مصادر في قاعدة المعرفة…",
   web: "بدور على مصادر للسؤال على النت…",
 };
-let previous = [];
-let pendingClarification = "";
+let session = sessionStorage.getItem("finchat.session") || "";
 let current = null;
 
 function element(tag, text = "", className = "") {
@@ -190,7 +189,6 @@ async function send(event) {
   if (!text || current) return;
   const request = new AbortController();
   current = request;
-  const context = previous.slice(-3);
   question.value = "";
   enableSend();
   byId("welcome").hidden = true;
@@ -201,18 +199,21 @@ async function send(event) {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: {"Content-Type": "application/json", Accept: chatEvents},
-      body: JSON.stringify({question: text, previous_questions: context, pending_clarification: pendingClarification}),
+      body: JSON.stringify({question: text, session}),
       signal: request.signal,
     });
+    if (response.status === 409 && current === request) {
+      session = "";
+      sessionStorage.removeItem("finchat.session");
+      throw new Error("الجلسة انتهت. ابعت سؤالك تاني مع التفاصيل اللي محتاجها.");
+    }
     const result = await readChatResponse(response, (source) => {
       if (request === current && searchMessages[source]) placeholder.textContent = searchMessages[source];
     });
     if (request !== current) return;
-    if (result.context_update) {
-      previous = result.context_update.previous_questions;
-      pendingClarification = result.context_update.pending_clarification;
-    } else if (result.route !== "conversation") {
-      previous = [...context, text].slice(-3);
+    if (result.context_update?.session) {
+      session = result.context_update.session;
+      sessionStorage.setItem("finchat.session", session);
     }
     showAnswer(result, placeholder);
   } catch (error) {
@@ -250,8 +251,8 @@ document.querySelectorAll(".suggestion").forEach((button) => {
 byId("reset").addEventListener("click", () => {
   current?.abort();
   current = null;
-  previous = [];
-  pendingClarification = "";
+  session = "";
+  sessionStorage.removeItem("finchat.session");
   question.value = "";
   byId("messages").replaceChildren();
   byId("welcome").hidden = false;
