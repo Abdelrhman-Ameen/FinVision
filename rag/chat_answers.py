@@ -20,13 +20,18 @@ def citation(number: int, record: dict) -> dict:
         "title": record["title"],
         "url": record["source"],
         "origin": record["origin"],
-        **({"authority":record["authority"]} if record.get("authority") else {}),
+        **({"authority": record["authority"]} if record.get("authority") else {}),
         **({"indicator": record["indicator"]} if "indicator" in record else {}),
         "kind": record["kind"],
         "published": record.get("published"),
         "locator": record["locator"],
         "scope": record.get("scope") or ", ".join(record.get("countries", [])),
-        "excerpt": excerpt[:900],
+        "excerpt": excerpt[: 1900 if record.get("parent_id") else 900],
+        **{
+            key: record[key]
+            for key in ("parent_id", "child_ids", "parent_start", "passage_offset", "cell")
+            if key in record
+        },
         "authors": record.get("authors", []),
         "publisher": record.get("publisher"),
         "license": record.get("license"),

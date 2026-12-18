@@ -24,6 +24,43 @@ These stages describe FinChat only. The repository-wide MVP milestones follow a 
 | 2 · Retrieval and evaluation | Passage-level search, reranking, source verification, private company isolation and an independent benchmark | Freeze the untuned Qwen baseline, tool contracts, corpus revision, test split and adoption thresholds. |
 | 3 · [Qwen fine-tuning (AB-06, #41)](https://github.com/Abdelrhman-Ameen/FinVision/issues/41) | Planned research after Stages 1 and 2 are complete | Compare the adapter with the frozen baseline on unseen scenarios. Keep the baseline if the adapter misses the agreed quality, safety or latency targets. |
 
+### Stage 2 public evidence
+
+FinChat can look up a fiscal amount, point to its exact cell and compute year-over-year growth. Try **Taaleem growth in operating revenue FY 2023/24**. The source panel shows the two original amounts, their units and the PDF location. An unsupported dimension or a missing period should prompt clarification. An explicit web search uses the existing web policy.
+
+<details>
+<summary>Build the optional local indexes from the repository root</summary>
+
+Use the standard FinChat environment for inference. Install Docling separately for offline ingestion. The first run needs network access for the processor weights, the public PDFs and the embedding model. This example assumes the default cache path and Windows PowerShell.
+
+```powershell
+uv venv --python 3.12 .local/docling
+uv pip install --python .local/docling/Scripts/python.exe --torch-backend cpu -r rag/requirements-docling.txt
+.local/docling/Scripts/python.exe -B -m rag.data_tools.public_tables .local/public-probe .local/rag/public-pages --download
+.venv/Scripts/python.exe -B -m rag prepare
+.venv/Scripts/python.exe -B -m rag passages
+.venv/Scripts/python.exe -B -m rag tables
+.venv/Scripts/python.exe -B -m rag serve --port 8179
+```
+
+Check `GET /api/status` for `public_tables` equal to 9. Without the table artifact the normal public routes remain available. Keep all PDFs, model weights and generated files under the ignored local cache. If a publisher replaces a PDF, the digest check blocks publication. Use the previously approved file or review the replacement before changing the catalog.
+
+</details>
+
+| Step | Implementation and boundary |
+| --- | --- |
+| 2.1 · Parser | Docling retained the expected row counts including headers for nine tables on five text-layer pages. See the [comparison and evaluation](tests/decisions/README.md#stage-2-public-evidence). |
+| 2.2 · Schema | The [catalog](data_tools/public_tables.json) pins four public PDFs by SHA-256. The [loader](data_tools/public_tables.py) validates page, spans, rectangular grid and grid digest. |
+| 2.3 · Text | [Passage search](passage_index.py) retrieves short overlapping windows. A licensed book hit can include neighboring text on the same page from the same publication and license. A 1,900-character window keeps the hit visible. |
+| 2.4 · Cells | [Parsing](table_cells.py) keeps raw strings and provides 286 period-level cells. Missing values stay missing. Change columns remain in the grid. Charts, scans and multi-page tables need separate review. |
+| 2.5 · Search views | [Multi-vector indexing](table_index.py) produces 151 search inputs from English and Arabic headings, aliases, rows and columns. Deterministic labels avoid LLM-generated numbers and repeated summary costs. |
+| 2.6 · Ranking | SQLite FTS5 BM25 and multilingual E5 cosine ranks combine by reciprocal rank. Row, column and table matches determine candidate order. The small table FTS index is built in memory per query. |
+| 2.7 · Verification | The [public table node](table_answers.py) filters dimensions and uses the planner for ambiguous row choices and semantic review. Python re-reads approved cells, verifies coordinates and calculates growth with Decimal using comparable consecutive levels and a positive baseline. Citations use one-based PDF page, table, row and column including headers. |
+| 2.8 · Updates | Page keys include source bytes, parser version, schema and page. Input hashes reuse unchanged passage and table vectors. Rebuild tables after changing the catalog. Check the new snapshot before switching readers. |
+| 2.9 · Evaluation | [Local Qwen checks](tests/decisions/stage2.py) verify displayed numbers, source coordinates, unit and safe refusal. A separate Poppler extraction supplies a second reference path. |
+
+Coverage is limited to selected CIRA, Taaleem and Egyptian planning ministry tables. Each new publisher needs explicit scope rules. To add a release, inspect the rendered PDF, verify headers, signs, scale, fiscal dates and units, and compare the extracted grid before approving its digest. Add bilingual descriptors, positive and incompatible-scope tests, and rerun ingestion and evaluation. A digest establishes version consistency only. Private spreadsheets stay in the company evidence workflow. Live indicators continue to use dated observations or official lookups.
+
 ### Stage 3 experiment
 
 Start with a supervised QLoRA pilot on reviewed Egyptian Arabic and English examples covering financial reasoning, dialogue corrections and structured tool calls. Then evaluate retrieval-augmented fine-tuning (RAFT) with relevant passages, distractors and missing evidence. Compare base and tuned Qwen with and without retrieval. Keep the graph and tool contracts fixed when comparing the two complete systems.
@@ -55,6 +92,12 @@ flowchart TD
     R -->|Public IMF GDP projection| I[Read WEO unit, edition and value]
     I -->|Verified| A
     I -->|Unavailable or incompatible| A
+    R -->|Scoped public report| TR[Filter period, unit and scope]
+    TR --> TV[Rank table, row and column views]
+    TV --> TC[Qwen checks candidate against request]
+    TC -->|Match| TD[Read original cell and validate arithmetic]
+    TD --> A
+    TC -->|Missing or ambiguous| A
     R -->|Other questions| O[Check dated observations]
     P --> O
     O -->|Purchase and sale| B[Qwen labels event clauses]
@@ -152,7 +195,7 @@ The API tests simulate Gemini, Ollama and web responses and verify source links,
 
 For a live smoke test, ask whether an Egyptian study compared loans and grants for small businesses and check that the answer opens the study in the sources panel. With web search enabled, run `rag/tests/decisions/benchmark.py` with `--cases rag/tests/decisions/web_search_holdout.txt` to compare local, web and clarification routes.
 
-Public corpus rebuilds stage the SQLite evidence and vector files together before changing the active index pointer. Use `python -m rag passages` after `python -m rag prepare` to add the optional dense index. It uses windows of up to 685 characters with 100 characters of overlap. Budget time for local encoding and memory for both generations during a refresh. The running server checks the active pointer and passage file every 30 seconds, validates the replacement and swaps readers only after a stable load. This does not schedule upstream data collection. Previous public index generations are retained for readers using those snapshots.
+Public corpus rebuilds stage the SQLite evidence and vector files together before changing the active index pointer. Use `python -m rag passages` after `python -m rag prepare` to add the optional dense index. It uses windows of up to 685 characters with 100 characters of overlap. Budget time for local encoding and memory for both generations during a refresh. The running server checks the active pointer, passage file and table file every 30 seconds, validates the replacement and swaps readers only after a stable load. This does not schedule upstream data collection. Previous public index generations are retained for readers using those snapshots.
 
 ## Operational limits
 

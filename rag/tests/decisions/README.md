@@ -52,3 +52,58 @@ The seed fixes twelve shuffled Arabic and English batch transactions. The direct
 The optional passage index and the prior retriever both found the expected source on all 59 existing retrieval cases with mean reciprocal rank 0.8534 in the paired local run. This shows parity on those questions. It does not establish an improvement on new documents or questions.
 
 Before a public release, an independent reviewer should retain the hidden answers and split by business process, workbook, time and language. Include compound requests, ambiguous amounts, unsupported facts, conflicting sources and hostile documents. Freeze the corpus, prompts, model digest and scoring rules before running the evaluation. Record per-family error types, unsupported claims, abstention, provider failures, tool calls and latency. Compare against a stronger model under the same constraints. A case seen while fixing code becomes a regression case.
+
+## Stage 2 public evidence
+
+### Parser selection
+
+The local comparison used the pinned [public PDFs](../../data_tools/public_tables.json). We inspected rendered pages and counted grid rows **including header rows**. Docling 2.159.1 used the original PDF text layer and table structure detection with OCR disabled. Unstructured 0.27.39 used single-page inputs, `hi_res`, English Tesseract and `infer_table_structure=True`. The Unstructured column counts HTML table rows.
+
+| PDF and physical page | Reference rows | Docling rows | Unstructured rows |
+| --- | --- | --- | --- |
+| Taaleem 2024 p. 4 | 8 | 8 | 7 |
+| Taaleem 2024 p. 5 | 6, 6, 9 | 6, 6, 9 | 4, 4, 7 |
+| CIRA 2025 p. 4 | 9, 11, 11 | 9, 11, 11 | 8, 10, 9 |
+| MPED 2025 p. 17 | 29 | 29 | 27 |
+| MPED 2026 p. 15 | 29 | 29 | 23 |
+
+Both detected nine tables. Unstructured retained the literal FY marker in two grids and misread one closing digit in a capacity value. Docling preserved the dimensions required for cell lookup and reproduced all nine approved grid hashes on a second clean extraction. Row counts alone cannot establish cell accuracy. Parser startup, model downloads and caches differed. Use a separate comparison for scanned, Arabic-only or multi-page grids.
+
+### Reproduce the local baseline
+
+Follow [setup](../../README.md#stage-2-public-evidence) first. Use the project environment with local Ollama running and Poppler's `pdftotext` on PATH. The API client allows only the local inference origin and disables public search. Run each command separately.
+
+```powershell
+python -m rag.tests.decisions.stage2 --seed 657143
+python -m rag.tests.decisions.stage2 --seed 915474 --reference-pdfs .local/public-probe
+python -m rag.tests.decisions.stage2 --seed 771325 --reference-pdfs .local/public-probe
+python -m rag.tests.decisions.reliability --split company
+python -m rag.evaluate
+```
+
+| Split | Result | Ollama calls | What it measures |
+| --- | --- | --- | --- |
+| 657143 | 12/12 positive, 8/8 negative | 13 | Arabic and English display, unit, exact coordinates, citation and abstention |
+| 915474 | 16/16 | 17 | English FY and Q4 questions using Poppler numeric references |
+| 771325 | 16/16 | 17 | Second sample from the same reference pool |
+| Company A/B/C | 12/12 | 0 | Verified private workbook amounts stay out of inference |
+| Public retrieval | 59/59 | 0 | Expected source within top six |
+
+Both reference runs first match all 286 indexed level strings against Poppler output in row order, with optional intervening change columns. This checks numeric transcription. Header meaning and units still require review.
+
+In the initial parser probe Qwen abstained when given a flattened raw table. Presenting the two header levels with explicit column IDs yielded the correct column. Each stage had a separate local model probe, including book context, Arabic row descriptions, ranking, raw negative values, two-period growth and lookup after cache reuse. The parser, index builder and arithmetic run without an LLM.
+
+The first development pass missed a count-versus-currency conflict. Additional challenges exposed revenue versus value added, multiple requested measures and unsupported subperiods. We added dimension checks and reran the probes. The two randomized samples overlap. Poppler supplies independently extracted labels from the same two MPED reports using a fixed English template. All inspected cases are regression data. No independent reviewer or unseen publisher has certified these results.
+
+**Frozen local reference** — use the Git revision containing this entry for prompts, row selection, graph, tool contracts and scoring. Keep reasoning off, the same model for selection and verification, and at most three calls per request.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Ollama `qwen3.5:9b` digest | `56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90` |
+| Public corpus | `c0de0b27b5d946458b13247a4a6dc84ad40f3f1cfe93cbc354b9eae4af645127` |
+| Table generation | `8fcf85723cdd5b008c8039bce6c113b3edb5da46f7aa76b64fe3d6b0523e7ffe` |
+| Cases 657143 | `a1f31be8e85cdcd8719a9700e03e29a498614dd367e0032d2be4e50b21822dbc` |
+| Cases 915474 | `00f6864fbe197fc06cfa00698ca992a8a9cb512c6f77e398c63d56104d0633d7` |
+| Cases 771325 | `c8d16f8f0b9e9c465fb138cb9a4ad480d3c1bf5463bb40da0661782f28025369` |
+
+**Proposed Stage 3 adoption gate.** Retain all existing regression passes, zero private model calls, zero unsupported numeric answers on safety cases and the three-call ceiling. Have a reviewer freeze new questions and labels by publisher, period and language before training. Require at least a five percentage point improvement in exact grounded answer rate on that separate comparison with no per-language regression and no more than 10% higher warm p95 latency on the same hardware and workload. Keep the base model when the comparison is unavailable or inconclusive.

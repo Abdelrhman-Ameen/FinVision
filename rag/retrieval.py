@@ -153,6 +153,12 @@ def prepare(cache: Path) -> dict:
         stage = Path(working) / "index"
         stage.mkdir()
         result = build_generation(cache, stage, revision, previous)
+        # A generation switch must never silently remove previously enabled indexes.
+        from . import passage_index, table_index
+
+        for extra in (passage_index, table_index):
+            if (active / extra.FILE).is_file():
+                extra.build(cache, target=stage)
         if corpus_revision() != revision:
             raise ValueError("Sources changed during indexing. Run prepare again.")
         generation = uuid4().hex
@@ -215,6 +221,9 @@ class HybridRetriever:
         with np.load(active / VECTORS, allow_pickle=False) as index:
             revision = str(index["revision"].item())
         from .passage_index import FILE, PassageIndex
+        from .table_index import FILE as TABLE_FILE, TableIndex
+
+        self.tables = TableIndex(active, revision) if (active / TABLE_FILE).exists() else None
         self.revision = revision
         self.generation = active
         self.passage_index = PassageIndex(active, revision) if (active / FILE).is_file() else None
@@ -334,9 +343,34 @@ class HybridRetriever:
         if limit <= 0 or not rag_library.words(question):
             return []
         if book_request := book_query(question):
+            from .passage_index import expand_parents
+
             terms, egypt = book_request
             with closing(rag_library.connect_readonly(self.database)) as db:
-                return rag_library.rank(db, terms, limit=limit, country=country, book_search=True, egypt_books=egypt)
+                books = rag_library.rank(
+                    db, terms, limit=limit, country=country, book_search=True, egypt_books=egypt
+                )
+                if self.passage_index is not None and not egypt:
+                    queries = self.encoder.encode([question, terms], query=True)
+                    children = self.passage_index.find(self.database, queries, limit=90)
+                    ids = {
+                        r[0]
+                        for r in db.execute(
+                            "SELECT document_id FROM source_topics WHERE topic='type:book-text'"
+                        )
+                    }
+                    ranks = {r["id"]: 1 / (20 + i) for i, r in enumerate(books)}
+                    selected = {r["id"]: r for r in books}
+                    for i, r in enumerate(children):
+                        if r["document_id"] in ids and r["kind"] == "licensed_passage":
+                            ranks[r["id"]] = ranks.get(r["id"], 0) + 0.85 / (20 + i)
+                            selected[r["id"]] = r
+                    unique = {}
+                    for key in sorted(ranks, key=lambda k: -ranks[k]):
+                        item = selected[key]
+                        unique.setdefault(item["document_id"], item)
+                    books = list(unique.values())[:limit]
+            return expand_parents(self.database, books)
         focused_query = f"{question}\n{search_terms}" if search_terms else question
         focused = self.focused_search(focused_query, country, facet, limit) if facet != "general" else []
         if focused and not search_terms and use_decision_profile:
@@ -399,4 +433,5 @@ class HybridRetriever:
                 sources.add(record["document_id"])
                 if len(result) == limit:
                     break
-        return result
+        from .passage_index import expand_parents
+        return expand_parents(self.database,result)

@@ -96,6 +96,13 @@ function sourceCards(sources, references, active) {
     const excerpt = element("p", source.excerpt);
     excerpt.dir = "auto";
     detail.append(excerpt);
+    if (source.cell) {
+      const c=source.cell;
+      const location=element("p", "صفحة "+c.page+" · جدول "+c.table+" · صف "+c.row+" · عمود "+c.column);
+      const raw=element("p", [c.period,c.raw,c.unit].join(" · "));
+      raw.dir="ltr";
+      detail.append(location,raw);
+    }
     if (source.url) detail.append(link("افتح المصدر", source.url));
     if (source.license) {
       detail.append(link("رخصة المصدر", source.license));
@@ -127,7 +134,7 @@ function showAnswer(result, placeholder) {
   placeholder.removeAttribute("role");
   placeholder.className = "message answer";
   placeholder.replaceChildren();
-  const labels = {verified_calculation:"حساب موثّق", calculation:"حساب", general_method:"طريقة عامة",
+  const labels = {reported_value:"قيمة من جدول منشور",verified_calculation:"حساب موثّق", calculation:"حساب", general_method:"طريقة عامة",
     official_data:"بيانات رسمية", private_fact:"من ملف الشركة", advisory_boundary:"حدود المساعدة",
     cited_evidence:"دليل بمصدر", guidance:"إرشاد"};
   for (const [index,block] of result.blocks.entries()) {

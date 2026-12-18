@@ -104,11 +104,24 @@ async def resolve(state: ChatState, runtime: Runtime[Services]):
         draft = Draft(status=status, blocks=blocks, limitations=note)
         answer = reply(draft, records, "web_search" if requests else "clarification")
         if requests:
-            answer["web_search"] = {"provider":"imf","status":status}
-        return {"turn": ResolvedTurn(question, False), "answer":answer}
+            answer["web_search"] = {"provider": "imf", "status": status}
+        return {"turn": ResolvedTurn(question, False), "answer": answer}
+    from .table_answers import eligible, followup
+
+    if getattr(deps.library, "tables", None) and not WEB_COMMAND.match(reference_text(question)):
+        scoped = followup(question, previous)
+        if eligible(scoped) and len(scoped) <= 900:
+            turn = (
+                ResolvedTurn(scoped, False, "followup", (previous[-1],))
+                if scoped != question
+                else ResolvedTurn(question, False)
+            )
+            return {"turn": turn, "table_request": True}
     if balance := opening_balance(question, previous, pending):
-        return {"turn": ResolvedTurn(question, False, "followup", (previous[-1],)),
-                "answer": calculated(balance, "", "opening_balance")}
+        return {
+            "turn": ResolvedTurn(question, False, "followup", (previous[-1],)),
+            "answer": calculated(balance, "", "opening_balance"),
+        }
     if budget := shop_budget(question, previous, pending):
         subject, amount, arabic, premises = budget
         brief = opening_budget_brief(subject, amount, arabic, premises, deps.library)
@@ -145,7 +158,17 @@ async def resolve(state: ChatState, runtime: Runtime[Services]):
     return {"turn": turn}
 
 
+async def public_table(state: ChatState, runtime: Runtime[Services]):
+    from .table_answers import answer_table
+
+    runtime.stream_writer("knowledge_base")
+    deps = runtime.context
+    return {"answer": await answer_table(deps.library, deps.planner, state["turn"].question)}
+
+
 def route_observations(state: ChatState):
+    if state.get("table_request"):
+        return "public_table"
     if "answer" in state:
         return END
     turn = state["turn"]
@@ -678,6 +701,7 @@ def build_graph():
     graph = StateGraph(ChatState, context_schema=Services, input_schema=TurnInput, output_schema=TurnOutput)
     for step in (
         resolve,
+        public_table,
         read_observation,
         observations,
         lot_result,
@@ -709,7 +733,8 @@ def build_graph():
         graph.add_conditional_edges(source, route, paths)
 
     graph.add_edge(START, "resolve")
-    graph.add_conditional_edges("resolve", route_observations, [END, "read_observation", "observations"])
+    graph.add_conditional_edges("resolve", route_observations, [END, "read_observation", "observations","public_table"])
+    graph.add_edge("public_table", END)
     graph.add_edge("read_observation", "observations")
     graph.add_conditional_edges("observations", calculation_route, [END, "calculate", "lot_result"])
     graph.add_edge("lot_result", END)

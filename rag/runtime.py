@@ -90,7 +90,14 @@ async def policy_context(services):
 def index_stamp(cache):
     folder = active_index(cache)
     passage = folder / FILE
-    return folder, passage.stat().st_mtime_ns if passage.exists() else None
+    from .table_index import FILE as TABLE_FILE
+
+    tables = folder / TABLE_FILE
+    return (
+        folder,
+        passage.stat().st_mtime_ns if passage.exists() else None,
+        tables.stat().st_mtime_ns if tables.exists() else None,
+    )
 
 
 async def refresh_index(application, cache, stats):
@@ -135,6 +142,9 @@ class Measurements:
                 "evidence_guard.py",
                 "web_search.py",
                 "private_graph.py",
+                "table_cells.py",
+                "table_answers.py",
+                "table_index.py",
             )
         }
 

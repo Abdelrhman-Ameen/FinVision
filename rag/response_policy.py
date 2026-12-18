@@ -52,6 +52,8 @@ def annotate(data, services, request_id, question=""):
             kind = route
         elif not cited and i == 0 and route in {"calculation", "calculation_and_retrieval", "cash_plan"}:
             kind = "verified_calculation" if data.get("calculation", {}).get("formula") else "calculation"
+        elif cited and all(s.get("kind") == "reviewed_cell" for s in cited):
+            kind = "verified_calculation" if data.get("calculation") else "reported_value"
         elif cited and all(
             s.get("indicator")
             or s["id"].startswith("wdi-")
@@ -88,5 +90,6 @@ def annotate(data, services, request_id, question=""):
         "model": services.config.model,
         "kb_revision": getattr(services.library, "revision", None),
         "versions": services.metrics.versions,
+        "table_revision": getattr(getattr(services.library, "tables", None), "revision", None),
         "sources": [{"id": s["id"], "published": s.get("published")} for s in sources.values()],
     }

@@ -218,6 +218,7 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
     @api.get("/api/status")
     async def status(request: Request):
         return {
+            "public_tables":len(tables.grids) if (tables:=getattr(request.app.state.services.library,"tables",None)) else 0,
             "passage_vectors": len(index.ids)
             if (index := getattr(request.app.state.services.library, "passage_index", None)) is not None
             else 0,

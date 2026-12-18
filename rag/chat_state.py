@@ -63,6 +63,7 @@ class ObservationTask(TypedDict):
 
 
 class ChatState(TurnInput, TurnOutput, total=False):
+    table_request: bool
     arabic: bool
     previous: list[str]
     calculation_history: list[str]
