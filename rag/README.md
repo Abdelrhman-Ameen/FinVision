@@ -58,8 +58,81 @@ Check `GET /api/status` for `public_tables` equal to 9. Without the table artifa
 | 2.7 · Verification | The [public table node](table_answers.py) filters dimensions and uses the planner for ambiguous row choices and semantic review. Python re-reads approved cells, verifies coordinates and calculates growth with Decimal using comparable consecutive levels and a positive baseline. Citations use one-based PDF page, table, row and column including headers. |
 | 2.8 · Updates | Page keys include source bytes, parser version, schema and page. Input hashes reuse unchanged passage and table vectors. Rebuild tables after changing the catalog. Check the new snapshot before switching readers. |
 | 2.9 · Evaluation | [Local Qwen checks](tests/decisions/stage2.py) verify displayed numbers, source coordinates, unit and safe refusal. A separate Poppler extraction supplies a second reference path. |
+| 2.10 · Feedback | [Reviewed reports](#stage-210-reviewed-feedback) help reproduce failures and prepare approved synthetic examples for Stage 3. |
 
 Coverage is limited to selected CIRA, Taaleem and Egyptian planning ministry tables. Each new publisher needs explicit scope rules. To add a release, inspect the rendered PDF, verify headers, signs, scale, fiscal dates and units, and compare the extracted grid before approving its digest. Add bilingual descriptors, positive and incompatible-scope tests, and rerun ingestion and evaluation. A digest establishes version consistency only. Private spreadsheets stay in the company evidence workflow. Live indicators continue to use dated observations or official lookups.
+
+### Stage 2.10 reviewed feedback
+
+Use **الإبلاغ عن مشكلة** below a public answer. Select a category to submit. Both optional checkboxes start unchecked. Company uploads and conversational turns have no feedback ticket. A report creates a local review task. No submission calls an LLM, writes to the knowledge base, changes prompts, adjusts ranking or updates weights.
+
+| Mode | What the operator receives | Stage 3 eligibility |
+| --- | --- | --- |
+| Category (default) | Problem type, broad answer route, submission time, consent mode, triage hint and review state | Never |
+| Diagnostics | Also the displayed set of up to 12 predefined financial terms, language, answer status and types, operation, completed graph node names, public source IDs or `external`, code, model and index versions | Never |
+| Training (second opt-in) | Same diagnostics, plus permission to use the failure category to choose a separate synthetic example | Only after an explicit reasoning classification and human approval of the exact candidate |
+
+The [projection](feedback.py) discards original ordering, amounts, unrecognized words, prompts, answers, history, filenames, URLs, snippets, IPs and session identifiers. Sensitive or suspicious patterns restrict the UI and API to category-only reports. This heuristic cannot identify all sensitive topics. Diagnostic tags and source choices can still reveal subject matter. Public chat processing and short-lived chat memory follow their existing separate policies.
+
+```mermaid
+flowchart TD
+    A[Public answer] --> B[One-use ticket in memory]
+    B -->|User reports| C[Encrypted pending case]
+    C --> D[Operator checks suggested cause]
+    D -->|Source or search| E[Review release or index and add regression]
+    D -->|Calculation| F[Reproduce with invented operands and fix the tool]
+    D -->|Abuse or privacy| G[Drop details and reject]
+    D -->|Confirmed reasoning and permission| H[Select synthetic example]
+    H --> I[Review prompt, evidence and target]
+    I -->|Approve exact digest| J[Deduplicate and export]
+    J --> K[Recheck live approvals at Stage 3 load]
+    C -->|Withdrawal or expiry| L[Delete case and invalidate export]
+```
+
+<details>
+<summary>Operate the review queue and prepare a Stage 3 snapshot</summary>
+
+Run from the repository root with the project environment activated. The CLI uses the same local cache and OS account as FinChat. The summary groups cases by state, suspected or confirmed cause, route and category. A suggestion is a triage hint. Reproduce the problem independently before classification.
+
+```shell
+python -m rag.review summary
+python -m rag.review list --state pending
+python -m rag.review show CASE_ID
+python -m rag.review classify CASE_ID reasoning
+python -m rag.review propose CASE_ID margin-ar
+```
+
+Choose a listed template that actually reproduces the issue. Inspect the displayed messages and verify the expected tool arguments or evidence decision. Never bulk-approve suggestions. If the case lacks a suitable template, add a new synthetic equivalent with tests through code review or close it without training. Use `classify` with `calculation`, `freshness`, `retrieval`, `privacy`, `abuse` or `unconfirmed` for other findings. Use `resolve CASE_ID` after handling a classified issue, `reject CASE_ID` to discard a pending or reviewed candidate, or `delete CASE_ID` to erase the case. Privacy and abuse classification clears diagnostics immediately.
+
+```shell
+python -m rag.review approve CASE_ID REVIEWED_SAMPLE_SHA256
+python -m rag.review export
+python -m rag.review verify EXPORTED_JSONL_SHA256
+```
+
+The [registry](stage3.py) starts with eight bilingual calculation plans and six synthetic evidence checks. It shares the runtime prompts and schemas. Python replays each calculation against a known result. A template contributes at most one example regardless of report volume. The exported JSONL contains only synthetic chat messages. Save the manifest printed by export with the experiment record. The future offline training job should read the reviewed snapshot via the following boundary immediately before training.
+
+```python
+from rag.feedback_store import Store
+from rag.settings import Settings
+
+def training_examples(expected_sha256):
+    queue = Store(Settings.load().cache / "feedback")
+    return queue.load_stage3(expected_sha256)
+```
+
+The loader reconstructs the dataset from current approvals and verifies the file byte for byte. Changing a reviewed sample requires a new review. Withdrawals, expiry and rejection invalidate the managed export. Copies already made and a completed training run cannot be recalled automatically. Exclude these inspected templates and their variants from blind evaluation. Stage 3 training and model deployment remain separate decisions.
+
+</details>
+
+<details>
+<summary>Retention, recovery and security limits</summary>
+
+- The browser sends only a random token, category and consent mode in a same-origin JSON request. Tokens stay out of URLs and benchmark output. Tickets expire in 15 minutes or on eviction from a 1,024-entry process-local cache. Restarting loses unused tickets. Submitted reports survive restart. Keep the withdrawal code private. Use **سحب البلاغ وحذفه** immediately or **سحب بلاغ سابق بكود** under any subsequent public answer. Clearing the chat does not delete a submitted report.
+- The [store](feedback_store.py) expires reports after 30 days. Cleanup runs on queue access and every minute while the server is running. Run `python -m rag.review purge` offline. SQLite keeps opaque ID hashes, timestamps and short-lived rate counters in the clear. AES-256-GCM protects report content and authenticates its ID and timestamp. The key uses Windows user DPAPI or owner-only local file permissions on POSIX. Keep the ignored cache on a private filesystem that supports hard links. Do not share the folder, key, withdrawal codes or raw responses. A lost key makes existing reports unreadable.
+- This is a single-operator localhost service. The local OS account is trusted. The CLI has no network review endpoint. A compromised operator, a restored database backup or a replaced application is outside the threat model. The service caps submissions at 20 per calendar minute globally and 5,000 active reports. It does not authenticate unique reporters. Use authenticated reviewer roles, managed keys, independent approval and per-tenant quotas before shared deployment.
+- The [regression suite](tests/test_feedback.py) checks expiry, tampering, opt-in, replay, withdrawal and concurrent use. Run `python -m rag.tests.decisions.feedback` for an isolated Qwen exercise with the optional Stage 2 table index, Ollama and the profile integration dependencies installed. The temporary store simulates operator decisions with synthetic fixtures only.
+</details>
 
 ### Stage 3 experiment
 
@@ -200,7 +273,7 @@ Public corpus rebuilds stage the SQLite evidence and vector files together befor
 ## Operational limits
 
 - Ollama may retry one temporary transport failure when the three-call budget leaves room for verification. Repeated failures suspend local inference briefly. Independent public caches coalesce identical approved lookups. TTLs are 90 seconds for public topics, five minutes for configured releases and one hour for IMF API paths. The release date and scope still need to pass their own checks.
-- Responses include block types, source IDs, publication metadata, local code hashes and an index revision when available. Metrics aggregate timings and counters in memory. A feedback click records one category per retained answer ID. It stores no question and cannot reconstruct a regression case. Reproduce a reported problem with synthetic data before adding a test.
+- Responses include block types, source IDs, publication metadata, local code hashes and an index revision when available. Metrics aggregate timings and counters in memory. The local feedback queue tracks reported problems separately. See [consent and withdrawal](#stage-210-reviewed-feedback).
 - This loopback build has no durable audit log, end-user identity, tenant access policies, external telemetry, contracted search capacity or production inference benchmark. Keep deployment gated on the host's authenticated authorization, encrypted transport and storage, retention, abuse limits, independent evaluation and load testing. Do not expose the local service to real company traffic.
 
 ## Local API
@@ -213,6 +286,7 @@ Public corpus rebuilds stage the SQLite evidence and vector files together befor
 | `POST /api/company/evidence` | Local company evidence and optional reconciled scenario inputs |
 | `DELETE /api/session` | Remove the local session using the same origin and X-FinChat-Session header |
 | `GET /api/metrics` | Per-process counts and latency percentiles over the latest 1,000 samples per stage |
-| `POST /api/feedback/{id}/{kind}` | Same-origin report for number, source or missing evidence |
+| `POST /api/feedback` | Same-origin JSON with only `token`, `kind` (number, source, missing, understanding) and `mode` (category, diagnostics, training) |
+| `DELETE /api/feedback` | Same-origin JSON with only the withdrawal `token` |
 
 The server binds to loopback. A public deployment needs its own authentication, quota controls, live-source policies and review of how user data is handled.

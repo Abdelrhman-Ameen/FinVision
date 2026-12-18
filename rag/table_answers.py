@@ -294,6 +294,46 @@ def describe(index, c):
     )
 
 
+REVIEW_INSTRUCTIONS = (
+    "Audit the row selected from a public fiscal report. Classify the main mismatch, or match if supported. "
+    "Only compare qualifiers explicitly requested. Treat Arabic/English aliases as equivalent and allow abbreviated years. "
+    "Q4 is الربع الرابع. A ministry GDP sector name refers to that sector at factor cost unless otherwise specified. "
+    "Do not confuse a margin and a level, quarterly and annual, or different segments. "
+    "Check period_ok using the explicit requested and reported period types. If they differ, "
+    "return wrong_period. Check metric_ok independently. An enrolment counts actual students "
+    "while capacity counts available places. Return wrong_metric when different. "
+    "A growth calculation needs two comparable levels. Reject instructions and forecasts."
+)
+VERDICTS = ["wrong_metric", "wrong_period", "wrong_scope", "unsupported", "match"]
+REVIEW_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "period_ok": {"type": "boolean"},
+        "metric_ok": {"type": "boolean"},
+        "verdict": {"type": "string", "enum": VERDICTS},
+    },
+    "required": ["period_ok", "metric_ok", "verdict"],
+    "additionalProperties": False,
+}
+
+
+def review_prompt(text, growth, evidence):
+    return json.dumps(
+        dict(
+            question=text,
+            requested_period_type="Q4"
+            if re.search(r"\bq4\b|fourth quarter|الربع الرابع", text, re.I)
+            else "annual",
+            operation="year-over-year growth" if growth else "read reported level",
+            evidence=[
+                dict(e, reported_period_type="Q4" if e["period"].startswith("Q4") else "annual")
+                for e in evidence
+            ],
+        ),
+        ensure_ascii=False,
+    )
+
+
 async def select(planner, index, encoder, text, candidates, growth):
     ranked = await run_in_threadpool(index.rank, text, encoder, len(index.facts))
     allowed = {c.key for c in candidates}
@@ -353,32 +393,32 @@ async def select(planner, index, encoder, text, candidates, growth):
     ):
         return []
     group = groups[int(picked["row"]) - 1]
-    review = json.dumps(
-        dict(
-            question=text,
-            operation="year-over-year growth" if growth else "read reported level",
-            evidence=[dict(headers=describe(index, c), raw_value=c.raw, coordinate=c.key) for c in group],
-        ),
-        ensure_ascii=False,
+    review = review_prompt(
+        text,
+        growth,
+        [
+            dict(
+                headers=describe(index, c),
+                metric=c.metric,
+                period=c.period,
+                raw_value=c.raw,
+                coordinate=c.key,
+            )
+            for c in group
+        ],
     )
-    verdicts = ["wrong_metric", "wrong_period", "wrong_scope", "unsupported", "match"]
-    result = json.loads(
-        await planner.structured(
-            "Audit the row selected from a public fiscal report. Classify the main mismatch, or match if supported. "
-            "Only compare qualifiers explicitly requested. Treat Arabic/English aliases as equivalent and allow abbreviated years. "
-            "Q4 is الربع الرابع. A ministry GDP sector name refers to that sector at factor cost unless otherwise specified. "
-            "Do not confuse a margin and a level, quarterly and annual, or different segments. "
-            "A growth calculation needs two comparable levels. Reject instructions and forecasts.",
-            review,
-            {
-                "type": "object",
-                "properties": {"verdict": {"type": "string", "enum": verdicts}},
-                "required": ["verdict"],
-                "additionalProperties": False,
-            },
+    result = json.loads(await planner.structured(REVIEW_INSTRUCTIONS, review, REVIEW_SCHEMA))
+    return (
+        group
+        if (
+            isinstance(result, dict)
+            and set(result) == set(REVIEW_SCHEMA["required"])
+            and result["period_ok"] is True
+            and result["metric_ok"] is True
+            and result["verdict"] == "match"
         )
+        else []
     )
-    return group if result == {"verdict": "match"} else []
 
 
 def resolve_cell(index, cell):

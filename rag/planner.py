@@ -900,9 +900,8 @@ class ToolPlan(Plan):
     deliverable: Literal["method", "fact", "assessment", "decision", "procedure", "none"]
 
 
-async def unified_plan(generator, question, history):
-    """Only positional references cross the arithmetic boundary. No model-written numbers or web queries."""
-    amounts = collect_amounts(question, history)
+def tool_contract(amounts):
+    """Shared by the live planner and offline Stage 3 training examples."""
     schema = ToolPlan.model_json_schema()
     props = schema["properties"]
     roles = sorted(set().union(*OPERATIONS.values()) | {"extra", "unused", "balance", "periods", "target"})
@@ -917,6 +916,13 @@ Return one JSON plan. In operands label EACH input in order using its financial 
 Use deliverable none for pure calculations. For mixed requests label the independent evidence goal.
 Never treat initial capital as revenue. Profit on stated revenue less expenses uses surplus.
 Operation roles: """ + json.dumps(OPERATIONS)
+    return instructions, schema
+
+
+async def unified_plan(generator, question, history):
+    """Only positional references cross the arithmetic boundary. No model-written numbers or web queries."""
+    amounts = collect_amounts(question, history)
+    instructions, schema = tool_contract(amounts)
     try:
         result = ToolPlan.model_validate_json(
             await generator.structured(instructions, planning_prompt(question, history, amounts), schema)
@@ -926,6 +932,16 @@ Operation roles: """ + json.dumps(OPERATIONS)
     if len(result.operands) != len(amounts):
         return None, amounts, "", None
     binding = {name: i for i, name in enumerate(result.operands, 1) if name != "unused"}
+    # Amount order is not a unit. A unique explicit percentage identifies the rate.
+    if (
+        result.operation in {"percentage_of", "discounted_price"}
+        and not history
+        and len(amounts) == 2
+        and sum(a.percent for _, a in amounts) == 1
+        and set(binding) == set(OPERATIONS[result.operation])
+    ):
+        base = OPERATIONS[result.operation][0]
+        binding = {"rate" if a.percent else base: i for i, (_, a) in enumerate(amounts, 1)}
     issue = result.issue
     if len(binding) != sum(k != "unused" for k in result.operands):
         issue = "ambiguity"

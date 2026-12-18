@@ -127,9 +127,10 @@ def test_model_breaker_and_measurements_are_bounded():
             asyncio.run(llm.complete({}))
     assert client.post.await_count == 3
     m = Measurements()
-    m.record("key", "calculation", "answered")
-    assert m.report("key", "number") and not m.report("key", "number")
-    assert "key" not in json.dumps(m.summary())
+    for i in range(1100):
+        m.timing("turn", i)
+    assert len(m.times["turn"]) == 1000
+    assert set(m.summary()) == {"counts", "latency_ms"}
 
 
 @pytest.mark.parametrize(

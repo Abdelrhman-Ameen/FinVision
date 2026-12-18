@@ -762,6 +762,7 @@ async def run_turn(
     history: list[str],
     pending: str,
     report_search: Callable[[str | dict], None],
+    *, nodes: list[str] | None = None,
 ) -> TurnOutput:
     inputs = TurnInput(raw_question=question, market=market, history=history, pending=pending)
     config = RunnableConfig(recursion_limit=20, callbacks=[])
@@ -772,12 +773,15 @@ async def run_turn(
             inputs,
             context=services,
             config=config,
-            stream_mode=["custom", "values"],
+            stream_mode=["custom", "values", "updates"],
             version="v1",
             output_keys=["turn", "answer", "error"],
         ):
             if kind == "custom":
                 report_search(data)
+            elif kind == "updates":
+                if nodes is not None:
+                    nodes.extend(k for k in data if k in CHAT_GRAPH.nodes)
             elif "answer" in data or "error" in data:
                 result = data
     if services.metrics:

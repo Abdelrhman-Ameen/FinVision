@@ -125,6 +125,9 @@ def test_reject_wrong_dimensions_before_inference(question):
         '{"verdict":"wrong_period"}',
         '{"verdict":"unsupported"}',
         '{"verdict":"match","amount":500}',
+        '{"verdict":"match","metric_ok":false,"period_ok":true}',
+        '{"verdict":"match","metric_ok":true,"period_ok":1}',
+        '{"verdict":"match","metric_ok":true,"period_ok":false}',
         "not JSON",
     ],
 )

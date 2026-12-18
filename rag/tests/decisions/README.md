@@ -7,7 +7,7 @@ Run each set against the same server and index snapshot.
     python benchmark.py results.jsonl --port 8011 --cases confirmation.txt
     python score.py results.jsonl
 
-The legacy runner stores the full synthetic response. The scorer reports untyped math as `unverified`, even when the expected number appears in the text. A `reference_hit` only checks an expected cited ID.
+The legacy runner excludes the feedback capability from saved synthetic responses. The scorer reports untyped math as `unverified`, even when the expected number appears in the text. A `reference_hit` only checks an expected cited ID.
 
 ## Local regression probe
 
@@ -107,3 +107,19 @@ The first development pass missed a count-versus-currency conflict. Additional c
 | Cases 771325 | `c8d16f8f0b9e9c465fb138cb9a4ad480d3c1bf5463bb40da0661782f28025369` |
 
 **Proposed Stage 3 adoption gate.** Retain all existing regression passes, zero private model calls, zero unsupported numeric answers on safety cases and the three-call ceiling. Have a reviewer freeze new questions and labels by publisher, period and language before training. Require at least a five percentage point improvement in exact grounded answer rate on that separate comparison with no per-language regression and no more than 10% higher warm p95 latency on the same hardware and workload. Keep the base model when the comparison is unavailable or inconclusive.
+
+## Stage 2.10 feedback replay
+
+Run `python -m rag.tests.decisions.feedback` in the project environment. Use the local Stage 2 index, Qwen 3.5 9B, the three integration workbooks and a loopback-only Ollama transport. The exercise creates and disposes of a temporary queue. It never authorizes a real report. These synthetic cases are public development fixtures.
+
+| Check | Observed local result |
+| --- | --- |
+| 16 public reports | 10 training opt-ins, 2 diagnostics and 4 category-only. The chat path made 13 model calls. Submission and withdrawal made zero. |
+| Planner and calculator | 8/8 expected amounts after deterministic operand checks |
+| Direct table verifier | 6/6 expected metric and fiscal period decisions, 6 model calls |
+| Private company | 12/12 checks with zero calls and zero tickets |
+| Simulated human review | 10 templates exported and reloaded. Revoking one approval removed the snapshot. A fresh export contained 9. |
+| Wider regression | 31/31 development, 12/12 challenge and 17/17 transfer. The three runs used 22, 12 and 13 model calls respectively. |
+| Stage 2 replay | 20/20 on seed 657143 and 16/16 using Poppler seed 915474 |
+
+The first direct audit accepted four incompatible rows. Separate typed period and metric checks improved the local replay. Qwen still reversed operands in two raw plans during development and sometimes chose a different facet. The application validates labeled roles and enforces explicit percentage units. Calculation checks score the final receipt. The table verifier checks the structured model response directly. No adapter was trained, and these results cannot measure unseen generalization.

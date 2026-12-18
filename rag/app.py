@@ -3,7 +3,7 @@
 import json
 import logging
 import re
-from asyncio import BoundedSemaphore, Queue, create_task, gather, timeout
+from asyncio import BoundedSemaphore, Queue, create_task, gather, sleep, timeout
 from contextlib import asynccontextmanager, closing
 from hashlib import sha256
 from pathlib import Path
@@ -22,6 +22,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from rag.data_tools.rag_library import COUNTRY_TERMS, connect_readonly
 
 from .chat_state import Services
+from .feedback import Tickets, KINDS, MODES, digest
+from .feedback_store import Store, QueueFull
 from .conversation import DEVELOPER_URL, conversational_turn
 from .conversation import normalize as normalize_conversation
 from .generation import Gemini, Ollama
@@ -149,10 +151,23 @@ async def chat_events(run):
         await gather(task, return_exceptions=True)
 
 
-def create_app(*, settings: Settings | None = None, retriever=None, transport=None, cash_engine=None) -> FastAPI:
+def create_app(
+    *, settings: Settings | None = None, retriever=None, transport=None, cash_engine=None, feedback_dir=None
+) -> FastAPI:
     config = settings or Settings.load()
     sessions = Sessions()
     metrics = Measurements()
+    tickets = Tickets()
+    queue = Store(feedback_dir or config.cache / "feedback")
+
+    async def cleanup():
+        while True:
+            tickets.expire()
+            try:
+                await run_in_threadpool(queue.purge)
+            except Exception:
+                LOG.warning("Feedback retention job unavailable")
+            await sleep(60)
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
@@ -175,6 +190,7 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
             client.indicator_cache = PublicCache()
             application.state.services = Services(config, library, planner, generator, client, metrics)
             application.state.private_capacity = BoundedSemaphore(2)
+            cleaner = create_task(cleanup())
             watcher=None
             if retriever is None:
                 application.state.index_stamp=index_stamp(config.cache)
@@ -182,6 +198,8 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
             try:
                 yield
             finally:
+                cleaner.cancel()
+                await gather(cleaner, return_exceptions=True)
                 if watcher:
                     watcher.cancel()
                     await gather(watcher,return_exceptions=True)
@@ -234,13 +252,54 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
     async def measurements():
         return metrics.summary()
 
-    @api.post("/api/feedback/{key}/{kind}")
-    async def feedback(request: Request, key: str, kind: str):
+    @api.api_route("/api/feedback", methods=["POST", "DELETE"])
+    async def feedback(request: Request):
         if request.headers.get("origin") != f"{request.url.scheme}://{request.url.netloc}":
             raise HTTPException(403, "Local origin required")
-        if kind not in {"number", "source", "missing"} or not metrics.report(key, kind):
-            raise HTTPException(400, "Invalid or duplicate report")
-        return {"recorded": True}
+        if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+            raise HTTPException(415, "Expected JSON")
+        body = await body_limit(request)
+        if len(body) > 512:
+            raise HTTPException(413, "Report too large")
+        try:
+
+            def unique(pairs):
+                if len(dict(pairs)) != len(pairs):
+                    raise ValueError
+                return dict(pairs)
+
+            obj = json.loads(body, object_pairs_hook=unique)
+            deleting = request.method == "DELETE"
+            if not isinstance(obj, dict) or set(obj) != (
+                {"token"} if deleting else {"token", "kind", "mode"}
+            ):
+                raise ValueError
+            token = obj["token"]
+            if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
+                raise ValueError
+            if not deleting:
+                kind, mode = obj["kind"], obj["mode"]
+                if kind not in KINDS or mode not in MODES:
+                    raise ValueError
+                key, item = tickets.take(token, mode)
+        except (ValueError, TypeError, RecursionError):
+            raise HTTPException(400, "Invalid, duplicate or expired feedback") from None
+        try:
+            if deleting:
+                await run_in_threadpool(queue.remove, digest(token))
+                return {"removed": True}
+            _, route, info = item
+            expires = await run_in_threadpool(queue.submit, key, route, info, kind, mode)
+        except QueueFull:
+            tickets.restore(key, item)
+            raise HTTPException(429, "Report queue busy", headers={"Retry-After": "60"}) from None
+        except Exception as exc:
+            if not deleting:
+                tickets.restore(key, item)
+            missing = deleting and type(exc) is ValueError
+            raise HTTPException(404 if missing else 503, "Feedback unavailable") from None
+        metrics.counts["feedback." + route + "." + kind] += 1
+        return {"recorded": True, "expires": expires}
 
     @api.delete("/api/session")
     async def forget(request: Request):
@@ -296,6 +355,7 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
     async def chat(request: Request):
         started = monotonic()
         request_id = uuid4().hex
+        nodes = []
         origin = request.headers.get("origin")
         if origin and origin != f"{request.url.scheme}://{request.url.netloc}":
             raise HTTPException(403, "افتح الشات من نفس عنوان السيرفر المحلي.")
@@ -328,7 +388,8 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
                 from .response_policy import annotate
 
                 annotate(data, services, request_id, payload.question)
-                metrics.record(request_id, data["route"], data["status"])
+                metrics.counts[data["route"] + "." + data["status"]] += 1
+                tickets.issue(data, payload.question, nodes, services.library)
                 if payload.session and data.get("context_update", {}).get("session") not in {
                     None,
                     payload.session,
@@ -365,7 +426,7 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
                     headers={"Retry-After": "5", "X-Request-ID": request_id},
                 )
             async with capacity:
-                return await respond(request, payload, started, request_id, report_search, snapshot, services)
+                return await respond(request, payload, started, request_id, report_search, snapshot, services, nodes)
 
         accepts_events = any(
             value.strip().lower() == CHAT_EVENTS for value in request.headers.get("accept", "").split(",")
@@ -375,7 +436,7 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
                                      headers={"X-Request-ID": request_id, "X-Accel-Buffering": "no"})
         return await run(lambda source: None)
 
-    async def respond(request: Request, payload: ChatInput, started: float, request_id: str, report_search, snapshot, services):
+    async def respond(request: Request, payload: ChatInput, started: float, request_id: str, report_search, snapshot, services, nodes):
         # A short confirmation belongs to the active question, even when it also matches small talk.
         confirming = (payload.previous_questions and payload.pending_clarification
                       and BUDGET_CONFIRMATION.fullmatch(normalize_conversation(payload.question)))
@@ -406,7 +467,7 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
         try:
             async with timeout(CHAT_DEADLINE):
                 result = await run_turn(
-                    services, payload.question, payload.country, previous, pending, report_search
+                    services, payload.question, payload.country, previous, pending, report_search, nodes=nodes
                 )
                 turn = result["turn"]
                 if code := result.get("error"):

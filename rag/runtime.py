@@ -130,7 +130,6 @@ class Measurements:
     def __init__(self):
         self.times = defaultdict(lambda: deque(maxlen=1000))
         self.counts = Counter()
-        self.reports = OrderedDict()
         self.versions = {
             p: sha256(Path(__file__).with_name(p).read_bytes()).hexdigest()[:16]
             for p in (
@@ -145,6 +144,7 @@ class Measurements:
                 "table_cells.py",
                 "table_answers.py",
                 "table_index.py",
+                "feedback.py",
             )
         }
 
@@ -160,17 +160,3 @@ class Measurements:
                 if values
             },
         }
-
-    def record(self, key, route, status):
-        self.counts[route + "." + status] += 1
-        self.reports[key] = (route, None)
-        while len(self.reports) > 1024:
-            self.reports.popitem(last=False)
-
-    def report(self, key, kind):
-        if key not in self.reports or self.reports[key][1] is not None:
-            return False
-        route, _ = self.reports[key]
-        self.reports[key] = (route, kind)
-        self.counts["feedback." + route + "." + kind] += 1
-        return True

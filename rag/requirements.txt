@@ -9,3 +9,5 @@ python-dotenv==1.2.4
 tokenizers==0.23.3
 tzdata==2026.6
 uvicorn==0.54.0
+cryptography==51.0.1
+pywin32==312; sys_platform == "win32"

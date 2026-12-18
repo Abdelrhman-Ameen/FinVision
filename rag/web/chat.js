@@ -130,6 +130,117 @@ function addMessage(text, style) {
   return message;
 }
 
+function feedbackControls({token, topics}) {
+  const box = element("details", "", "feedback");
+  const summary = element("summary", "الإبلاغ عن مشكلة");
+  const status = element("p");
+  status.setAttribute("role", "status");
+  const choices = element("div");
+  const info = element("p", "هنحفظ نوع المشكلة ومسار الرد محليًا لمدة ٣٠ يوم. مش هنحفظ نص المحادثة أو المبالغ. اختار نوع المشكلة خلال ١٥ دقيقة. تقدر تحذف البلاغ من هنا قبل ما تقفل الصفحة أو تمسح المحادثة.");
+  box.append(summary, info);
+  const diagnostics = element("input");
+  const training = element("input");
+  diagnostics.type = training.type = "checkbox";
+  training.disabled = true;
+  if (topics !== null) {
+    const detailsLabel = element("label");
+    const exampleLabel = element("label");
+    detailsLabel.append(diagnostics, " أوافق أشارك تفاصيل التشخيص للمراجعة");
+    exampleLabel.append(training, " أوافق كمان باستخدام التصنيف لاختيار مثال صناعي للتدريب بعد مراجعة بشرية");
+    const preview = element("small", "التفاصيل تشمل لغة السؤال ونوع الرد والعملية وخطوات التنفيذ ومعرّفات المصادر العامة وإصدارات النظام. الكلمات المالية المختارة من السؤال " + (topics.join("، ") || "لا توجد"));
+    box.append(detailsLabel, preview, exampleLabel);
+    diagnostics.onchange = () => {
+      training.disabled = !diagnostics.checked;
+      if (!diagnostics.checked) training.checked = false;
+    };
+  } else {
+    box.append(element("small", "لحماية الخصوصية، المتاح هنا تصنيف المشكلة فقط."));
+  }
+  const send = async (method, fields) => fetch("/api/feedback", {
+    method, headers:{"Content-Type":"application/json"},body:JSON.stringify({token,...fields})
+  });
+  const remove = element("button", "سحب البلاغ وحذفه");
+  remove.type = "button";
+  remove.onclick = async () => {
+    remove.disabled = true;
+    try {
+      const response = await send("DELETE", {});
+      if (!response.ok) throw new Error();
+      box.replaceChildren(summary, status);
+      status.textContent = "اتحذف البلاغ واتلغى استخدامه في أي تصدير جديد.";
+    } catch {
+      status.textContent = "تعذّر تأكيد الحذف. جرّب تاني.";
+      remove.disabled = false;
+    }
+  };
+  for (const [kind,label] of [["number","رقم غلط"],["source","مصدر قديم"],["missing","معلومة ناقصة"],["understanding","فهم السؤال غلط"]]) {
+    const button = element("button", label);
+    button.type = "button";
+    button.onclick = async () => {
+      const mode = diagnostics.checked ? (training.checked ? "training" : "diagnostics") : "category";
+      const lock = busy => {
+        choices.querySelectorAll("button").forEach(b => b.disabled = busy);
+        diagnostics.disabled = busy;
+        training.disabled = busy || !diagnostics.checked;
+      };
+      lock(true);
+      status.textContent = "جاري التسجيل…";
+      try {
+        const response = await send("POST", {kind,mode});
+        if (!response.ok) {
+          status.textContent = response.status === 400 ? "انتهت صلاحية البلاغ أو اتسجل قبل كده." :
+            response.status === 429 ? "عدد البلاغات كبير. حاول بعد دقيقة." : "تعذّر تسجيل البلاغ. جرّب تاني.";
+          lock(false);
+          return;
+        }
+        status.textContent = "اتسجل البلاغ محليًا. " + (mode === "category" ? "من غير تفاصيل إضافية." :
+          mode === "diagnostics" ? "التفاصيل للمراجعة فقط." : "المثال الصناعي محتاج مراجعة قبل التدريب.");
+        const receipt = element("details");
+        const code = element("code", token);
+        code.dir = "ltr";
+        receipt.append(element("summary", "كود سحب البلاغ لاحقًا"), element("p", "احتفظ بالكود لنفسك. تقدر تستخدمه في قسم الإبلاغ تحت أي رد عام."), code);
+        box.replaceChildren(summary, status, remove, receipt);
+      } catch {
+        status.textContent = "الاتصال اتقطع. تقدر تطلب الحذف احتياطيًا.";
+        lock(false);
+        box.append(remove);
+      }
+    };
+    choices.append(button);
+  }
+  const recovery = element("details");
+  const input = element("input");
+  input.type = "password";
+  input.autocomplete = "off";
+  input.maxLength = 43;
+  input.dir = "ltr";
+  input.placeholder = "كود السحب";
+  input.setAttribute("aria-label", "كود سحب بلاغ سابق");
+  const withdraw = element("button", "حذف البلاغ السابق");
+  withdraw.type = "button";
+  withdraw.onclick = async () => {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(input.value)) {
+      status.textContent = "راجع كود السحب.";
+      return;
+    }
+    withdraw.disabled = true;
+    try {
+      const response = await send("DELETE", {token:input.value});
+      if (!response.ok) throw new Error();
+      status.textContent = "اتحذف البلاغ السابق.";
+      input.value = "";
+      recovery.open = false;
+    } catch {
+      status.textContent = "تعذّر حذف البلاغ السابق. راجع الكود وحاول تاني.";
+    } finally {
+      withdraw.disabled = false;
+    }
+  };
+  recovery.append(element("summary", "سحب بلاغ سابق بكود"), input, withdraw);
+  box.append(choices, status, recovery);
+  return box;
+}
+
 function showAnswer(result, placeholder) {
   placeholder.removeAttribute("role");
   placeholder.className = "message answer";
@@ -171,22 +282,7 @@ function showAnswer(result, placeholder) {
     for (const assumption of result.calculation.assumptions || []) receipt.append(element("p",assumption));
     placeholder.append(receipt);
   }
-  if (result.audit?.id && !company && result.route !== "conversation") {
-    const controls = element("details","","feedback");
-    controls.append(element("summary","الإبلاغ عن مشكلة"));
-    for (const [code,title] of [["number","رقم غلط"],["source","مصدر قديم"],["missing","معلومة ناقصة"]]) {
-      const button = element("button",title);
-      button.type = "button";
-      button.addEventListener("click",async () => {
-        try {
-          const response = await fetch("/api/feedback/"+result.audit.id+"/"+code,{method:"POST"});
-          controls.textContent = response.ok ? "اتسجل البلاغ محليًا من غير نص السؤال." : "تعذّر تسجيل البلاغ.";
-        } catch { controls.textContent = "تعذّر الاتصال بالسيرفر."; }
-      });
-      controls.append(button);
-    }
-    placeholder.append(controls);
-  }
+  if (result.feedback && !company) placeholder.append(feedbackControls(result.feedback));
   if (result.advisory) {
     placeholder.append(element("small",labels[result.advisory.kind],"block-type"),
                        element("p",result.advisory.text,"limit"));

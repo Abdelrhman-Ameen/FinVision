@@ -69,6 +69,7 @@ def main():
                     payload["pending_clarification"] = pending
                 started = time.monotonic()
                 status, response = chat(args.base, payload)
+                response.pop("feedback", None)  # Never persist a report or withdrawal capability.
                 checks = check(turn, status, response)
                 elapsed = round(time.monotonic() - started, 3)
                 row = {"case": case["id"], "turn": index, "seconds": elapsed, "payload": payload,

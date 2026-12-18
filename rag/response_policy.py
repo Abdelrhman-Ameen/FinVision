@@ -88,6 +88,7 @@ def annotate(data, services, request_id, question=""):
     data["audit"] = {
         "id": request_id,
         "model": services.config.model,
+        "planner": getattr(services.config,"planner_model",None) or services.config.model,
         "kb_revision": getattr(services.library, "revision", None),
         "versions": services.metrics.versions,
         "table_revision": getattr(getattr(services.library, "tables", None), "revision", None),
