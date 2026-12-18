@@ -39,6 +39,7 @@ MAX_BODY = 16 * 1024
 CHAT_DEADLINE = 45
 CHAT_EVENTS = "application/x-ndjson"
 ERRORS = {
+    "model_budget": (503, "محتاج سؤال أضيق عشان أقدر أتحقق من الإجابة."),
     "api_key_missing": (503, "ضيف مفتاح Gemini في الإعدادات المحلية وشغّل السيرفر من جديد."),
     "provider_credentials": (503, "راجع مفتاح Gemini وصلاحية استخدامه."),
     "provider_quota": (429, "حصة Gemini وصلت للحد الحالي. جرّب السؤال بعد شوية."),

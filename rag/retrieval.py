@@ -24,6 +24,32 @@ EMBEDDING_SCHEMA = f"{VECTOR_SCHEMA}:{REVISION}:{MAX_TOKENS}"
 RESULTS = 6
 
 
+# Cross-language operations vocabulary. The descriptions enter ranking, never the answer.
+OPERATIONS = {
+    "loss": ("هالك فاقد تالف تلف هدر باظ waste spoilage shrinkage rejects", "هدر المخزون وقياس الكمية التالفة waste reduction"),
+    "cost": ("تكلفة تكاليف تكلفه costs cost costing", "التكلفة لكل وحدة cost per unit"),
+    "staff": ("توظيف تعيين موظف عامل عمال hire hiring hires recruiting staff employee employees staffing payroll", "تكلفة التعيين وهامش المبيعات الإضافية incremental staffing"),
+    "stock": ("توريد نفاد مخزون supplier reorder", "إعادة الطلب ومدة التوريد reorder point"),
+}
+
+
+def operation_queries(query):
+    tokens = query | {w[1:] for w in query if w.startswith("و") and len(w) > 3}
+    groups = {k: desc for k, (names, desc) in OPERATIONS.items() if set(rag_library.words(names)) & tokens}
+    expansion = list(groups.values())
+    if {"loss", "cost"} <= groups.keys():
+        expansion.insert(0, "تكلفة الدفعة على الكمية السليمة بعد التلف total delivered cost per saleable unit")
+    return expansion[:3]
+
+
+def applicable_method(record, query):
+    """Don't inject production steps into resale or service questions."""
+    requires_recipe = {"recipe", "recipes", "portions", "وصفه", "وصفة", "حصص", "حصه", "حصة"}
+    operation = set(rag_library.words(record["finding_ar"] + " " + record["text"].split("\n")[-2]))
+    process = set(rag_library.words("وصفة وصفات مكونات حصة حصص مطعم وجبة وجبات تحضير مطبخ طبخ recipe restaurant serving portion portions kitchen cooking ingredients prep"))
+    return not operation & requires_recipe or bool(query & process)
+
+
 def corpus_revision() -> str:
     root = rag_library.ROOT
     inputs = [
@@ -201,20 +227,26 @@ class HybridRetriever:
             return []
         queries = [question, *goals]
         query = set(rag_library.words(" ".join(queries)))
+        eligible = [(i, r) for i, r in eligible if applicable_method(r, query)]
+        if not eligible:
+            return []
+        operations = operation_queries(query)
+        queries.extend(operations)
         # Reward rare domain terms, not common words such as "shop" and "business".
-        terms = [set(rag_library.words(" ".join([r["title"], *r["terms"], r["finding_ar"], r["application_ar"]])))
+        terms = [set(rag_library.words(" ".join([r["title"], *r["terms"], r["finding_ar"], r["application_ar"], r["text"].split("\n")[-2]])))
                  for _,r in eligible]
         freq = {t: sum(t in doc for doc in terms) for t in query}
         embedding = self.encoder.encode(queries, query=True)
         scores = self.vectors[[i for i,_ in eligible]] @ embedding.T
-        similarity = scores.max(axis=1)
+        direct = scores[:, :1+len(goals)].max(axis=1)
+        similarity = .65 * direct + .35 * scores.max(axis=1)
         ranked = []
         for (_, r), vocab, cosine in zip(eligible, terms, similarity, strict=True):
             overlap = sum(1/(freq[t]**.5) for t in query & vocab)
             score = float(cosine) + .04*overlap + .012*(f"retail:{facet}" in r["terms"])
             ranked.append((score, r))
         # Keep one direct candidate from each query before filling by combined score.
-        pool = [eligible[i][1] for i in scores.argmax(axis=0)] if goals else []
+        pool = [eligible[i][1] for i in scores.argmax(axis=0)] if goals or operations else []
         pool.extend(r for _,r in sorted(ranked, key=lambda x: (-x[0], x[1]["id"])))
         return list({r["id"]: r for r in pool}.values())[:limit]
 

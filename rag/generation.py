@@ -1,5 +1,8 @@
 """Gemini and local Ollama generation using numbered evidence."""
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 import json
 import re
 from typing import Annotated, Literal
@@ -164,6 +167,40 @@ class GenerationProblem(Exception):
         super().__init__(code)
 
 
+@dataclass
+class InferenceBudget:
+    remaining: int = 3
+
+    def charge(self):
+        if self.remaining <= 0:
+            raise GenerationProblem("model_budget")
+        self.remaining -= 1
+
+
+# Subtasks in the same graph inherit the counter. Concurrent requests have separate counters.
+_budget: ContextVar[InferenceBudget | None] = ContextVar("inference_budget", default=None)
+
+
+@contextmanager
+def inference_budget():
+    current = InferenceBudget()
+    token = _budget.set(current)
+    try:
+        yield current
+    finally:
+        _budget.reset(token)
+
+
+def remaining_calls():
+    current = _budget.get()
+    return current.remaining if current else None
+
+
+def charge_call():
+    if current := _budget.get():
+        current.charge()
+
+
 class AnswerBlock(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
     text: Annotated[str, Field(min_length=1, max_length=1200)]
@@ -261,6 +298,7 @@ class Gemini:
             },
         }
         try:
+            charge_call()
             response = await self.client.post(
                 self.endpoint, json=body, headers={"x-goog-api-key": self.api_key}
             )
@@ -383,6 +421,7 @@ class Ollama:
 
     async def complete(self, body: dict) -> str:
         try:
+            charge_call()
             response = await self.client.post(f"{self.base}/api/chat", json=body, timeout=90.0)
         except httpx.TimeoutException as exc:
             raise GenerationProblem("ollama_timeout") from exc

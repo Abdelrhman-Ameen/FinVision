@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from rag.data_tools.rag_library import COUNTRY_TERMS
 from .cash_plan import TRANSLATION
 from .generation import GenerationProblem, numbers, wrong_language
-from .indicators import YEAR, geography_label, named_countries, specific_dates
+from .indicators import YEAR, geography_label, named_countries, specific_dates, economy_catalog, COUNTRY_NAMES
 
 OLLAMA_SEARCH = "https://ollama.com/api/web_search"
 EXA_SEARCH = "https://mcp.exa.ai/mcp?tools=web_search_exa"
@@ -460,30 +460,77 @@ public experiment trial loan grant authority fee settlement fees duties regulati
 """.casefold().split())
 
 
-def public_projection(query):
+@dataclass(frozen=True)
+class PublicTopic:
+    """The only payload accepted by the external search transport."""
+    terms: tuple[str, ...] = ()
+    countries: tuple[str, ...] = ()
+    years: tuple[int, ...] = ()
+    official: int | None = None
+    as_of: date | None = None
+
+    def render(self):
+        if self.official is not None:
+            if not 0 <= self.official < len(PUBLIC_CONTEXT_TOPICS):
+                raise WebSearchUnavailable
+            return PUBLIC_CONTEXT_TOPICS[self.official].query
+        if self.as_of:
+            from .indicators import EGYPT_CPI_PERIOD
+            if type(self.as_of) is not date or self.as_of > date.today():
+                raise WebSearchUnavailable
+            return (f"Central Bank of Egypt official headline CPI inflation latest release as of "
+                    f"{self.as_of.isoformat()} {EGYPT_CPI_PERIOD:%B %Y}")
+        if (not self.terms or not set(self.terms) <= PUBLIC_TERMS
+                or len(self.terms) > 16 or len(self.countries) > 3 or len(self.years) > 4
+                or any(type(y) is not int or not 1900 <= y <= 2099 for y in self.years)
+                or any(code not in economy_catalog() and code not in COUNTRY_NAMES for code in self.countries)):
+            raise WebSearchUnavailable
+        names = [geography_label(code, False) for code in self.countries]
+        if len(self.terms) + len(names) + len(self.years) < 2:
+            raise WebSearchUnavailable
+        return " ".join([*names, *self.terms, *map(str, self.years)])[:200]
+
+
+def public_topic(query):
     if not query or _sensitive(query):
+        return None
+    for i, topic in enumerate(PUBLIC_CONTEXT_TOPICS):
+        if query == topic.query:
+            return PublicTopic(official=i)
+    cutoff = re.fullmatch(r"Central Bank of Egypt official headline CPI inflation latest release as of "
+                          r"(\d{4}-\d{2}-\d{2}) [A-Za-z]+ \d{4}", query)
+    if cutoff:
+        try:
+            return PublicTopic(as_of=date.fromisoformat(cutoff[1]))
+        except ValueError:
+            return None
+    years = YEAR.findall(_normalized(query))
+    if set(numbers(query)) - set(years):
+        return None
+    places = tuple(dict.fromkeys(named_countries(query)))
+    terms = tuple(dict.fromkeys(w for w in re.findall(r"[^\W_]+", query.casefold()) if w in PUBLIC_TERMS))
+    return PublicTopic(terms, places, tuple(dict.fromkeys(map(int,years))))
+
+
+def public_projection(query):
+    topic = public_topic(query)
+    try:
+        return topic.render() if topic else ""
+    except WebSearchUnavailable:
         return ""
-    if query in {topic.query for topic in PUBLIC_CONTEXT_TOPICS}:
-        return query
-    if re.fullmatch(r"Central Bank of Egypt official headline CPI inflation latest release as of "
-                    r"\d{4}-\d{2}-\d{2} [A-Za-z]+ \d{4}", query):
-        return query
-    if set(numbers(query)) - set(YEAR.findall(_normalized(query))):
-        return ""
-    places = named_countries(query)
-    countries = {geography_label(code, False) for code in places}
-    allowed = PUBLIC_TERMS | {w.casefold() for country in countries for w in country.split()}
-    terms = [word for word in re.findall(r"[^\W_]+", query)
-             if word.casefold() in allowed or YEAR.fullmatch(word)]
-    if len(terms) < 2 or not any(t.casefold() in PUBLIC_TERMS for t in terms):
-        return ""
-    return " ".join(terms[:30])[:200]
 
 
 async def search_web(client, provider, query, *, key=""):
-    query = public_projection(query)
-    if not query:
+    topic = public_topic(query)
+    if not topic:
         raise WebSearchUnavailable
+    return await _send_public(client, provider, topic, key)
+
+
+async def _send_public(client, provider, topic: PublicTopic, key):
+    if type(topic) is not PublicTopic:
+        raise WebSearchUnavailable
+    query = topic.render()
     if provider == "ollama":
         url, headers = OLLAMA_SEARCH, {"Authorization": f"Bearer {key}"}
         payload = {"query": query, "max_results": RESULTS}

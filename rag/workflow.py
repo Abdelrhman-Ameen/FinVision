@@ -35,9 +35,10 @@ from .evidence_guard import (
     study_summary,
 )
 from .transactions import compute_lot, is_lot
+from .concepts import glossary
 from .financial_scenarios import calculate_scenarios
 from .food_decisions import OPEN_SHOP, decision_brief, decision_route, opening_balance, opening_budget_brief, shop_budget
-from .generation import AnswerBlock, Draft, GenerationProblem, numbers, propose_pilot
+from .generation import AnswerBlock, Draft, GenerationProblem, inference_budget, remaining_calls, numbers, propose_pilot
 from .indicators import (
     DIGITS,
     EGYPT_CPI_ID,
@@ -79,6 +80,8 @@ async def resolve(state: ChatState, runtime: Runtime[Services]):
                   if re.search(r"[ء-ي]", question) else "Please use digits, a decimal point and a currency, without grouping separators.")
         return {"turn": ResolvedTurn(question, False, "clarify", remember=False),
                 "answer": reply(insufficient(prompt), [], "clarification")}
+    if definition := glossary(question, deps.library, bool(re.search(r"[ء-ي]", question))):
+        return {"turn": ResolvedTurn(question, False), "answer": definition}
     requests = imf_projection_plan(question)
     if requests is not None and deps.config.web_search != "off":
         ar = bool(re.search(r"[ء-ي]",question))
@@ -286,7 +289,12 @@ async def calculate(state: ChatState, runtime: Runtime[Services]):
                        and METHOD_REQUEST.search(calculation_input)
                        and len(collect_amounts(calculation_input, [])) <= 1
                        and not re.search(r"\b(?:كام|كم|how much|how many|سعر|نسبه|نسبة)\b", calculation_input, re.I))
-        scenario = None if method_only else await calculate_scenarios(deps.planner, calculation_input)
+        # Numeric planning consumes a call. Reserve it for actual figures, follow-ups,
+        # or requests explicitly asking for a result with missing inputs.
+        need_math = bool(calculation_history or collect_amounts(calculation_input, [])
+                         or re.search(r"\b(?:كام|كم|احسب|احسبلي|calculate|how much|how many|how long)\b",
+                                      reference_text(calculation_input), re.I))
+        scenario = None if method_only or not need_math else await calculate_scenarios(deps.planner, calculation_input)
         if scenario:
             calculation = (scenario.text, scenario.followup)
             calculation_operation = scenario.operation
@@ -295,7 +303,7 @@ async def calculate(state: ChatState, runtime: Runtime[Services]):
             )
             if not (wants_public_research or public_context):
                 return {"answer": calculated(*calculation, calculation_operation)}
-        elif not method_only:
+        elif not method_only and need_math:
             plan, amounts, evidence_request = await route_turn(
                 deps.planner, calculation_input, calculation_history
             )
@@ -440,12 +448,15 @@ async def research_plan(state: ChatState, runtime: Runtime[Services]):
                 topics = {tag[7:] for row in records for tag in row["terms"] if tag.startswith("retail:")}
                 facet = next(iter(topics)) if len(topics) == 1 else state["facet"]
                 return {"answer": complete_answer({**state, "facet": facet}, draft, records, "evidence_card")}
-        research = await plan_research(deps.planner, research_focus, [] if evidence_request else previous)
+        # Leave two calls available for generation and claim review.
+        if remaining_calls() is None or remaining_calls() >= 3:
+            research = await plan_research(deps.planner, research_focus, [] if evidence_request else previous)
         if research and research.clarification and calculation is None and not wants_public_research:
             return {
                 "answer": complete_answer(state, insufficient(research.clarification), [], "clarification")
             }
-    lookup = bool(factual_request or research and research.deliverable == "fact")
+    lookup = bool(factual_request or research and research.deliverable == "fact"
+                  or (not research and config.semantic_planner and not METHOD_REQUEST.search(evidence_query)))
     runtime.stream_writer("knowledge_base")
     if research and research.deliverable == "assessment" and not wants_public_research:
         if brief := market_assessment(question, country, library, arabic):
@@ -567,6 +578,11 @@ async def verify_local(state: ChatState, runtime: Runtime[Services]):
             brief = sourced_books(question, retrieved)
             brief.status = "partial"
             return {"answer": complete_answer(state, brief, retrieved, "book_lookup")}
+        if code == "model_budget":
+            return {"answer": complete_answer(state, insufficient(
+                "محتاج سؤال أضيق عشان أقدر أتحقق من الإجابة." if state["arabic"] else
+                "Please narrow the request so I can verify the answer."
+            ), [], "retrieval")}
         if config.provider == "ollama" and code in {"incomplete_generation", "invalid_grounding"}:
             return {}
         if calculation:
@@ -575,13 +591,13 @@ async def verify_local(state: ChatState, runtime: Runtime[Services]):
     draft = state["draft"]
     arabic = state["arabic"]
     draft = guard_draft(draft, retrieved, factual_request or query, country, arabic)
-    if research and draft.blocks:
+    if (research or config.semantic_planner) and draft.blocks:
         draft = await review_grounding(
             deps.planner,
             draft,
             retrieved,
             factual_request or state["evidence_request"] or question,
-            factual_request or research.request,
+            factual_request or (research.request if research else state["evidence_query"]),
             previous,
             country,
             lookup=lookup,
@@ -615,9 +631,9 @@ async def evidence_fallback(state: ChatState, runtime: Runtime[Services]):
             facet,
             method_only=bool(research and research.deliverable == "method"),
         )
-        if fallback and research:
+        if fallback and (research or deps.config.semantic_planner):
             fallback = await review_grounding(
-                deps.planner, fallback, retrieved, evidence_query, research.request, previous, country, lookup=False
+                deps.planner, fallback, retrieved, evidence_query, research.request if research else evidence_query, previous, country, lookup=False
             )
         if fallback and fallback.blocks:
             return {"answer": complete_answer(state, fallback, retrieved, "evidence_card")}
@@ -692,7 +708,7 @@ async def run_turn(
     config = RunnableConfig(recursion_limit=20, callbacks=[])
     # Never export questions or retrieved evidence, even when tracing is enabled globally.
     result = None
-    with tracing_context(enabled=False, parent=False):
+    with inference_budget(), tracing_context(enabled=False, parent=False):
         async for kind, data in CHAT_GRAPH.astream(
             inputs,
             context=services,

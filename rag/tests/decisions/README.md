@@ -26,3 +26,16 @@ release comparisons and transfer to new phrasings. Review generated answers and 
 
     python rag/tests/decisions/dialogue_benchmark.py http://127.0.0.1:8011 .local/release.jsonl
     python rag/tests/decisions/dialogue_benchmark.py http://127.0.0.1:8011 .local/transfer.jsonl --cases rag/tests/decisions/dialogue_transfer.json
+
+## Local reliability probes
+
+From the repository root, with the local index prepared and Ollama running, use the following commands.
+
+    python -m rag.tests.decisions.reliability --split dev
+    python -m rag.tests.decisions.reliability --split transfer
+    python -m rag.tests.decisions.reliability --split challenge
+    python -m rag.tests.decisions.reliability --split company
+
+The runner uses the FastAPI app and a loopback-only model transport. Web search is off during these tests. Use `--only` for case prefixes. The optional `--think` flag changes the Ollama request while retaining token and time limits. A truncated response counts as a failed request. The company split requires the importer test fixtures and checks values, period, currency and source coordinates with zero model calls.
+
+The 31 development, 17 transfer and 12 challenge cases have all been inspected during development. Treat them as regression checks. Several share a template. The 12 company assertions use three workbooks. The method check tests citation selection, not the quality of an entire answer. Freshness checks expect abstention offline. Check live publishers separately and use a new independent set before reporting accuracy.

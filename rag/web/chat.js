@@ -11,7 +11,22 @@ const searchMessages = {
   knowledge_base: "بدور على مصادر في قاعدة المعرفة…",
   web: "بدور على مصادر للسؤال على النت…",
 };
-let session = sessionStorage.getItem("finchat.session") || "";
+let session = "";
+try {
+  session = sessionStorage.getItem("finchat.session") || "";
+} catch {
+  // Restricted storage still permits an in-memory conversation.
+}
+
+function setSession(token) {
+  session = token;
+  try {
+    if (token) sessionStorage.setItem("finchat.session", token);
+    else sessionStorage.removeItem("finchat.session");
+  } catch {
+    // Keep the current tab usable when browser storage is blocked.
+  }
+}
 let current = null;
 
 function element(tag, text = "", className = "") {
@@ -197,6 +212,7 @@ function unlinkCompany() {
   current?.abort();
   current = null;
   company = null;
+  setSession("");
   fileInput.value = "";
   question.value = "";
   period.replaceChildren();
@@ -227,6 +243,12 @@ fileInput.addEventListener("change", async () => {
     for (const row of profile.periods) {
       period.append(element("option", [row.period_end, row.currency, row.basis].join(" · ")));
     }
+    // Prefer the latest actual reporting period over opening balances. Do not
+    // reorder the array since the API request uses the original selected index.
+    const actual = profile.periods.map((row, index) => ({row, index}))
+      .filter(({row}) => row.basis === "actual")
+      .sort((a, b) => String(b.row.period_end).localeCompare(String(a.row.period_end)));
+    if (actual.length) period.selectedIndex = actual[0].index;
     company = {profile};
     period.hidden = byId("profile-remove").hidden = false;
     note.textContent = String(profile.company || "بيانات الشركة").slice(0, 65);
@@ -288,8 +310,7 @@ async function send(event) {
       signal: request.signal,
     });
     if (response.status === 409 && current === request) {
-      session = "";
-      sessionStorage.removeItem("finchat.session");
+      setSession("");
       throw new Error("الجلسة انتهت. ابعت سؤالك تاني مع التفاصيل اللي محتاجها.");
     }
     const result = await readChatResponse(response, (source) => {
@@ -297,8 +318,7 @@ async function send(event) {
     });
     if (request !== current) return;
     if (result.context_update?.session) {
-      session = result.context_update.session;
-      sessionStorage.setItem("finchat.session", session);
+      setSession(result.context_update.session);
     }
     showAnswer(result, placeholder);
   } catch (error) {
@@ -335,14 +355,6 @@ document.querySelectorAll(".suggestion").forEach((button) => {
 
 byId("reset").addEventListener("click", () => {
   unlinkCompany();
-  current?.abort();
-  current = null;
-  session = "";
-  sessionStorage.removeItem("finchat.session");
-  question.value = "";
-  byId("messages").replaceChildren();
-  byId("welcome").hidden = false;
-  sourceCards([], []);
   showSources(false);
   enableSend();
   question.focus();

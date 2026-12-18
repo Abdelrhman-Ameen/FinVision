@@ -604,7 +604,7 @@ def test_web_is_a_public_evidence_fallback(database, question, scenario, route, 
         payload = json.loads(request.content)
         if request.url.host == "mcp.exa.ai":
             outbound.append(payload)
-            assert payload["params"]["arguments"]["query"] == search_query
+            assert payload["params"]["arguments"]["query"] == "Egypt world bank market study official release 2025"
             assert payload["params"]["name"] == "web_search_exa"
             if scenario == "blocked":
                 return httpx.Response(429)
@@ -697,7 +697,10 @@ def test_currency_range_uses_the_supplied_rate_without_retrieval(database, inlin
     assert result["sources"] == [] and library.queries == []
 
 
-def test_public_search_uses_only_the_official_topic_in_a_mixed_financing_request(database):
+@pytest.mark.parametrize("age", [1, 120])
+def test_public_search_uses_only_the_official_topic_in_a_mixed_financing_request(database, age):
+    from datetime import date, timedelta
+    day = date.today() - timedelta(days=age)
     private_text = "مشروعي الطحان ورقم الطلب CLIENT-R5 ومبلغ التمويل 7854321 جنيه"
     question = f"هل اجتماع البنك المركزي الأخير يأثر على {private_text}؟"
     outbound = []
@@ -706,23 +709,13 @@ def test_public_search_uses_only_the_official_topic_in_a_mixed_financing_request
         payload = json.loads(request.content)
         if request.url.host == "mcp.exa.ai":
             outbound.append(payload["params"]["arguments"]["query"])
-            response = "Title: MPC statement\nURL: https://cbe.org.eg/statement\nPublished: 2026-10-29\n" \
-                "Highlights:\nIn its meeting on 29 October 2026, the central bank raised rates by 100 bps. "
-            response += "Its overnight lending rate is 21.00 percent."
+            response = (f"Title: MPC Press Release {day:%d %B %Y}\nURL: https://cbe.org.eg/statement\n"
+                        f"Published: {day.isoformat()}\nHighlights:\nThe MPC decided to raise key policy rates by 100 bps. "
+                        "The overnight deposit rate, overnight lending rate, and the rate of the main operation "
+                        "were raised to 20 percent, 21 percent, and 20.5 percent, respectively.")
             return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1,
                                               "result": {"content": [{"type": "text", "text": response}]}})
-        properties = payload["format"]["properties"]
-        if "supported_blocks" in properties:
-            result = {"supported_blocks": [1]}
-        elif "blocks" in properties:
-            assert "CLIENT-R5" not in str(payload)
-            result = {"status": "answered", "limitations": "", "blocks": [
-                {"text": "رفع البنك المركزي الفائدة 100 نقطة أساس في 29 أكتوبر 2026، وسعر الإقراض 21%.", "citations": [1]},
-            ]}
-        else:
-            pytest.fail("The allowlisted public query should not need a model rewrite")
-        return httpx.Response(200, json={"done": True, "done_reason": "stop",
-                                         "message": {"content": json.dumps(result)}})
+        pytest.fail("Unverified releases must not reach the generator")
 
     settings = Settings(provider="ollama", model="qwen3.5:9b", web_search="exa")
     app = create_app(settings=settings, retriever=TestLibrary(database, empty=True),
@@ -736,9 +729,13 @@ def test_public_search_uses_only_the_official_topic_in_a_mixed_financing_request
         "site:cbe.org.eg Central Bank of Egypt latest Monetary Policy Committee decision MPC press release overnight lending rate",
     ]
     answer = response.json()
+    if age > 65:
+        assert not answer["sources"] and not answer["blocks"]
+        assert answer["web_search"]["status"] == "not_found"
+        return
     assert answer["route"] == "web_search"
     assert answer["sources"][0]["url"] == "https://cbe.org.eg/statement"
-    assert "21%" in answer["blocks"][0]["text"]
+    assert "21٪" in answer["blocks"][0]["text"]
     assert "ثابت ولا متغير" in answer["limitations"]
 
 
@@ -997,12 +994,6 @@ def test_mixed_reply_keeps_calculation_when_generator_fails(database):
                     "facet":"cash","operation":"surplus","issue":"none"}
         elif len(calls) == 2:
             plan = {"readback":"Receipts followed by expenses.", "requested":True,"roles":["income","cost"]}
-        elif len(calls) == 3:
-            plan = {"interpretation":"Discuss collection methods.", "intent":"research",
-                    "facet":"cash","operation":"none","issue":"none"}
-        elif len(calls) == 4:
-            plan = {"deliverable":"method","request":"How to organize collections.","missing_detail":"",
-                    "clarification":"","search_terms":"cash collection methods"}
         else:
             return httpx.Response(500)
         return httpx.Response(200, json={"done":True,"done_reason":"stop","message":{"content":json.dumps(plan)}})
@@ -1014,6 +1005,7 @@ def test_mixed_reply_keeps_calculation_when_generator_fails(database):
         body = client.post("/api/chat",json={"question":"جمعت ٦٣ ألف ودفعت ٥٧ ألف. كام الباقي وإزاي أرتّب التحصيل؟"}).json()
     assert body["route"] == "calculation_and_retrieval" and body["status"] == "partial"
     assert "6,000" in body["blocks"][0]["text"] and body["blocks"][0]["citations"] == []
+    assert len(calls) == 3
     assert body["sources"] == [] and "blocks" in calls[-1]["format"]["properties"]
 
 

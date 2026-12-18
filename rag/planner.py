@@ -321,9 +321,7 @@ async def route_turn(generator, question, previous):
             if numeric and numeric.intent in {"calculate", "mixed"} and numeric.operation != "none":
                 # Answer the independent evidence request without sending it through the calculator again.
                 if not collect_amounts(second, []) and not re.match(r"how (?:many|much|long)\b", second, re.I):
-                    research, _ = await plan_question(generator, second, [*previous[-2:], first], evidence_only=True)
-                    facet = research.facet if research else numeric.facet
-                    return numeric.model_copy(update={"intent": "mixed", "facet": facet}), amounts, second
+                    return numeric.model_copy(update={"intent": "mixed"}), amounts, second
     plan, amounts = await plan_question(generator, question, previous)
     return plan, amounts, ""
 

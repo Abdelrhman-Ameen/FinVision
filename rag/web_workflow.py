@@ -8,7 +8,7 @@ from langgraph.runtime import Runtime
 from .chat_answers import complete_answer, insufficient
 from .chat_state import ChatState, Search, Services
 from .evidence_guard import guard_draft, publication_reference, review_grounding
-from .generation import AnswerBlock, Draft, GenerationProblem
+from .generation import AnswerBlock, Draft, GenerationProblem, remaining_calls
 from .indicators import EGYPT_CPI_PERIOD
 from .web_search import (
     WebSearchUnavailable,
@@ -226,6 +226,10 @@ async def search_public(state: ChatState, runtime: Runtime[Services]):
         answer = complete_answer(state, official, [record], "web_search")
         answer["web_search"] = {"provider": config.web_search, "status": "answered"}
         return {"answer": answer}
+    if public_context and (public_context.policy_release or "headline urban CPI" in public_context.query):
+        # Never hand a stale or mismatched official release to the general generator.
+        return with_note(answer, "ما قدرتش أتحقق من بيان حديث يطابق المطلوب." if arabic else
+                         "I could not verify a recent release matching this measure.")
     if cutoff and records:
         official = urldefrag(records[0]["source"]).url
         match = next((item for item in web_records if urldefrag(item["source"]).url == official), None)
@@ -236,6 +240,31 @@ async def search_public(state: ChatState, runtime: Runtime[Services]):
     return {"web_records": web_records, "local_answer": answer}
 
 
+def release_excerpt(question, records):
+    """Return dated source metadata only. Never turn a page date into an event date."""
+    if not re.search(r"publish|release|publication|نشر|صدور|صدر", question, re.I):
+        return None
+    from .evidence_guard import publication_terms
+
+    matches = []
+    requested = publication_terms(question)
+    for i, row in enumerate(records, 1):
+        stamp = row.get("published") or ""
+        title = row["title"]
+        if not re.fullmatch(r"\d{4}(?:-\d{2}(?:-\d{2})?)?", stamp):
+            continue
+        if not (requested & publication_terms(title)):
+            continue
+        if not re.search(r"(?<!\d)" + re.escape(stamp[:4]) + r"(?!\d)", row["text"]):
+            continue
+        matches.append(AnswerBlock(text=f"{title} · {stamp}", citations=[i]))
+    if len(matches) == 1:
+        note = ("ده تاريخ نشر المصدر. راجع عنوان الوثيقة والفترة اللي بتغطيها." if re.search(r"[ء-ي]",question)
+                else "This is the source publication date. Check the title and reporting period.")
+        return Draft(status="partial", blocks=matches, limitations=note)
+    return None
+
+
 async def verify_web(state: ChatState, runtime: Runtime[Services]):
     deps = runtime.context
     question = state["turn"].question
@@ -244,6 +273,9 @@ async def verify_web(state: ChatState, runtime: Runtime[Services]):
     evidence = state["web_records"]
     if not evidence:
         return retry_or_finish(state, insufficient(""), evidence)
+    if remaining_calls() is not None and remaining_calls() < 2 and search.missing_fact:
+        excerpt = release_excerpt(lookup_question, evidence)
+        return retry_or_finish(state, excerpt or insufficient(""), evidence)
     evidence_request = state["evidence_request"]
     public_context = state["public_context"]
     factual_request = state["factual_request"]

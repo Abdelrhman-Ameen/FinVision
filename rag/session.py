@@ -1,4 +1,5 @@
 """Short-lived, process-local, immutable conversation snapshots for the localhost UI."""
+
 from collections import OrderedDict
 from dataclasses import dataclass
 from decimal import Decimal
@@ -19,27 +20,57 @@ class OpeningExpense:
     role: str
 
     def calculation(self):
-        return {"kind": "opening_balance", "currency": self.currency,
-                "value": str(self.capital-self.cost), "formula": f"capital - {self.role}",
-                "inputs": {"capital": str(self.capital), self.role: str(self.cost)}}
+        return {
+            "kind": "opening_balance",
+            "currency": self.currency,
+            "value": str(self.capital - self.cost),
+            "formula": f"capital - {self.role}",
+            "inputs": {"capital": str(self.capital), self.role: str(self.cost)},
+        }
 
     def recall(self, question):
         text = normalize(question).strip()
         tokens = set(re.findall(r"\w+", text.casefold()))
-        if not tokens.intersection({"دفعت","صرفت","فضل","فاضل","باقي","الباقي","المتبقي","الرصيد",
-                                    "اتصرف","spend","pay","balance","left","remaining"}):
+        if not tokens.intersection(
+            {
+                "دفعت",
+                "صرفت",
+                "فضل",
+                "فاضل",
+                "باقي",
+                "الباقي",
+                "المتبقي",
+                "الرصيد",
+                "اتصرف",
+                "spend",
+                "pay",
+                "balance",
+                "left",
+                "remaining",
+            }
+        ):
             return None
-        if tokens - set(("طب طيب و انا ايه وايه دلوقتي كام كان اللي هو من لي معايا عايز اعرف "
-                         "دفعت صرفت فضل فاضل باقي الباقي المتبقي الرصيد ليه علي في الفلوس اتصرف "
-                         "how much did i spend pay have what is my balance left remaining and now").split()):
+        if tokens - set(
+            (
+                "طب طيب و انا ايه وايه دلوقتي كام كان اللي هو من لي معايا عايز اعرف "
+                "دفعت صرفت فضل فاضل باقي الباقي المتبقي الرصيد ليه علي في الفلوس اتصرف "
+                "how much did i spend pay have what is my balance left remaining and now"
+            ).split()
+        ):
             return None
         ar = bool(re.search(r"[ء-ي]", text))
-        role = (("أول طلبية شاملة النقل" if ar else "opening inventory including delivery")
-                if self.role == "inventory" else ("المكان والتجهيزات" if ar else "premises and equipment"))
+        role = (
+            ("أول طلبية شاملة النقل" if ar else "opening inventory including delivery")
+            if self.role == "inventory"
+            else ("المكان والتجهيزات" if ar else "premises and equipment")
+        )
         unit = currency_name(self.currency, ar)
-        equation = f"{fmt(self.capital)} − {fmt(self.cost)} = {fmt(self.capital-self.cost)} {unit}"
-        return (f"التكلفة اللي ذكرتها لـ{role} هي {fmt(self.cost)} {unit}. المتبقي من رأس المال {equation}."
-                if ar else f"Your stated cost for {role} was {fmt(self.cost)} {unit}. Remaining capital is {equation}.")
+        equation = f"{fmt(self.capital)} − {fmt(self.cost)} = {fmt(self.capital - self.cost)} {unit}"
+        return (
+            f"التكلفة اللي ذكرتها لـ{role} هي {fmt(self.cost)} {unit}. المتبقي من رأس المال {equation}."
+            if ar
+            else f"Your stated cost for {role} was {fmt(self.cost)} {unit}. Remaining capital is {equation}."
+        )
 
 
 @dataclass(frozen=True)
@@ -52,7 +83,9 @@ class Snapshot:
         ctx = answer["context_update"]
         expense = None
         if answer.get("operation") == "opening_balance" and self.history:
-            role = {ORDER_AR: "inventory", ORDER_EN: "inventory", SETUP_AR: "setup", SETUP_EN: "setup"}.get(self.pending)
+            role = {ORDER_AR: "inventory", ORDER_EN: "inventory", SETUP_AR: "setup", SETUP_EN: "setup"}.get(
+                self.pending
+            )
             amounts, costs = collect_amounts(self.history[-1], []), collect_amounts(question, [])
             if role and len(amounts) == len(costs) == 1:
                 capital, cost = amounts[0][1], costs[0][1]
@@ -68,7 +101,7 @@ class Sessions:
 
     def put(self, snapshot):
         token = secrets.token_urlsafe(32)
-        self.entries[token] = (monotonic()+self.ttl, snapshot)
+        self.entries[token] = (monotonic() + self.ttl, snapshot)
         while len(self.entries) > self.limit:
             self.entries.popitem(last=False)
         return token
