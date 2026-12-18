@@ -47,7 +47,7 @@ from .indicators import (
     infer_country,
     recent_egypt_source,
 )
-from .planner import execute, plan_research, requested_public_research, route_turn, tax_basis_mismatch
+from .planner import normalize_amounts, execute, plan_research, requested_public_research, route_turn, tax_basis_mismatch
 from .retrieval import HybridRetriever
 from .turn_context import ResolvedTurn, reference_text, resolve_turn
 from .web_search import WEB_COMMAND, imf_gdp_request, imf_projection, public_context_lookup, public_research_query
@@ -72,6 +72,13 @@ def retrieval_query(question: str, previous: list[str]) -> str:
 async def resolve(state: ChatState, runtime: Runtime[Services]):
     deps = runtime.context
     question, previous, pending = state["raw_question"], state["history"], state["pending"]
+    try:
+        normalize_amounts(question)
+    except ValueError:
+        prompt = ("اكتب المبلغ بالأرقام من غير فواصل آلاف، واستخدم نقطة للكسور وحدد العملة."
+                  if re.search(r"[ء-ي]", question) else "Please use digits, a decimal point and a currency, without grouping separators.")
+        return {"turn": ResolvedTurn(question, False, "clarify", remember=False),
+                "answer": reply(insufficient(prompt), [], "clarification")}
     if deps.config.web_search != "off" and (request := imf_gdp_request(question)):
         runtime.stream_writer("web")
         projection = await imf_projection(deps.web_client, *request, arabic=bool(re.search(r"[ء-ي]", question)))

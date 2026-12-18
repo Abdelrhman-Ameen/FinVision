@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from rag.data_tools.rag_library import searchable
 
-from .cash_plan import TRANSLATION, fmt
+from .cash_plan import TRANSLATION, fmt, normalize
 from .generation import GenerationProblem, numbers, wrong_language
 
 
@@ -71,6 +71,38 @@ COUNT_WORDS = {
     "خمس":5,"خمسه":5,"ست":6,"سته":6,"سبع":7,"سبعه":7,"تمان":8,"تمانيه":8,"ثمانيه":8,
     "تسع":9,"تسعه":9,"عشر":10,"عشره":10,"عشرين":20,"ميه":100,"مائه":100,"ميتين":200,"مئتين":200,
 }
+COUNT_WORDS.update({
+    "واحده":1,"اتنين":2,"اثنان":2,"اتناشر":12,"حداشر":11,"تماني":8,"ثمان":8,
+    "ثلاثين":30,"تلاتين":30,"اربعين":40,"خمسين":50,"ستين":60,
+    "سبعين":70,"تمانين":80,"ثمانين":80,"تسعين":90,"مئه":100,
+    "تلاتميه":300,"ثلاثمائه":300,"اربعمائه":400,"اربعميه":400,"خمسمائه":500,
+    "ستميه":600,"سبعميه":700,"تمانميه":800,"تسعميه":900,
+})
+COUNT_WORDS.update({k[:-2]+"ون": v for k,v in list(COUNT_WORDS.items()) if 20 <= v <= 90 and k.endswith("ين")})
+UNITS = "|".join(k for k,v in COUNT_WORDS.items() if v < 10)
+TENS = "|".join(k for k,v in COUNT_WORDS.items() if 20 <= v <= 90)
+WORDS = "|".join(sorted(COUNT_WORDS, key=len, reverse=True))
+COMPOUND = re.compile(
+    rf"(?<!\w)(?P<first>{UNITS})\s+و\s*(?P<tens>{TENS})(?=\s+(?:الاف|ملايين|مليار|مليون|الف|جنيه|دولار|ريال|درهم|يورو)\b)"
+)
+WRITTEN = re.compile(rf"(?<!\w)(?P<count>{WORDS})(?=\s+(?:الاف|ملايين|مليار|مليون|الف|جنيه|دولار|ريال|درهم|يورو)\b)")
+
+
+def normalize_amounts(text):
+    """Normalize complete money spans only. Never salvage a suffix of a malformed amount."""
+    clean = normalize(text)
+    for token in re.findall(r"\d+(?:[.,]\d+)+", clean):
+        if not re.fullmatch(NUMBER, token):
+            raise ValueError("ambiguous separators")
+    clean = COMPOUND.sub(lambda m: str(COUNT_WORDS[m["first"]]+COUNT_WORDS[m["tens"]]), clean)
+    clean = WRITTEN.sub(lambda m: str(COUNT_WORDS[m["count"]]), clean)
+    if re.search(rf"(?<!\w)(?:{WORDS}|\w+اشر|\w+ميه|\w+مائه)\s+(?:و\s*)?(?:\d+|الف|مليون|مليار)\s*(?:الف|الاف|مليون|جنيه|دولار)\b", clean):
+        raise ValueError("incomplete number phrase")
+    if re.search(r"\b\w+(?:اشر|ين|مائه|ميه)\s+(?:الف|الاف|مليون|مليار)\b", clean):
+        raise ValueError("unsupported number phrase")
+    return clean
+
+
 CURRENCY = {"جنيه":"EGP","egp":"EGP","ج":"EGP","دولار":"USD","usd":"USD","$":"USD","يورو":"EUR",
             "eur":"EUR","€":"EUR","درهم":"AED","aed":"AED","ريال":"SAR","sar":"SAR"}
 AMOUNTS = re.compile(
@@ -167,7 +199,10 @@ class Amount:
 def collect_amounts(question, previous, *, right_context=26):
     amounts = []
     for turn, text in enumerate([question, *reversed(previous)], 1):
-        text = text.translate(TRANSLATION).replace("ـ", "")
+        try:
+            text = normalize_amounts(text)
+        except ValueError:
+            return []
         text = re.sub(r"(?<=[ء-ي])(?=\d)", " ", text)
         matches = list(AMOUNTS.finditer(text))
         for i, match in enumerate(matches):
