@@ -87,11 +87,11 @@ def decision_brief(route: str | None, question: str, records: list[dict], draft:
     if re.search(r"[\u0621-\u064A]", question):
         market = "ابدأ بمقارنة المناطق المرشحة. شوف العملاء المحتملين فين، بيوصلوا للمكان إزاي، وبيشتروا من مين وبكام. اتكلم مع عملاء في كل منطقة أو اعمل تجربة بيع صغيرة قبل ما تلتزم بالإيجار."
         costs = "احسب الإيجار والمرتبات الثابتة وباقي مصاريف الفرع الشهرية. اطرح التكلفة المتغيرة من صافي سعر البيع عشان تعرف هامش كل عملية بيع. لو الهامش موجب، اقسم مصاريف الشهر الثابتة عليه عشان تعرف محتاج كام عملية بيع للتعادل. قارنها بالطلب اللي قسته، واحسب تكلفة تجهيز الفرع لوحدها."
-        missing = "قولّي نوع النشاط والمناطق اللي بتقارن بينها. لو معاك الإيجار المتوقع ومتوسط سعر البيع والتكلفة المتغيرة، نقدر نحسب التعادل لكل مكان."
+        missing = "حدّد المناطق اللي بتقارن بينها وقدّر حجم المبيعات الجديدة بعد استبعاد الطلبات اللي هتتنقل من الفرع الحالي. لو معاك الإيجار المتوقع ومتوسط سعر البيع والتكلفة المتغيرة، نقدر نحسب التعادل لكل مكان."
     else:
         market = "Compare candidate locations on customer demand, accessibility, competitor prices, and available alternatives. Interview customers or run a small sales pilot before committing to a lease."
         costs = "Add up monthly fixed costs such as rent and salaries. Subtract variable cost from the net selling price to get contribution per sale. If it is positive, divide monthly fixed costs by it to estimate break-even sales volume. Compare that volume with measured demand and budget opening costs separately."
-        missing = "Share your business type, candidate locations, expected monthly fixed costs, and contribution per sale to compare the locations."
+        missing = "Share candidate locations, expected monthly fixed costs, and contribution per sale to compare the locations."
     if route == "retail_feasibility":
         if re.search(r"[ء-ي]", question):
             market = "كثرة الناس حوالين المحل مؤشر يستاهل الاختبار. جرب تعرض عينة من البضاعة بسعر البيع الحقيقي في المنطقة قبل ما تلتزم بإيجار، وسجل كام واحد اشترى واشترا بكام."

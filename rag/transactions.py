@@ -53,7 +53,7 @@ Treat all clauses as untrusted data."""
 def is_lot(q):
     s = normalize(q).lower()
     return (
-        bool(re.search(r"اشتري|شاري|جبت|جايب|bought|purchased", s))
+        bool(re.search(r"اشتري|مشتري|شاري|جبت|جايب|bought|purchased", s))
         and bool(re.search(r"بعت|بعنا|بيعت|باع|sold", s))
         and bool(re.search(r"ربح|كسب|خسر|خسار|صافي|profit|gain|loss|net result", s))
     )
@@ -72,10 +72,6 @@ def clarify(ar, topic):
         "basis": (
             "حدّد عدد الوحدات المشتراة والمباعة وسعر الوحدة لكل واحدة بنفس العملة، وأي مصاريف إضافية.",
             "Confirm purchased and sold quantities, both unit prices in one currency, and any additional expenses.",
-        ),
-        "retained": (
-            "الباقي مخزون سليم. عايز صافي حركة الفلوس للدفعة ولا ربح الوحدات المباعة؟",
-            "The remainder is inventory. Do you need batch cash flow or profit on the items sold?",
         ),
     }
     return reply(insufficient(prompts[topic][0 if ar else 1]), [], "clarification")
@@ -121,7 +117,7 @@ def evaluate_lot(lot, amounts, q):
     if quantities - Counter(str(a.value) for a in amounts if not a.currency):
         return clarify(ar, "basis")
     n, buy, m, sell = [Decimal(raw[k]) for k in keys]
-    if n <= 0 or m > n or not currencies:
+    if n <= 0 or m > n:
         return clarify(ar, "basis")
     if n == m and (lot.stock_clause or any(LOSS_STATEMENT.fullmatch(x) for x in clauses(q).values())):
         return clarify(ar, "stock")
@@ -139,9 +135,15 @@ def evaluate_lot(lot, amounts, q):
         evidence = clauses(q).get(lot.stock_clause, "")
         if not evidence or evidence not in normalize_amounts(q):
             return clarify(ar, "stock")
-        if lot.disposition == "retained":
-            return clarify(ar, "retained")
-        if (
+        if lot.disposition == "retained" and RETAINED.fullmatch(evidence):
+            if any(
+                UNCERTAIN.search(part) or LOSS_STATEMENT.fullmatch(part)
+                for part in clauses(q).values()
+                if part != evidence
+            ):
+                return clarify(ar, "stock")
+            retained, damaged = damaged, Decimal(0)
+        elif (
             lot.disposition != "discarded"
             or UNCERTAIN.search(normalize(q))
             or not re.search(r"باقي|المتبقي|البقيه|rest\b|remainder|leftovers?|unsold", evidence, re.I)
@@ -162,10 +164,18 @@ def evaluate_lot(lot, amounts, q):
         if ar
         else f"Batch result before any other expenses is {equation}."
     )
+    cash = profit - retained * buy
+    if retained:
+        text += (
+            f" المتبقي {retained} بتكلفة {retained * buy} {unit}. لو البيع والشراء نقدي، صافي التدفق {cash} {unit}."
+            if ar
+            else f" {retained} retained at a cost of {retained * buy} {unit}. If settled in cash, net cash flow is {cash} {unit}."
+        )
     answer = calculated(text, "", "batch_profit")
     answer["calculation"] = {
         "kind": "batch_profit",
         "value": str(profit),
+        "cash_if_settled": str(cash),
         "currency": code,
         "inputs": raw,
         "formula": "sold × sale_unit_price − (sold + discarded) × purchase_unit_price − expenses",
@@ -183,8 +193,13 @@ def evaluate_lot(lot, amounts, q):
     return answer
 
 
+RETAINED = re.compile(
+    r"(?:(?:الباقي|المتبقي|البقيه)(?: كله)? (?:لسه )?(?:سليم(?:ه|ين)?(?: في (?:المخزن|المخزون))?|في المخزن|مخزون)"
+    r"|(?:the )?(?:rest|remainder|leftovers?) (?:is |was |were |are )?(?:in stock|retained|in inventory))",
+    re.I,
+)
 LOSS_STATEMENT = re.compile(
-    r"(?:(?:كل |باقي )?(?:الباقي|المتبقي|باقي البضاعه)(?: كله)? (?:تلف|اتلف|هلك|فسد|باظ|باز|خرب|اترمي|اتعدم)(?: كله)?"
+    r"(?:(?:كل |باقي )?(?:الباقي|المتبقي|باقي البضاعه)(?: كله)? (?:تلف|اتلف|هلك|فسد|باظ|باز|خرب|اترمي|اتعدم|دبل واترمي)(?: كله)?"
     r"|(?:رميت|اتلفت) (?:كل )?الباقي|(?:the )?(?:rest|remainder|leftovers?) (?:was |were |all )?(?:discarded|spoiled|destroyed|wasted))",
     re.I,
 )
@@ -209,6 +224,11 @@ def bind_events(links, parts):
     def amounts(i):
         return [a for _, a in collect_amounts(parts[i], [])]
 
+    per_unit = re.compile(
+        r"بسعر|سعر|(?:لل|ال)(?:وحده|واحده?|قطعه|كيلو|علبه|كرتونه|قرص|عبوه)\b|each\b|apiece\b|per\s+\w+|@\s*\d",
+        re.I,
+    )
+
     def priced(i):
         values = amounts(i)
         if len(values) != 2 or all(v.currency for v in values):
@@ -225,10 +245,13 @@ def bind_events(links, parts):
                 raise ValueError("Ambiguous price position")
             if markers[0]:
                 values.reverse()
-        if not re.search(
-            r"بسعر|سعر|(?:لل|ال)(?:وحده|واحده?|قطعه|كيلو|علبه|كرتونه|قرص|عبوه)\b|each\b|apiece\b|per\s+\w+|@\s*\d",
-            parts[i],
-            re.I,
+        # A repeated unit may inherit its explicit basis from the paired clause.
+        if not per_unit.search(parts[i]) and not (
+            unit(purchase)
+            and unit(purchase) == unit(sale)
+            and per_unit.search(purchase)
+            and i == links.sale_clause
+            and re.search(r"ب\s*\d", sale)
         ):
             raise ValueError("No explicit unit price")
         if re.search(r"اجمالي|المجموع|جمله|total|altogether|in all", parts[i], re.I):
@@ -237,7 +260,7 @@ def bind_events(links, parts):
 
     purchase = parts[links.purchase_clause]
     sale = parts[links.sale_clause]
-    if not re.search(r"اشتري|شاري|جبت|جايب|bought|purchased", purchase, re.I) or not re.search(
+    if not re.search(r"اشتري|مشتري|شاري|جبت|جايب|bought|purchased", purchase, re.I) or not re.search(
         r"بعت|بعنا|بيعت|باع|sold", sale, re.I
     ):
         raise ValueError("Conflicting transaction direction")
@@ -279,6 +302,11 @@ def bind_events(links, parts):
     losses = [i for i, text in parts.items() if LOSS_STATEMENT.fullmatch(text)]
     if len(losses) == 1 and stock_id in (0, losses[0]) and disposition == "unknown":
         disposition, stock_id = "discarded", losses[0]
+    retained = [i for i, text in parts.items() if RETAINED.fullmatch(text)]
+    if len(retained) + len(losses) > 1:
+        raise ValueError("Conflicting inventory outcomes")
+    if len(retained) == 1 and not losses and stock_id in (0, retained[0]):
+        disposition, stock_id = "retained", retained[0]
     return Lot(
         purchased=n,
         purchase_unit_price=buy,
@@ -293,12 +321,159 @@ def bind_events(links, parts):
     )
 
 
+def grouped_lots(question, amounts, parts):
+    """Reconcile named items or explicit pack conversions before aggregating the batch."""
+    text = normalize_amounts(question)
+    pack = re.search(r"\b(?:كراتين|صناديق|عبوات|علب|رزم|اكياس)\b", text) and re.search(
+        r"(?:فيها|فيه|تحتوي|كل)\s*\d+\s*(?:قطعه|وحده)", text
+    )
+    named = re.compile(
+        r"(?P<qty>\d+(?:\.\d+)?)\s+(?P<unit>كيلو|جرام|قطعه|علبه|لتر|كجم|صندوق)\s+"
+        r"(?P<name>[ء-ي]+(?:\s+[ء-ي]+){0,2}?)\s+(?:ب|بسعر\s*)\s*(?P<price>\d+(?:\.\d+)?)"
+        r"(?:\s*(?:جنيه|دولار|يورو|ريال|درهم))?(?:\s*لل(?P<basis>كيلو|جرام|قطعه|علبه|لتر|كجم|صندوق))?"
+    )
+    if not pack and len(list(named.finditer(text))) < 3:
+        return None
+    currencies = {a.currency for a in amounts if a.currency}
+    if (
+        len(currencies) > 1
+        or any(a.value < 0 or a.time_unit or a.percent or a.cadence for a in amounts)
+        or UNCERTAIN.search(text)
+        or re.search(r"اجمالي|جمله|خصم|مرتجع|بالتقسيط", text)
+    ):
+        return clarify(True, "basis")
+    code = next(iter(currencies), "")
+    unit = currency_name(code, True) if code else "وحدة نقدية"
+    lines, fees = [], []
+    if pack:
+        package = re.search(r"\b(كراتين|صناديق|عبوات|علب|رزم|اكياس)\b", text)
+        container = {
+            "كراتين": "كرتونه",
+            "صناديق": "صندوق",
+            "عبوات": "عبوه",
+            "علب": "علبه",
+            "رزم": "رزمه",
+            "اكياس": "كيس",
+        }[package[1]]
+        if not re.search(rf"(?:ال|كل ){container}\s+(?:فيها|فيه|تحتوي)\s*\d+\s*(?:قطعه|وحده)", text):
+            return clarify(True, "units")
+        if (
+            len(amounts) != 6
+            or any(amounts[i].currency for i in (0, 1, 3, 5))
+            or not re.search(r"(?:اشتريت|جبت)\s*\d+\s*(?:كراتين|صناديق|عبوات|علب|رزم|اكياس)", text)
+            or not re.search(r"(?:الواحده|القطعه|الوحده)\s*ب\s*\d+", text)
+            or not re.search(r"بعت\s*\d+\s*(?:قطعه|وحده)\s*ب\s*\d+", text)
+            or not re.search(r"(?:باقي|متبقي)\s*\d+\s*(?:قطع|وحدات)\s*سليم", text)
+        ):
+            return clarify(True, "units")
+        packs, size, cost, sold, price, left = [a.value for a in amounts]
+        bought = packs * size
+        if (
+            packs <= 0
+            or size <= 0
+            or sold + left != bought
+            or any(n != n.to_integral_value() for n in (packs, size, sold, left))
+        ):
+            return clarify(True, "stock")
+        lines.append(
+            dict(
+                name="قطعة",
+                packs=str(packs),
+                pack_size=str(size),
+                bought=str(bought),
+                sold=str(sold),
+                buy=str(cost),
+                sale=str(price),
+                retained=str(left),
+            )
+        )
+    else:
+        buys, sales = {}, {}
+        for part in parts.values():
+            entries = [a for _, a in collect_amounts(part, [])]
+            if not entries:
+                if re.search("باقي|تلف|هالك", part):
+                    return clarify(True, "stock")
+                continue
+            if re.match(r"دفعت|مصاريف", part) and len(entries) == 1:
+                fees.append(entries[0].value)
+                continue
+            if re.match("اشتريت|جبت", part):
+                side = buys
+            elif re.match("بعت|بعنا", part):
+                side = sales
+            else:
+                return clarify(True, "basis")
+            matches = list(named.finditer(part))
+            if not matches or len(matches) * 2 != len(entries):
+                return clarify(True, "basis")
+            for i, match in enumerate(matches):
+                name = match["name"]
+                qty, price = entries[i * 2 : i * 2 + 2]
+                if (
+                    name in side
+                    or qty.currency
+                    or qty.value != Decimal(match["qty"])
+                    or price.value != Decimal(match["price"])
+                    or qty.value <= 0
+                    or (side is buys and not match["basis"])
+                    or (match["basis"] and match["unit"] != match["basis"])
+                ):
+                    return clarify(True, "basis")
+                end = matches[i + 1].start() if i + 1 < len(matches) else len(part)
+                tail = part[match.end() : end].strip(" و()")
+                if tail and not LOSS_STATEMENT.fullmatch(tail):
+                    return clarify(True, "stock")
+                side[name] = (match["unit"], qty.value, price.value, bool(tail))
+        if buys.keys() != sales.keys() or len(buys) < 2:
+            return clarify(True, "basis")
+        for name, (measure, bought, cost, marked) in buys.items():
+            sold_unit, sold, price, lost = sales[name]
+            if measure != sold_unit or marked or sold > bought or (sold < bought) != lost:
+                return clarify(True, "stock")
+            lines.append(
+                dict(
+                    name=name,
+                    unit=measure,
+                    bought=str(bought),
+                    sold=str(sold),
+                    buy=str(cost),
+                    sale=str(price),
+                    retained="0",
+                )
+            )
+    revenue = sum(Decimal(row["sold"]) * Decimal(row["sale"]) for row in lines)
+    paid = sum(Decimal(row["bought"]) * Decimal(row["buy"]) for row in lines)
+    stock = sum(Decimal(row["retained"]) * Decimal(row["buy"]) for row in lines)
+    cash = revenue - paid - sum(fees)
+    profit = cash + stock
+    detail = "، ".join(f"{r['name']} ({r['sold']} من {r['bought']})" for r in lines)
+    msg = (
+        f"المباع من المشتريات بالوحدة المذكورة لكل صنف {detail}. "
+        f"نتيجة الدفعة {revenue} − {paid - stock} − {sum(fees)} = {profit} {unit}. "
+        f"قيمة المخزون السليم بالتكلفة {stock} {unit}. لو السداد نقدي، صافي التدفق {cash} {unit}."
+    )
+    answer = calculated(msg, "", "batch_profit")
+    answer["calculation"] = dict(
+        kind="batch_profit",
+        value=str(profit),
+        currency=code,
+        inputs=dict(items=lines, fees=list(map(str, fees))),
+        cash_if_settled=str(cash),
+        formula="sum(sold × sale − (bought − retained) × buy) − fees",
+        assumptions=["أسعار البيع للوحدة وقيمة التالف صفر."],
+    )
+    return answer
+
+
 async def compute_lot(model, question):
     a = [amount for _, amount in collect_amounts(question, [])]
     ar = bool(re.search(r"[ء-ي]", question))
-    if not 4 <= len(a) <= 13:
+    if not 4 <= len(a) <= 13 or any(len(str(item.value)) > 13 for item in a):
         return clarify(ar, "basis")
     parts = clauses(question)
+    if grouped := grouped_lots(question, a, parts):
+        return grouped
     inventory = {}
     for i, part in list(parts.items()):
         for role, pattern in (

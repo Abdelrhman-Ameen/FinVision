@@ -76,16 +76,29 @@ COUNT_WORDS.update({
     "ثلاثين":30,"تلاتين":30,"اربعين":40,"خمسين":50,"ستين":60,
     "سبعين":70,"تمانين":80,"ثمانين":80,"تسعين":90,"مئه":100,
     "تلاتميه":300,"ثلاثمائه":300,"اربعمائه":400,"اربعميه":400,"خمسمائه":500,
-    "ستميه":600,"سبعميه":700,"تمانميه":800,"تسعميه":900,
+    "خمسميه":500,"ستميه":600,"سبعميه":700,"تمانميه":800,"تسعميه":900,
 })
 COUNT_WORDS.update({k[:-2]+"ون": v for k,v in list(COUNT_WORDS.items()) if 20 <= v <= 90 and k.endswith("ين")})
 UNITS = "|".join(k for k,v in COUNT_WORDS.items() if v < 10)
 TENS = "|".join(k for k,v in COUNT_WORDS.items() if 20 <= v <= 90)
 WORDS = "|".join(sorted(COUNT_WORDS, key=len, reverse=True))
-COMPOUND = re.compile(
-    rf"(?<!\w)(?P<first>{UNITS})\s+و\s*(?P<tens>{TENS})(?=\s+(?:الاف|ملايين|مليار|مليون|الف|جنيه|دولار|ريال|درهم|يورو)\b)"
+HUNDREDS = "|".join(k for k,v in COUNT_WORDS.items() if v >= 100)
+SMALL = rf"(?:(?:{UNITS})\s+و\s*(?:{TENS})|{TENS}|{UNITS}|عشره?|اتناشر|حداشر)"
+GROUP = rf"(?:(?:{HUNDREDS})(?:\s+و\s*(?:{SMALL}))?|{SMALL})"
+MONEY_WORDS = re.compile(
+    rf"(?<!\w)(?P<count>{GROUP})\s+(?:(?P<scale>الاف|الف|ملايين|مليون|مليار)\b"
+    rf"(?:\s+و\s*(?P<tail>{GROUP})\b(?!\s+(?:الف|الاف|مليون|مليار)\b))?"
+    rf"|(?=جنيه\b|دولار\b|ريال\b|درهم\b|يورو\b))"
 )
-WRITTEN = re.compile(rf"(?<!\w)(?P<count>{WORDS})(?=\s+(?:الاف|ملايين|مليار|مليون|الف|جنيه|دولار|ريال|درهم|يورو)\b)")
+
+
+def _written_money(match):
+    def group(words):
+        return sum(COUNT_WORDS[part] for part in re.split(r"\s+و\s*", words))
+    total = group(match["count"]) * SCALE.get(match["scale"], 1)
+    if match["tail"]:
+        total += group(match["tail"])
+    return str(total) + ("" if match["scale"] else " ")
 
 
 def normalize_amounts(text):
@@ -94,8 +107,8 @@ def normalize_amounts(text):
     for token in re.findall(r"\d+(?:[.,]\d+)+", clean):
         if not re.fullmatch(NUMBER, token):
             raise ValueError("ambiguous separators")
-    clean = COMPOUND.sub(lambda m: str(COUNT_WORDS[m["first"]]+COUNT_WORDS[m["tens"]]), clean)
-    clean = WRITTEN.sub(lambda m: str(COUNT_WORDS[m["count"]]), clean)
+    clean = re.sub(rf"(?<!\w)({UNITS})\s*(?:تلاف|الاف)\b", r"\1 الاف", clean)
+    clean = MONEY_WORDS.sub(_written_money, clean)
     if re.search(rf"(?<!\w)(?:{WORDS}|\w+اشر|\w+ميه|\w+مائه)\s+(?:و\s*)?(?:\d+|الف|مليون|مليار)\s*(?:الف|الاف|مليون|جنيه|دولار)\b", clean):
         raise ValueError("incomplete number phrase")
     if re.search(r"\b\w+(?:اشر|ين|مائه|ميه)\s+(?:الف|الاف|مليون|مليار)\b", clean):
@@ -269,7 +282,7 @@ UNCHANGED_INPUTS = re.compile(r"\b(?:نفس|زي ما هي|same|unchanged)\b", r
 BREAK_EVEN_LABELS = {
     "price": re.compile(r"هاجر|هأجر|ايجار|تاجير|ابيع|ببيع|بيع|هاخد|سعر|charge|rent|price", re.I),
     "variable": re.compile(r"تشغيل\w*|[هبي]?يكلف\w*|تكلف\w*|هصرف|(?:unit|variable|operating) cost", re.I),
-    "fixed": re.compile(r"(?:مصاريف|تكاليف)\s*(?:ال)?ثابت\w*|ثابت شهري|fixed (?:costs|expenses)", re.I),
+    "fixed": re.compile(r"(?:مصاريف|تكاليف)(?:ي|نا)?(?:\s+\w+){0,2}\s+(?:ال)?ثابت\w*|ثابت شهري|fixed (?:costs?|expenses)", re.I),
 }
 
 
@@ -683,13 +696,37 @@ def execute(plan, amounts, question, *, receipt=None):
     picked = {role:amounts[i-1][1] for role,i in plan.operands.items()
               if role in (*ROLE_LABELS,"extra") and 1 <= i <= len(amounts)}
     needed = OPERATIONS[operation]
+    if operation == "break_even":
+        # Validate against source labels even if the planner supplied a schema-valid plan.
+        if any(a.value < 0 for a in picked.values()):
+            return "", issue_messages["ambiguity"][lang]
+        for i, (turn, amount) in enumerate(amounts, 1):
+            if turn != 1:
+                continue
+            roles = [role for role, index in plan.operands.items() if index == i]
+            if len(roles) != 1 or roles[0] not in {"price", "fixed", "variable", "contribution"}:
+                return "", issue_messages["ambiguity"][lang]
+            if roles[0] == "contribution" and not re.search(
+                r"مساهم|هامش (?:الوحده|القطعه)|contribution|unit margin", amount.context, re.I
+            ):
+                return "", ("سعر البيع وتكلفة الوحدة المتغيرة كام؟" if arabic else "What are unit price and variable cost?")
+        if set(picked) not in ({"fixed","price","variable"}, {"fixed","contribution"}) and "contribution" in picked:
+            return "", issue_messages["ambiguity"][lang]
+        direct = break_even_roles(amounts, 1)
+        if len(direct) == 3 and direct != plan.operands:
+            return "", issue_messages["ambiguity"][lang]
+    if operation == "surplus":
+        if any(turn == 1 and i not in plan.operands.values() for i,(turn,_) in enumerate(amounts,1)):
+            return "", issue_messages["ambiguity"][lang]
+        if income := picked.get("income"):
+            prefix = income.context.partition(income.literal)[0].lower().strip()
+            if re.search(r"(?:مصاريف|تكلفه|دفعت|صرفت|اشتريت|paid|expenses?|costs?)(?:ي|نا)?\s*(?:of|were|was|is|are|بلغت|=|:)?$",prefix):
+                return "", issue_messages["ambiguity"][lang]
+        if re.search(r"اللي (?:قلت|دفع|صرف)|كانت (?:تكلفه|بتاعه)",normalize(question)):
+            return "", issue_messages["ambiguity"][lang]
     if operation == "break_even" and {"price","variable"} <= picked.keys():
         if picked["price"].cadence and picked["variable"].cadence and picked["price"].cadence != picked["variable"].cadence:
             return "", issue_messages["period"][lang]
-        known = picked.get("contribution")
-        derived = picked["price"].value - picked["variable"].value
-        if known and known not in (picked["price"],picked["variable"]) and known.value != derived:
-            return "", issue_messages["ambiguity"][lang]
         needed = ("fixed","price","variable")
     if operation == "runway" and {"income","cost"} <= picked.keys():
         needed = ("balance","income","cost")
@@ -807,6 +844,8 @@ def execute(plan, amounts, question, *, receipt=None):
         if operation == "saving":
             value = value.quantize(Decimal(".01"),rounding=ROUND_CEILING)
         expression = f"{fmt(numerator)} ÷ {fmt(denominator)}"
+        if operation == "break_even" and "variable" in v:
+            expression = f"{fmt(numerator)} ÷ ({fmt(v['price'])} − {fmt(v['variable'])})"
     fixed_labels = {
         "surplus":("الصافي","Surplus"),"contribution":("هامش المساهمة للوحدة","Contribution per unit"),
         "margin":("نسبة الهامش من سعر البيع","Margin as a share of price"),"markup":("الزيادة على التكلفة","Markup on cost"),
@@ -839,6 +878,8 @@ def execute(plan, amounts, question, *, receipt=None):
     elif operation not in {"break_even","runway","save_time"} and currency:
         suffix = " " + currency_name(currency, arabic)
     if receipt is not None:
+        if operation == "break_even":
+            receipt["cadences"] = {role:picked[role].cadence for role in roles}
         receipt.update(kind=operation,value=str(value),currency=currency,
                        unit=suffix.strip() or ("units" if operation=="break_even" else ""),
                        formula=expression,inputs={k:str(v[k]) for k in roles},
@@ -922,6 +963,10 @@ Operation roles: """ + json.dumps(OPERATIONS)
 async def unified_plan(generator, question, history):
     """Only positional references cross the arithmetic boundary. No model-written numbers or web queries."""
     amounts = collect_amounts(question, history)
+    current = [item for item in amounts if item[0] == 1]
+    roles = break_even_roles(current, 1)
+    if set(roles) == {"price", "variable", "fixed"} and BREAK_EVEN_REQUEST.search(normalize(question)) and not COMPOUND_QUESTION.search(question):
+        return Plan(intent="calculate", facet="cash", operation="break_even", issue="none", operands=roles), current, "", None
     instructions, schema = tool_contract(amounts)
     try:
         result = ToolPlan.model_validate_json(

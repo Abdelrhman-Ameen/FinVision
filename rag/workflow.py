@@ -38,7 +38,7 @@ from .evidence_guard import (
 )
 from .transactions import compute_lot, is_lot
 from .concepts import glossary
-from .financial_scenarios import calculate_scenarios
+from .financial_scenarios import calculate_scenarios, operating_scenario
 from .food_decisions import opening_intent, decision_brief, decision_route, opening_balance, opening_budget_brief, shop_budget
 from .generation import AnswerBlock, Draft, GenerationProblem, inference_budget, remaining_calls, numbers, propose_pilot
 from .indicators import (
@@ -72,6 +72,64 @@ def retrieval_query(question: str, previous: list[str]) -> str:
     return f"{question}\n{earlier}"
 
 
+async def mixed_tasks(question, deps, market):
+    """Bind arithmetic, dated observations and methods to separate input spans."""
+    from .cash_plan import normalize
+    from .indicators import known_metrics
+    from .planner import BREAK_EVEN_REQUEST, unified_plan
+
+    if not deps.config.semantic_planner or not isinstance(deps.library, HybridRetriever):
+        return None
+    parts = [part.strip() for part in re.split(r"[؟?]\s*", question) if part.strip()]
+    if not 2 <= len(parts) <= 3 or len(collect_amounts(parts[0], [])) < 2:
+        return None
+    if not BREAK_EVEN_REQUEST.search(normalize(parts[0])) and not re.search(
+        r"كام|احسب|صافي|profit|margin|how (?:much|many)", normalize(parts[0]), re.I
+    ):
+        return None
+    tasks = [p for part in parts[1:] for p in re.split(
+        r"\s+(?:و(?=إزاي|ازاي|كيف|إمتى)|and (?=how\b))",part, flags=re.I)]
+    dated = [p for p in tasks if known_metrics(p) and re.search(r"\b(?:19|20)\d\d\b", normalize(p))]
+    methods = [p for p in tasks if METHOD_REQUEST.search(p) and p not in dated]
+    if len(dated) != 1 or len(methods) > 1 or len(methods) + 1 != len(tasks):
+        return None
+    ar = bool(re.search(r"[ء-ي]",question))
+    plan, amounts, _, _ = await unified_plan(deps.planner, parts[0], [])
+    if not plan or plan.intent != "calculate" or plan.operation == "none":
+        return None
+    receipt, blocks, records, missing = {}, [], [], []
+    text, error = execute(plan, amounts, parts[0], receipt=receipt)
+    if error:
+        missing.append(error)
+    country = infer_country(dated[0], market)
+    match = await run_in_threadpool(indicator_match, deps.library.database, dated[0], country)
+    if match and match.records:
+        records.extend(match.records)
+        blocks.extend(observation_answer(match.records, [], ar).blocks)
+    if not match or not match.records or match.message:
+        missing.append((match and match.message) or ("القراءة السنوية غير متاحة." if ar else "Annual reading unavailable."))
+    if methods:
+        selected = await select_method(deps.planner, deps.library, methods[0], "general", country, ar)
+        if selected:
+            draft, cards = selected
+            for block in draft.blocks:
+                blocks.append(AnswerBlock(text=block.text, citations=[i+len(records) for i in block.citations]))
+            records.extend(cards)
+        else:
+            missing.append("ما لقيتش طريقة موثقة للجزء العملي." if ar else "No supported method was found.")
+    if len(blocks) > 5:
+        missing.append("تم اختصار النتائج." if ar else "Additional readings were omitted.")
+    status = "insufficient" if not (blocks or text) else "partial" if missing else "answered"
+    answer = reply(Draft(blocks=blocks[:5], status=status, limitations=" ".join(missing)[:500]),
+                   records, "calculation_and_retrieval")
+    answer["operation"] = plan.operation
+    if text:
+        answer["blocks"].insert(0, {"text": text, "citations": []})
+    if receipt:
+        answer["calculation"] = receipt
+    return answer
+
+
 async def resolve(state: ChatState, runtime: Runtime[Services]):
     deps = runtime.context
     question, previous, pending = state["raw_question"], state["history"], state["pending"]
@@ -82,6 +140,23 @@ async def resolve(state: ChatState, runtime: Runtime[Services]):
                   if re.search(r"[ء-ي]", question) else "Please use digits, a decimal point and a currency, without grouping separators.")
         return {"turn": ResolvedTurn(question, False, "clarify", remember=False),
                 "answer": reply(insufficient(prompt), [], "clarification")}
+    if not WEB_COMMAND.match(reference_text(question)) and (combined := await mixed_tasks(question, deps, state["market"])):
+        return {"turn": ResolvedTurn(question, False), "answer": combined}
+    if (isinstance(deps.library, HybridRetriever) and not pending and not previous
+            and not collect_amounts(question, []) and not WEB_COMMAND.match(reference_text(question))
+            and not re.search(r"دراس|تقرير|بيانات|حسب|ارباح فعلي|حاليا|دلوقتي|متوسط|احصا|نسبه|كم |كام|بحث|[0-9٠-٩]", reference_text(question))
+            and re.search(r"بيكسب|بتكسب|مربح|افتح فرع|نفتح فرع",reference_text(question))):
+        from .food_decisions import search_profile
+        route = decision_route(question)
+        ids, _, _ = search_profile(route, state["market"])
+        records = [deps.library.by_id[key] for key in ids if key in deps.library.by_id]
+        if route and (draft := decision_brief(route, question, records)):
+            if route == "profit":
+                draft.limitations = "الربحية مش مضمونة. " + draft.limitations
+            return {"turn": ResolvedTurn(question, False), "answer": reply(draft, records, "evidence_card")}
+    if (deps.config.semantic_planner and not WEB_COMMAND.match(reference_text(question))
+            and not requested_public_research(question)[0] and (scenario := operating_scenario(question))):
+        return {"turn": ResolvedTurn(question, False), "answer": scenario}
     if definition := glossary(question, deps.library, bool(re.search(r"[ء-ي]", question))):
         return {"turn": ResolvedTurn(question, False), "answer": definition}
     requests = imf_projection_plan(question)

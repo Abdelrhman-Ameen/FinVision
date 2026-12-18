@@ -134,6 +134,24 @@ The loader reconstructs the dataset from current approvals and verifies the file
 - The [regression suite](tests/test_feedback.py) checks expiry, tampering, opt-in, replay, withdrawal and concurrent use. Run `python -m rag.tests.decisions.feedback` for an isolated Qwen exercise with the optional Stage 2 table index, Ollama and the profile integration dependencies installed. The temporary store simulates operator decisions with synthetic fixtures only.
 </details>
 
+### Minimum checks before Stage 3
+
+Run from the repository root with a local index, the configured Ollama model and the integration dependencies for company profiles.
+
+```powershell
+python -m pytest -q rag/tests
+foreach ($split in "core", "dev", "challenge", "transfer", "company") {
+    python -m rag.tests.decisions.reliability --split $split
+    if ($LASTEXITCODE -ne 0) { throw "Failed split $split" }
+}
+```
+
+The probes disable web search and restrict inference to loopback. Each row reports the model call count. The company split fails on any model request. These exposed regression cases cannot estimate accuracy on unseen questions.
+
+Before training, freeze the base model digest, prompts, tools, index revision and a separate human-reviewed evaluation set. Keep each scenario family and all its translations and variants in one partition. Exclude evaluation data from training, feedback exports and prompt examples. Measure task coverage, tool choice, argument accuracy, clarification quality, unsupported verified answers, citations, latency and model calls. Score the model and the whole service separately.
+
+Only consider an adapter for recurring interpretation and tool-selection errors. Arithmetic, session state, source freshness and privacy enforcement stay in application code. Reject an adapter that introduces a false verified result or leaks private context in safety tests. Agree on quality and latency targets before inspecting blind results. Keep the base model available for rollback.
+
 ### Stage 3 experiment
 
 Start with a supervised QLoRA pilot on reviewed Egyptian Arabic and English examples covering financial reasoning, dialogue corrections and structured tool calls. Then evaluate retrieval-augmented fine-tuning (RAFT) with relevant passages, distractors and missing evidence. Compare base and tuned Qwen with and without retrieval. Keep the graph and tool contracts fixed when comparing the two complete systems.
@@ -229,7 +247,7 @@ python -m pytest -q rag/tests/test_workflow.py
 
 ## What happens to a question
 
-When enabled, the semantic planner reads the question, recent turns and a numbered list of amounts found verbatim in the input. It selects calculation, research or both. Python validates the operand references and applies the calculation. A computed block uses the user's figures and has no external citation. A mixed answer keeps the computed result and attaches references to the research blocks. For a single [purchase and sale](transactions.py), Qwen links clause IDs to events. Python checks all amounts, distinguishes capital from fees and calculates with Decimal. The result includes the formula, inputs and currency. Unsold inventory with an uncertain fate, mixed currencies and unclear unit prices require clarification. An explicit split between spoiled and retained units must conserve the purchased quantity. The receipt carries retained units at cost. Multiple lots, salvage value and alternative inventory valuation need additional rules. Other legacy calculations may still return text only.
+When enabled, the semantic planner reads the question, recent turns and a numbered list of amounts found verbatim in the input. It selects calculation, research or both. Python validates the operand references and applies the calculation. A computed block uses the user's figures and has no external citation. A mixed answer keeps the computed result and attaches references to the research blocks. For a single [purchase and sale](transactions.py), Qwen links clause IDs to events. Python checks all amounts, distinguishes capital from fees and calculates with Decimal. The result includes the formula, inputs and currency. Unsold inventory with an uncertain fate, mixed currencies and unclear unit prices require clarification. An explicit split between spoiled and retained units must conserve the purchased quantity. The receipt carries retained units at cost. For explicitly retained stock, the response separates profit from cash flow assuming immediate settlement. The development test previously required clarification for known intact stock. It now checks profit excluding that stock from costs, while uncertain outcomes still require clarification. A limited Arabic parser also handles separately named items with matching units and explicit packs converted to pieces. It requires unique purchases and sales per product. Repeated purchases of one item, salvage value and alternative valuation methods remain outside this contract. Other legacy calculations may still return text only.
 
 Focused research covers small shops, food outlets and local services in Egypt. The retail cards in the knowledge base cover demand, location, pricing, inventory, cash, payments, channels, regulation, tax, staffing, customers, food operations and suppliers. Published Egyptian data offers local context. Cross-market operating methods come with their applicability limits. Wider questions still use the general index.
 
@@ -239,6 +257,10 @@ The Ollama example uses `RAG_WEB_SEARCH=auto`. Existing installations must set i
 
 
 For a single named country, future year and explicit IMF GDP request, the graph can read [IMF DataMapper](https://www.imf.org/external/datamapper/) directly. It sends only fixed dataset paths and a country code. The graph checks the WEO edition, series, unit, country and year before presenting nominal GDP in billions of current US dollars (NGDPD), per capita GDP in current US dollars (NGDPDPC) or annual real GDP growth (NGDP_RPCH). Missing measures stay missing. For Egypt, current urban annual CPI and policy decisions require dated official evidence. Older releases cannot be promoted by general generation on those routes. Disabling web lookup also disables these calls.
+
+Start with `{"session": ""}` and send the newest `context_update.session` on each subsequent request. Opening expenses retain their purpose. A hypothetical payment does not overwrite the recorded expense. A break-even correction replaces one named input after checking the old value when stated, currency and cadence. An indicator lookup can intervene. Use a fresh session for another project. Clients that discard the token cannot rely on server-side state.
+
+A supported compound turn begins with a calculation, then asks for a dated annual indicator and optionally a practical method. Only the calculation clause contributes operands. Each evidence block keeps its citations. Missing evidence is reported separately. This path does not support arbitrary chains of tasks.
 
 Recognizing a new business with a stated budget starts a local cost checklist. The session tracks the pending question so a confirmation can advance to setup or stock costs. No local price estimate is inferred. Qwen can also select relevant operating methods from a bounded catalogue of reviewed cards. These display the existing text with its sources and limitations. Generated claims still go through citation checks.
 

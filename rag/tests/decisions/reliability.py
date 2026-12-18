@@ -50,7 +50,26 @@ class Loopback(httpx.AsyncBaseTransport):
 
 def cases(split):
     # Families are kept together. Changing a noun is a robustness probe, not a new independent trial.
-    if split == "dev":
+    if split == "core":
+        # Exposed regressions, excluded from fitting and blind adapter evaluation.
+        yield "role-recall","memory",("setup",620),[
+            "هفتح محل أدوات ومعايا 1800 جنيه", "لا", "620 جنيه", "الـ620 كانت تكلفة إيه وفاضل كام من رأس المال؟"]
+        yield "new-order","result",("projected_balance",-100),[
+            "هفتح محل أدوات ومعايا 1800 جنيه","لا","620 جنيه",
+            "الـ620 دي كانت بتاعة إيه؟ لو أول طلبية هتكلفني 1280 جنيه، العجز كام؟"]
+        base="مصاريف المشروع الثابتة 18 ألف شهريا، ببيع المنتج بـ420 وتكلفته 260. كام وحدة للتعادل؟"
+        yield "unit-target","result",("break_even",113),[base]
+        yield "correct-after-detour","result",("break_even",200),[
+            base,"المصاريف الثابتة بقت 24 ألف بدل 18 ألف، احسب التعادل تاني.",
+            "التضخم السنوي في مصر سنة 2022 كان كام؟","التكلفة بقت 300 بدل 260 على نفس المصاريف، التعادل كام؟"]
+        yield "mixed","mixed",113,[base+" وقولي التضخم السنوي في مصر 2022 كان كام وإزاي أختبر سعر مختلف؟"]
+        yield "written","result",("surplus",35500),["معايا تلاتة وأربعين ألف جنيه ودفعت سبعتلاف وخمسمية جنيه، فاضل كام؟"]
+        yield "discount-volume","result",("discount_volume",40),[
+            "سعر البيع 150 والتكلفة 90 وببيع 30 وحدة. لو خصم 10% ازاي احافظ على نفس الهامش الإجمالي؟"]
+        yield "stock","profit",102,["اشتريت 16 علبة بسعر 10 جنيه للواحدة، بعت 12 علبة بسعر 20 جنيه للواحدة. الباقي سليم في المخزن. دفعت 18 جنيه نقل. ربحي كام؟"]
+        yield "delay","method",["retail-supplier-delay"],["أقارن إزاي بين مورد ملتزم ومورد أرخص بس بيتأخر؟"]
+        yield "hiring","method",["retail-incremental-hire"],["أوظف عامل إضافي في الورشة؟ إزاي أقرر؟"]
+    elif split == "dev":
         for i, (label, value) in enumerate(
             [
                 ("خمسة وعشرين ألف", 25000),
@@ -73,7 +92,7 @@ def cases(split):
         for i, item in enumerate(["كمثرى", "فخار", "فلاتر", "ورد"]):
             for j, fate in enumerate(["الباقي تلف", "الباقي سليم في المخزن", "ممكن الباقي يبوظ"]):
                 q = f"اشتريت ١٧ قطعة {item} بسعر ٢٢ جنيه للواحدة وبعت ١٣ بسعر ٣٦. {fate}. دفعت ٤٠ نقل. كسبت كام؟"
-                yield f"batch-{i}-{j}", "profit", 54 if j == 0 else None, [q]
+                yield f"batch-{i}-{j}", "profit", [54, 142, None][j], [q]
         for i, (q, ids) in enumerate(
             [
                 (
@@ -206,6 +225,17 @@ def cases(split):
 
 
 def grade(kind, expected, body):
+    if kind == "result":
+        op, amount = expected
+        calc = body.get("calculation", {})
+        return (calc.get("kind") == op and Decimal(calc["value"]) == amount
+                and "verified_calculation" in body.get("block_types", []))
+    if kind == "mixed":
+        ids = {row["number"]: row["id"] for row in body.get("sources", [])}
+        cites = [[ids.get(n) for n in block["citations"]] for block in body.get("blocks", [])]
+        return (body.get("calculation", {}).get("value") == str(expected)
+                and body.get("block_types") == ["verified_calculation", "official_data", "general_method"]
+                and cites == [[], ["wdi-fp.cpi.totl.zg-egy-2022"], ["retail-price-test"]])
     if kind == "company":
         field, amount, sources = expected
         return (
@@ -258,7 +288,7 @@ def grade(kind, expected, body):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--split", choices=["dev", "transfer", "company", "challenge"], default="dev")
+    parser.add_argument("--split", choices=["core", "dev", "transfer", "company", "challenge"], default="dev")
     parser.add_argument("--only", nargs="+")
     parser.add_argument("--think", action="store_true")
     parser.add_argument("--model")
@@ -277,7 +307,7 @@ def main():
             if args.only and not any(key.startswith(x) for x in args.only):
                 continue
             start = perf_counter()
-            before, ctx = transport.calls, {"session": ""} if kind == "memory" else {}
+            before, ctx = transport.calls, {"session": ""} if kind == "memory" or args.split == "core" else {}
             for turn in turns:
                 r = (
                     c.post("/api/company/evidence", json=turn)

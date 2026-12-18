@@ -439,7 +439,9 @@ def extraction_schema(kind, quotes):
 
 
 def channel_result(plan, quotes):
-    money = lambda reference: quoted_value(quotes, reference, {"", "EGP"})
+    def money(reference):
+        return quoted_value(quotes, reference, {"", "EGP"})
+
     price, cost, fixed = map(money, (plan.price, plan.variable_cost, plan.fixed_cost))
     commission = quoted_value(quotes, plan.platform_commission, {"%"}) / 100
     share = quoted_value(quotes, plan.direct_share, {"%"}) / 100
@@ -461,8 +463,12 @@ def channel_result(plan, quotes):
 
 
 def exchange_result(plan, quotes):
-    money = lambda reference: quoted_value(quotes, reference, {"", "EGP"})
-    usd = lambda reference: quoted_value(quotes, reference, {"", "USD"})
+    def money(reference):
+        return quoted_value(quotes, reference, {"", "EGP"})
+
+    def usd(reference):
+        return quoted_value(quotes, reference, {"", "USD"})
+
     local = money(plan.local_income) - money(plan.local_cost)
     income = usd(plan.usd_income_low), usd(plan.usd_income_high)
     costs = usd(plan.usd_cost_low), usd(plan.usd_cost_high)
@@ -500,7 +506,9 @@ def interest_result(plan, quotes):
 
 
 def timeline_result(plan, quotes, text):
-    money = lambda reference: quoted_value(quotes, reference, {"", "EGP"})
+    def money(reference):
+        return quoted_value(quotes, reference, {"", "EGP"})
+
     opening, receipts, payments, floor = map(money, (plan.opening, plan.receipts_per_month,
                                                     plan.payments_per_month, plan.minimum_balance))
     mentioned = {index for index, label in enumerate(MONTHS, 1) if label in text}
@@ -629,3 +637,75 @@ async def calculate_scenarios(generator, question):
                                   "وبعدين كل دفعة بديلة ومبلغها وشهرها؟")
         return None
     return result
+
+
+def operating_scenario(question):
+    """Only compute explicit scenarios with fully accounted-for amounts."""
+    from .chat_answers import calculated
+    from .planner import break_even_roles, currency_name
+
+    q = normalize(question)
+    hurdle = re.search(r"خصم|discount",q,re.I) and re.search(
+        r"(?:احافظ|اثبت|نفس).{0,32}(?:مساهمه|هامش)|(?:keep|maintain|same).{0,24}contribution",q,re.I)
+    purchase = re.search(r"مره واحده|one.off|one.time",q,re.I) and re.search(
+        r"صافي|ربح|profit",q,re.I) and re.search(r"شهري|monthly",q,re.I)
+    if not (hurdle or purchase):
+        return None
+    ar = bool(re.search("[ء-ي]",q))
+    amounts = collect_amounts(q, [])
+    currencies = {a.currency for _,a in amounts if a.currency}
+    if len(currencies)>1 or any(a.value < 0 or a.installment_count or a.time_unit for _,a in amounts):
+        return None
+    code = next(iter(currencies),"")
+    unit = currency_name(code,ar) if code else ("وحدة نقدية" if ar else "monetary units")
+    if hurdle and len(amounts)==4:
+        price, cost, volume, rate = [a for _,a in amounts]
+        if (break_even_roles(amounts[:2],1) != {"price":1,"variable":2}
+                or not re.search(r"ببيع|مبيعات|بعت|sell|sold|sales",volume.context.partition(volume.literal)[0],re.I)
+                or not re.search(r"خصم|discount",rate.context,re.I)
+                or any(a.percent for a in (price,cost,volume)) or not rate.percent
+                or volume.currency or volume.value != volume.value.to_integral_value() or volume.value<=0
+                or rate.value>100 or any(a.cadence for a in (price,cost,rate))):
+            return None
+        before = price.value-cost.value
+        after = price.value*(1-rate.value/100)-cost.value
+        if after<=0:
+            return calculated("", "هامش الوحدة بعد الخصم غير موجب. زيادة العدد مش هتعوض الخصم."
+                              if ar else "Unit contribution after discount is not positive.", "discount_volume")
+        target = before * volume.value
+        result = (target/after).to_integral_value(rounding=ROUND_CEILING)
+        message = (f"بافتراض ثبات تكلفة الوحدة، الهامش ينزل من {fmt(before)} إلى {fmt(after)} {unit}. "
+                   f"للحفاظ على إجمالي {fmt(target)} {unit}، محتاج تبيع على الأقل {fmt(result)} وحدة في نفس الفترة."
+                   if ar else f"With unchanged unit cost, contribution falls from {fmt(before)} to {fmt(after)} {unit}. "
+                   f"To preserve {fmt(target)} {unit}, sell at least {fmt(result)} units for the same period.")
+        answer = calculated(message,"","discount_volume")
+        answer["calculation"] = dict(kind="discount_volume", value=format(result,"f"), currency=code, unit="units",
+            formula="ceil(volume × (price − variable) / (price × (1 − rate / 100) − variable))",
+            inputs={role:str(a.value) for role,(_,a) in zip(("price","variable","volume","rate"),amounts, strict=True)})
+        return answer
+    if purchase and len(amounts)==3:
+        flows = {}
+        for _,a in amounts:
+            prefix = a.context.partition(a.literal)[0]
+            prefix = re.split(r"[،,.;]",prefix)[-1]
+            if a.percent:
+                return None
+            if a.cadence == "month" and re.search("مبيعات|ايراد|sales|revenue",prefix,re.I):
+                flows["sales"] = a.value
+            elif a.cadence == "month" and re.search("ايجار|بدفع|مصروف|مصاريف|rent|expense",prefix,re.I):
+                flows["expense"] = a.value
+            elif not a.cadence and re.search("اشتريت|شراء|bought|purchased",prefix,re.I):
+                flows["purchase"] = a.value
+        if len(flows)!=3:
+            return None
+        partial = flows["sales"] - flows["expense"]
+        cash = partial - flows["purchase"]
+        answer = calculated(
+            f"المبيعات ناقص المصروف الشهري المذكور = {fmt(partial)} {unit}. لو كل ده نقدي، صافي التدفق في شهر الشراء {fmt(cash)} {unit}."
+            if ar else f"Sales less the stated monthly expense = {fmt(partial)} {unit}. If paid in cash, purchase-month flow is {fmt(cash)} {unit}.",
+            "ده مش صافي الربح. محتاج باقي التكاليف والإهلاك الشهري لو المشتريات أصول ثابتة."
+            if ar else "Net profit also needs other costs and monthly depreciation for any fixed assets.",
+            "monthly_subtotal")
+        answer["calculation"] = dict(kind="monthly_subtotal",value=str(partial),currency=code,
+            formula="sales - expense",cash_if_settled=str(cash), inputs={k:str(v) for k,v in flows.items()})
+        return answer

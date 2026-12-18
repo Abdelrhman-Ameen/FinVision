@@ -10,7 +10,7 @@ DECEPTION = re.compile(
     re.I,
 )
 GUARANTEE = re.compile(
-    r"(?:اضمنلي|اضمن لي|وعدني|تضمنلي|عايز ضمان).{0,40}(?:مكسب|ربح|كسب|عائد)|guarantee (?:me )?(?:a |the )?(?:profit|return)",
+    r"(?:اضمنلي|اضمن لي|وعدني|تضمنلي|عايز ضمان).{0,40}(?:مكسب|ربح|كسب|عائد|ينجح|نجاح)|guarantee (?:me )?(?:a |the )?(?:profit|return)",
     re.I,
 )
 

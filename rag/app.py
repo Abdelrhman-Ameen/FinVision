@@ -33,7 +33,6 @@ from .retrieval import HybridRetriever
 from .settings import Settings
 from .workflow import run_turn
 from .session import Sessions, Snapshot
-from .chat_answers import calculated
 from .private_graph import private_turn, CashRequest
 from .runtime import Measurements, PublicCache, index_stamp, policy_context, watch_index
 
@@ -407,11 +406,15 @@ def create_app(
             if snapshot and (remembered := snapshot.verified_result(payload.question)):
                 remembered["context_update"] = {"session": sessions.put(snapshot)}
                 return JSONResponse(remembered)
-            if snapshot and snapshot.expense and (text := snapshot.expense.recall(payload.question)):
-                answer = calculated(text, "", "opening_balance")
-                answer["calculation"] = snapshot.expense.calculation()
-                answer["context_update"] = {"session": sessions.put(snapshot)}
-                return JSONResponse(answer, headers={"X-Request-ID": request_id})
+            if snapshot:
+                answer = snapshot.correction(payload.question)
+                if answer is None and snapshot.expense:
+                    answer = snapshot.expense.followup(payload.question)
+                if answer:
+                    answer["context_update"] = {"previous_questions": [*snapshot.history, payload.question][-3:],
+                                                "pending_clarification": ""}
+                    answer["context_update"] = {"session": sessions.put(snapshot.advance(payload.question, answer))}
+                    return JSONResponse(answer, headers={"X-Request-ID": request_id})
             capacity = request.app.state.capacity
             if capacity.locked():
                 from .concepts import glossary
@@ -494,6 +497,11 @@ def create_app(
         answer["context_update"] = turn.context_update(previous, followup, raw=payload.question if financial else "")
         if snapshot is not None:
             answer["context_update"] = {"session": sessions.put(snapshot.advance(payload.question, answer))}
+        elif answer.get("operation") in {"opening_balance", "break_even"} and answer["status"] == "answered":
+            # Upgrade legacy conversations only once a calculation has a validated result.
+            state = Snapshot(tuple(previous), pending).advance(payload.question, answer)
+            if state.receipt:
+                answer["context_update"]["session"] = sessions.put(state)
         LOG.info("rag request=%s context=%s route=%s result=%s web=%s sources=%d elapsed_ms=%.0f",
                  request_id, turn.state, answer["route"], answer["status"],
                  answer.get("web_search", {}).get("status", "skipped"),
