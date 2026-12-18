@@ -38,3 +38,23 @@ def test_snapshots_do_not_confuse_roles_or_share_sessions():
     assert store.get(a) is None and store.get(b) and store.get("untrusted") is None
     expired = Sessions(ttl=-1)
     assert expired.get(expired.put(Snapshot())) is None
+
+
+@pytest.mark.parametrize("fate, sold, ok", [
+    ("discarded", "8", True), ("retained", "8", False), ("unknown", "8", False),
+    ("discarded", "11", False), ("mixed", "8", False),
+])
+def test_lot_conservation_and_expense_basis(fate, sold, ok):
+    from rag.transactions import Lot, evaluate_lot
+
+    q = "I bought 10 items at 7 USD each. I sold 8 at 9 each. The remainder was discarded. Freight cost 6."
+    lot = Lot(purchased="10", purchase_unit_price="7", sold=sold, sale_unit_price="9",
+              expenses=["6"], capital=[], stock_clause=3, disposition=fate,
+              pricing="both_per_unit", compatible_units=True)
+    amounts = [a for _,a in collect_amounts(q, [])]
+    result = evaluate_lot(lot, amounts, q)
+    assert (result["status"] == "answered") is ok
+    if ok:
+        assert result["calculation"]["value"] == "-4"
+        assert result["calculation"]["currency"] == "USD"
+    assert evaluate_lot(lot.model_copy(update={"expenses": []}), amounts, q)["status"] == "insufficient"

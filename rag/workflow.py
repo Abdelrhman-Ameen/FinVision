@@ -35,6 +35,7 @@ from .evidence_guard import (
     select_method,
     study_summary,
 )
+from .transactions import compute_lot, is_lot
 from .financial_scenarios import calculate_scenarios
 from .food_decisions import OPEN_SHOP, decision_brief, decision_route, opening_balance, opening_budget_brief, shop_budget
 from .generation import AnswerBlock, Draft, GenerationProblem, numbers, propose_pilot
@@ -220,6 +221,23 @@ async def observations(state: ChatState, runtime: Runtime[Services]):
         calculation_history=calculation_history,
         public_context=public_context,
     )
+
+
+def calculation_route(state, runtime: Runtime[Services]):
+    if "answer" in state or "error" in state:
+        return END
+    q = state["turn"].question
+    if (runtime.context.config.provider == "ollama" and runtime.context.config.semantic_planner
+            and not state["turn"].explicit_web and is_lot(q) and not requested_public_research(q)[0]):
+        return "lot_result"
+    return "calculate"
+
+
+async def lot_result(state: ChatState, runtime: Runtime[Services]):
+    try:
+        return {"answer": await compute_lot(runtime.context.planner, state["turn"].question)}
+    except GenerationProblem as exc:
+        return {"error": exc.code}
 
 
 async def calculate(state: ChatState, runtime: Runtime[Services]):
@@ -600,6 +618,7 @@ def build_graph():
         resolve,
         read_observation,
         observations,
+        lot_result,
         calculate,
         direct_evidence,
         research_plan,
@@ -630,7 +649,8 @@ def build_graph():
     graph.add_edge(START, "resolve")
     graph.add_conditional_edges("resolve", route_observations, [END, "read_observation", "observations"])
     graph.add_edge("read_observation", "observations")
-    advance("observations", "calculate")
+    graph.add_conditional_edges("observations", calculation_route, [END, "calculate", "lot_result"])
+    graph.add_edge("lot_result", END)
     advance("calculate", "direct_evidence")
     advance("direct_evidence", "research_plan", can_offer_web=True)
     advance("research_plan", "retrieve")
