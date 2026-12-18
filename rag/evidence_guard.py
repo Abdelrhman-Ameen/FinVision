@@ -448,6 +448,15 @@ class MethodChoice(BaseModel):
     choices: list[int] = Field(max_length=2)
 
 
+def method_parts(question):
+    """Keep the user's wording. Isolate the actionable clause and coordinated subgoals."""
+    match = METHOD_REQUEST.search(question)
+    focus = question[match.start():] if match else question
+    parts = re.split(r"\s+(?:و(?=\w)|and\s+)|[،,;؛]", focus, flags=re.I)
+    parts = [p.strip(" ؟?.") for p in parts if len(words(p)) >= 2]
+    return focus, parts[:3] if len(parts) > 1 else []
+
+
 async def select_method(planner, library, question, facet, country, arabic, *, context=""):
     """Let the local model select from reviewed methods, never generate a citation or a fact."""
     if not METHOD_REQUEST.search(question) or facet in {"tax", "regulation"} or book_query(question):
@@ -455,8 +464,10 @@ async def select_method(planner, library, question, facet, country, arabic, *, c
     if re.search(r"\b(?:report|survey|study|research|latest|exact|قانون|دراسه|دراسة|تقرير|ضريبة|بالتحديد)\b",
                  question, re.I):
         return None
+    goals = []
     if hasattr(library, "methods"):
-        candidates = await run_in_threadpool(library.methods, question, country, facet)
+        focus, goals = method_parts(question)
+        candidates = await run_in_threadpool(library.methods, focus, country, facet, goals=goals)
     else:
         candidates = sorted(library.by_id.values(), key=lambda r: r["id"])
     candidates = [r for r in candidates if r.get("origin") == "curated" and r.get("kind") == "practice"
@@ -478,7 +489,9 @@ async def select_method(planner, library, question, facet, country, arabic, *, c
     schema = MethodChoice.model_json_schema()
     schema["properties"]["choices"]["items"]["enum"] = list(choices)
     try:
-        payload = {"question": question, "methods": choices}
+        payload = {"question": focus if goals else question, "methods": choices}
+        if goals:
+            payload["requested_methods"] = goals
         if context and context != question:
             payload["background"] = context
         output = await planner.structured(instructions, json.dumps(payload, ensure_ascii=False), schema)
@@ -489,7 +502,9 @@ async def select_method(planner, library, question, facet, country, arabic, *, c
         return None
     records = [candidates[i-1] for i in dict.fromkeys(indices)]
     draft = render_cards(list(enumerate(records, 1)), arabic)
-
+    if draft and goals:
+        draft.limitations = (("دي طرق عامة. راجع البنود اللي لسه محتاجة بيانات منفصلة. " if arabic
+                              else "General guidance. Some components may need separate inputs. ") + draft.limitations)[:500]
     return (draft, records) if draft else None
 
 

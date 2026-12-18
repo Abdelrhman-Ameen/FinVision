@@ -192,26 +192,31 @@ class HybridRetriever:
         self.by_id = {record["id"]: record for record in self.representatives}
         self.encoder = LocalEmbeddings(cache / "model")
 
-    def methods(self, question, country, facet, limit=8):
+    def methods(self, question, country, facet, limit=8, *, goals=()):
         """Rank the eligible public methods on the original request. Facets are a soft signal."""
         eligible = [(i, r) for i, r in enumerate(self.representatives)
                     if r.get("origin") == "curated" and r.get("kind") == "practice"
                     and r.get("application_ar") and "GLOBAL" in r.get("regions", [])]
         if not eligible:
             return []
-        query = set(rag_library.words(question))
+        queries = [question, *goals]
+        query = set(rag_library.words(" ".join(queries)))
         # Reward rare domain terms, not common words such as "shop" and "business".
         terms = [set(rag_library.words(" ".join([r["title"], *r["terms"], r["finding_ar"], r["application_ar"]])))
                  for _,r in eligible]
         freq = {t: sum(t in doc for doc in terms) for t in query}
-        embedding = self.encoder.encode([question], query=True)[0]
-        similarity = self.vectors[[i for i,_ in eligible]] @ embedding
+        embedding = self.encoder.encode(queries, query=True)
+        scores = self.vectors[[i for i,_ in eligible]] @ embedding.T
+        similarity = scores.max(axis=1)
         ranked = []
         for (_, r), vocab, cosine in zip(eligible, terms, similarity, strict=True):
             overlap = sum(1/(freq[t]**.5) for t in query & vocab)
             score = float(cosine) + .04*overlap + .012*(f"retail:{facet}" in r["terms"])
             ranked.append((score, r))
-        return [r for _,r in sorted(ranked, key=lambda x: (-x[0], x[1]["id"]))[:limit]]
+        # Keep one direct candidate from each query before filling by combined score.
+        pool = [eligible[i][1] for i in scores.argmax(axis=0)] if goals else []
+        pool.extend(r for _,r in sorted(ranked, key=lambda x: (-x[0], x[1]["id"])))
+        return list({r["id"]: r for r in pool}.values())[:limit]
 
     def passages(self, question, rows):
         """Rescore retrieved publisher excerpts by content, not just parent document vectors."""

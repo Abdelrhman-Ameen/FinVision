@@ -24,6 +24,7 @@ from .chat_answers import (
 from .chat_state import ChatState, ObservationTask, Services, TurnInput, TurnOutput
 from .evidence_guard import (
     guard_draft,
+    METHOD_REQUEST,
     market_assessment,
     practical_fallback,
     review_grounding,
@@ -45,7 +46,7 @@ from .indicators import (
     infer_country,
     recent_egypt_source,
 )
-from .planner import normalize_amounts, execute, plan_research, requested_public_research, route_turn, tax_basis_mismatch
+from .planner import collect_amounts, normalize_amounts, execute, plan_research, requested_public_research, route_turn, tax_basis_mismatch
 from .retrieval import HybridRetriever
 from .turn_context import ResolvedTurn, reference_text, resolve_turn
 from .web_search import WEB_COMMAND, imf_gdp_request, imf_projection, public_context_lookup, public_research_query
@@ -263,7 +264,13 @@ async def calculate(state: ChatState, runtime: Runtime[Services]):
     factual_request = wants_public_research if practical_request and isolated_topic else ""
     pilot = ""
     if config.semantic_planner and not explicit_web and not cutoff and not book_list_request(query):
-        scenario = await calculate_scenarios(deps.planner, calculation_input)
+        # A contextual budget alone cannot supply the operands of a transaction.
+        method_only = (config.provider == "ollama" and isinstance(deps.library, HybridRetriever)
+                       and not wants_public_research and not calculation_history
+                       and METHOD_REQUEST.search(calculation_input)
+                       and len(collect_amounts(calculation_input, [])) <= 1
+                       and not re.search(r"\b(?:كام|كم|how much|how many|سعر|نسبه|نسبة)\b", calculation_input, re.I))
+        scenario = None if method_only else await calculate_scenarios(deps.planner, calculation_input)
         if scenario:
             calculation = (scenario.text, scenario.followup)
             calculation_operation = scenario.operation
@@ -272,7 +279,7 @@ async def calculate(state: ChatState, runtime: Runtime[Services]):
             )
             if not (wants_public_research or public_context):
                 return {"answer": calculated(*calculation, calculation_operation)}
-        else:
+        elif not method_only:
             plan, amounts, evidence_request = await route_turn(
                 deps.planner, calculation_input, calculation_history
             )

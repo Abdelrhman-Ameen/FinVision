@@ -526,7 +526,7 @@ async def plan_question(generator, question, previous, *, evidence_only=False):
     }.get(plan.operation, ()))
     try:
         tagged, requested = await tag_amounts(generator, data, plan.operation, roles, len(amounts), interpretation)
-        if not requested and (plan.intent == "mixed" or not amounts):
+        if not requested and (plan.intent == "mixed" or not amounts or len(amounts) == 1 and not previous):
             return plan.model_copy(update={"intent": "research", "operation": "none"}), amounts
         for index, role in enumerate(tagged, 1):
             if role == "ignore":
