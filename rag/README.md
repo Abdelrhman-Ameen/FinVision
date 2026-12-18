@@ -10,6 +10,22 @@ See the [local setup and test commands](../HOW_TO_RUN.md). The [chat request sta
 
 The separate [company evidence endpoint](../docs/company-profile.md#finchat-handoff) reads reviewed annual figures and selected numeric schedule entries locally. It does not send uploads to the chat generator or web search. In the chat page attach a reviewed `finvision.company.v1` JSON export, check the reporting period and ask for a line item. The selector defaults to the latest actual period when available. The response links the amount to workbook cells. Detach the file to return to public chat. A rejected file disables submission until replaced or detached. Switching modes clears the public session token. Raw spreadsheets must go through the importer first.
 
+## FinChat architecture roadmap
+
+These stages describe FinChat only. The repository-wide MVP milestones follow a separate schedule.
+
+| Stage | Scope | Completion criteria |
+| --- | --- | --- |
+| 1 · Core workflow | LangGraph routing, a unified planner, typed session state and deterministic financial tools | Tool arguments, calculations, corrections and missing-input behavior pass the agreed scenarios. |
+| 2 · Retrieval and evaluation | Passage-level search, reranking, source verification, private company isolation and an independent benchmark | Freeze the untuned Qwen baseline, tool contracts, corpus revision, test split and adoption thresholds. |
+| 3 · [Qwen fine-tuning (AB-06, #41)](https://github.com/Abdelrhman-Ameen/FinVision/issues/41) | Planned research after Stages 1 and 2 are complete | Compare the adapter with the frozen baseline on unseen scenarios. Keep the baseline if the adapter misses the agreed quality, safety or latency targets. |
+
+### Stage 3 experiment
+
+Start with a supervised QLoRA pilot on reviewed Egyptian Arabic and English examples covering financial reasoning, dialogue corrections and structured tool calls. Then evaluate retrieval-augmented fine-tuning (RAFT) with relevant passages, distractors and missing evidence. Compare base and tuned Qwen with and without retrieval. Keep the graph and tool contracts fixed when comparing the two complete systems.
+
+Training is offline. The adapter is optional at inference time. LangGraph still orchestrates tools, Python calculates amounts, and cited retrieval or official APIs supply historical findings and current figures. Private company data stays outside training and public search.
+
 ## How FinChat routes a question
 
 FastAPI validates the request and handles simple greetings. A verified opening balance can be recalled from a session snapshot. Other public requests enter one compiled [LangGraph workflow](workflow.py). The optional semantic planner helps interpret a question. The graph runs even when `RAG_SEMANTIC_PLANNER=0`.
