@@ -1,0 +1,324 @@
+"""Public search policy, bounded retries and citation merging for the chat graph."""
+
+from urllib.parse import urldefrag
+
+from langgraph.runtime import Runtime
+
+from .chat_answers import complete_answer, insufficient
+from .chat_state import ChatState, Search, Services
+from .evidence_guard import guard_draft, publication_reference, review_grounding
+from .generation import AnswerBlock, Draft, GenerationProblem
+from .indicators import EGYPT_CPI_PERIOD
+from .web_search import (
+    WebSearchUnavailable,
+    decide_web,
+    event_sources,
+    official_policy_decision,
+    public_research_query,
+    search_web,
+)
+
+
+def with_note(answer: dict, note: str):
+    limits = " ".join(filter(None, (answer["limitations"], note)))
+    return {"answer": {**answer, "limitations": limits}}
+
+
+async def approve_search(state: ChatState, runtime: Runtime[Services]):
+    deps = runtime.context
+    config = deps.config
+    turn = state["turn"]
+    question, explicit_web = turn.question, turn.explicit_web
+    local = state["candidate"]
+    draft, records = local.draft, local.records
+    answer = complete_answer(state, draft, records, local.route, local.related)
+    public_context = state["public_context"]
+    arabic = state["arabic"]
+    research = state.get("research")
+    wants_public_research = state["wants_public_research"]
+    calculation = state["calculation"]
+    evidence_request = state["evidence_request"]
+    factual_request = state["factual_request"]
+    isolated_topic = state["isolated_topic"]
+    previous = state["previous"]
+    cutoff = state["cutoff"]
+    country = state["country"]
+    calculation_history = state["calculation_history"]
+    raw_question = state["raw_question"]
+    if public_context:
+        answer["limitations"] = " ".join(filter(None, (answer["limitations"], public_context.guidance)))
+
+    if config.web_search == "off":
+        if explicit_web or not answer["blocks"]:
+            note = "بحث الويب مقفول في الإعدادات." if arabic else "Web search is disabled in settings."
+            return with_note(answer, note)
+        return {"answer": answer}
+    missing_public_fact = bool(
+        draft.status == "partial" and ((research and research.deliverable == "fact") or wants_public_research)
+    )
+    if (draft.blocks and not (explicit_web or missing_public_fact)) or (
+        calculation is not None and not (evidence_request or public_context)
+    ):
+        return {"answer": answer}
+    resolved_request = research.request if research and research.deliverable == "fact" else ""
+    public_method = bool(research and research.deliverable == "method")
+    public_assessment = bool(research and research.deliverable == "assessment")
+    lookup_question = (
+        public_context.question if public_context else factual_request or evidence_request or question
+    )
+    verified_query = ""
+    if wants_public_research:
+        verified_query = isolated_topic or (public_research_query(research.search_terms) if research else "")
+    elif calculation and evidence_request:
+        verified_query = public_research_query(evidence_request)
+    if evidence_request and calculation and not (public_context or verified_query):
+        return with_note(
+            answer,
+            "محتاج موضوع عام ومحدد عشان أبحث عنه."
+            if arabic
+            else "I need a specific public topic to search for.",
+        )
+    answer_history = [] if public_context or evidence_request else previous
+    search_history = answer_history
+    if cutoff and records:
+        lookup_question = (
+            f"إيه آخر قراءة رسمية منشورة للتضخم العام السنوي في مصر في المدن حتى {cutoff.isoformat()}؟ اذكر شهر الرصد."
+            if arabic
+            else f"What was Egypt's latest published official urban headline year-over-year inflation as of {cutoff.isoformat()}? State the observation month."
+        )
+        verified_query = (
+            f"Central Bank of Egypt official headline CPI inflation latest release "
+            f"as of {cutoff.isoformat()} {EGYPT_CPI_PERIOD:%B %Y}"
+        )
+        search_history = [*previous, question]
+    decision = await decide_web(
+        deps.planner,
+        lookup_question,
+        search_history,
+        country,
+        resolved_request=resolved_request,
+        verified_query=verified_query,
+        allow_method=public_method or bool(wants_public_research),
+        allow_assessment=public_assessment,
+        missing_detail=draft.limitations if missing_public_fact else "",
+        privacy_context=() if evidence_request else [*calculation_history, raw_question],
+        event_reference=turn.event_reference,
+        explicit=explicit_web,
+        public_context=public_context,
+    )
+    if decision is None:
+        if answer["blocks"] or answer["limitations"]:
+            return {"answer": answer}
+        return with_note(
+            answer,
+            "ممكن تحدد اسم النشاط أو الجهة أو الفترة اللي عايز تتحقق منها؟"
+            if arabic
+            else "Which business activity, organization, or time period should I check?",
+        )
+    if decision.action == "private":
+        if answer["blocks"] or answer["limitations"]:
+            return {"answer": answer}
+        return with_note(
+            answer,
+            "عشان أجاوب على حاجة تخص نشاطك، ابعت التفاصيل اللي تحب نحللها هنا."
+            if arabic
+            else "To answer a question about your business, share the details you want to analyze here.",
+        )
+    if decision.action == "clarify":
+        if draft.blocks:
+            return {"answer": answer}
+        return {"answer": complete_answer(state, insufficient(decision.followup), [], "clarification")}
+    if decision.action != "search_public" or not decision.query:
+        return {"answer": answer}
+    mode = "look_up"
+    if not public_context:
+        if factual_request:
+            mode = "source_brief"
+        elif evidence_request:
+            mode = "explain"
+        elif public_assessment:
+            mode = "assessment"
+        elif public_method:
+            mode = "method"
+    search = Search(decision.query, lookup_question, answer_history, mode, missing_public_fact)
+    return {"search": search, "local_answer": answer}
+
+
+async def search_public(state: ChatState, runtime: Runtime[Services]):
+    deps = runtime.context
+    config = deps.config
+    search = state["search"]
+    alternative = state.get("alternate")
+    if not alternative:
+        runtime.stream_writer("web")
+    try:
+        web_records = await search_web(
+            deps.web_client, config.web_search, alternative or search.query, key=config.ollama_search_key
+        )
+    except WebSearchUnavailable:
+        if alternative:
+            return {"web_records": [], "retried": True}
+        note = "بحث الويب غير متاح دلوقتي." if state["arabic"] else "Web search is temporarily unavailable."
+        answer = dict(
+            state["local_answer"], web_search={"provider": config.web_search, "status": "unavailable"}
+        )
+        answer["limitations"] = " ".join(filter(None, (answer["limitations"], note)))
+        return {"answer": answer}
+
+    turn = state["turn"]
+    public_context = state["public_context"]
+    if turn.event_reference:
+        web_records = event_sources(web_records, turn.event_reference)
+    if public_context:
+        web_records = public_context.official_sources(web_records)
+    if alternative:
+        return {"web_records": web_records, "retried": True}
+
+    local = state["candidate"]
+    draft, records = local.draft, local.records
+    arabic, cutoff = state["arabic"], state["cutoff"]
+    answer = dict(state["local_answer"], web_search={"provider": config.web_search, "status": "not_found"})
+    if not draft.blocks and not public_context:
+        note = (
+            "بحثت على النت. المصادر اللي عندي ما فيهاش دليل مباشر كفاية للإجابة على السؤال ده. "
+            "لو معاك اسم تقرير أو جهة معينة ابعته عشان أضيّق البحث."
+            if arabic
+            else "I searched the web, and the results did not confirm the answer. A report name or publisher would help narrow the search."
+        )
+        answer["limitations"] = " ".join(filter(None, (answer["limitations"], note)))
+    elif draft.blocks:
+        note = (
+            "بحثت على النت، والنتائج ما أكدتش معلومات إضافية."
+            if arabic
+            else "I searched the web, and the results did not verify any additional information."
+        )
+        answer["limitations"] = " ".join(filter(None, (answer["limitations"], note)))
+    if not web_records:
+        if public_context:
+            return with_note(
+                answer,
+                "بحثت عن البيان الرسمي ولسه محتاج مصدر يؤكد القرار وتاريخه."
+                if arabic
+                else "I searched for the official release and still need a source confirming the decision and date.",
+            )
+        return {"answer": answer}
+    if (
+        public_context
+        and public_context.policy_release
+        and (decision_notice := official_policy_decision(web_records, arabic))
+    ):
+        text, record = decision_notice
+        official = Draft(
+            status="answered",
+            blocks=[AnswerBlock(text=text, citations=[1])],
+            limitations=public_context.guidance,
+        )
+        answer = complete_answer(state, official, [record], "web_search")
+        answer["web_search"] = {"provider": config.web_search, "status": "answered"}
+        return {"answer": answer}
+    if cutoff and records:
+        official = urldefrag(records[0]["source"]).url
+        match = next((item for item in web_records if urldefrag(item["source"]).url == official), None)
+        if match:
+            answer = complete_answer(state, draft, [match], "web_search")
+            answer["web_search"] = {"provider": config.web_search, "status": "answered"}
+            return {"answer": answer}
+    return {"web_records": web_records, "local_answer": answer}
+
+
+async def verify_web(state: ChatState, runtime: Runtime[Services]):
+    deps = runtime.context
+    question = state["turn"].question
+    search = state["search"]
+    mode, lookup_question, answer_history = search.mode, search.question, search.history
+    evidence = state["web_records"]
+    if not evidence:
+        return {"web_draft": insufficient("")}
+    evidence_request = state["evidence_request"]
+    public_context = state["public_context"]
+    factual_request = state["factual_request"]
+    calculation = state["calculation"]
+    query = state["query"]
+    country = state["country"]
+    arabic = state["arabic"]
+    web_context = {"evidence_mode": mode}
+    if evidence_request and not (public_context or factual_request):
+        web_context["evidence_request"] = lookup_question
+        if calculation:
+            web_context["calculation_already_displayed"] = calculation[0]
+    generation_question = (
+        question if evidence_request and not (public_context or factual_request) else lookup_question
+    )
+    try:
+        proposed = await deps.generator.respond(
+            generation_question, answer_history, evidence, context=web_context
+        )
+    except GenerationProblem:
+        proposed = insufficient("")
+    proposed = guard_draft(proposed, evidence, lookup_question if factual_request else query, country, arabic)
+    checked = proposed
+    if proposed.blocks:
+        checked = await review_grounding(
+            deps.planner,
+            proposed,
+            evidence,
+            lookup_question,
+            lookup_question,
+            answer_history,
+            country,
+            lookup=mode in {"look_up", "source_brief"},
+        )
+
+    if not checked.blocks and "alternate" not in state and factual_request and state.get("research"):
+        alternate = public_research_query(state["research"].search_terms)
+        if alternate and alternate.casefold() != search.query.casefold():
+            return {"web_draft": checked, "alternate": alternate, "original_records": evidence}
+    return {"web_draft": checked}
+
+
+def after_verification(state: ChatState):
+    if state.get("alternate") and not state["web_draft"].blocks and not state.get("retried"):
+        return "search_public"
+    return "finish_web"
+
+
+async def finish_web(state: ChatState, runtime: Runtime[Services]):
+    config = runtime.context.config
+    local = state["candidate"]
+    draft, records = local.draft, local.records
+    missing_public_fact = state["search"].missing_fact
+    explicit_web = state["turn"].explicit_web
+    web_draft = state["web_draft"]
+    web_records = (
+        state["web_records"] if web_draft.blocks else state.get("original_records", state["web_records"])
+    )
+    answer = state["local_answer"]
+    factual_request = state["factual_request"]
+    research = state.get("research")
+    arabic = state["arabic"]
+    cutoff = state["cutoff"]
+    public_context = state["public_context"]
+    if not web_draft.blocks and factual_request and research:
+        if publication := publication_reference(factual_request, research.search_terms, web_records, arabic):
+            web_draft = publication
+    if not web_draft.blocks:
+        return {"answer": answer}
+    if missing_public_fact and not explicit_web and draft.blocks:
+        web_blocks = [
+            block.model_copy(update={"citations": [number + len(records) for number in block.citations]})
+            for block in web_draft.blocks[:4]
+        ]
+        web_draft = web_draft.model_copy(update={"blocks": draft.blocks[: 5 - len(web_blocks)] + web_blocks})
+        web_records = [*records, *web_records]
+    if cutoff and draft.blocks:
+        web_draft = web_draft.model_copy(
+            update={
+                "limitations": " ".join(filter(None, (web_draft.limitations, draft.limitations)))[:500],
+            }
+        )
+    answer = complete_answer(state, web_draft, web_records, "web_search")
+    if public_context and public_context.guidance:
+        answer["status"] = "partial"
+        answer["limitations"] = " ".join(filter(None, (answer["limitations"], public_context.guidance)))
+    answer["web_search"] = {"provider": config.web_search, "status": "answered"}
+    return {"answer": answer}

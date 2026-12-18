@@ -302,11 +302,10 @@ def test_egypt_october_cpi_uses_the_dated_local_source(database):
 def test_in_progress_cpi_month_reuses_last_published_observation(database, monkeypatch):
     from datetime import date
 
-    import rag.app as webapp
     from rag.indicators import egypt_cpi_snapshot_cutoff
 
     today = date(2026, 11, 28)
-    monkeypatch.setattr(webapp, "egypt_cpi_snapshot_cutoff",
+    monkeypatch.setattr("rag.workflow.egypt_cpi_snapshot_cutoff",
                         lambda q, c: egypt_cpi_snapshot_cutoff(q, c, today=today))
     library = TestLibrary(database)
     with closing(connect_readonly(database)) as db:
@@ -468,13 +467,12 @@ def test_market_assessment_keeps_sector_and_geography_tied_to_sources(database):
 
 def test_chat_processing_deadline_has_a_retryable_response(database, monkeypatch):
     import asyncio
-    import rag.app as webapp
 
     async def slow_context(*args, **kwargs):
         await asyncio.sleep(60)
 
-    monkeypatch.setattr(webapp, "CHAT_DEADLINE", 0.01)
-    monkeypatch.setattr(webapp, "resolve_turn", slow_context)
+    monkeypatch.setattr("rag.app.CHAT_DEADLINE", 0.01)
+    monkeypatch.setattr("rag.workflow.resolve_turn", slow_context)
     client, _ = chat_client(database, lambda _: pytest.fail("Unexpected provider call"))
     with client:
         response = client.post("/api/chat", json={"question": "What should I measure here?"})
@@ -750,7 +748,6 @@ def test_ollama_rejects_nonlocal_endpoints():
 
 
 def test_public_web_fallback_can_complete_a_partial_local_answer(database, monkeypatch):
-    import rag.app as webapp
     from rag.planner import ResearchQuery
 
     async def route(*args):
@@ -760,8 +757,8 @@ def test_public_web_fallback_can_complete_a_partial_local_answer(database, monke
         return ResearchQuery(deliverable="fact", request="Identify the experiment and bulletin release.",
                              missing_detail="", clarification="", search_terms="experiment bulletin")
 
-    monkeypatch.setattr(webapp, "route_turn", route)
-    monkeypatch.setattr(webapp, "plan_research", research)
+    monkeypatch.setattr("rag.workflow.route_turn", route)
+    monkeypatch.setattr("rag.workflow.plan_research", research)
     searched = False
 
     def provider(request):

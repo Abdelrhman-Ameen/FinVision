@@ -157,6 +157,11 @@ async def resolve_turn(generator, raw: str, previous: list[str], pending: str, *
     current = raw if web is None else web
     dated = current.translate(DIGITS)
     dependent = bool(DEPENDENT.search(dated))
+    # These scopes are deterministic. Only inherit an earlier turn when planning is enabled.
+    parents = previous if semantic else []
+    if not explicit and (observations := observation_parts(current, parents, arabic=arabic)):
+        return ResolvedTurn(" ".join(observations), explicit, "followup" if parents else "standalone",
+                            tuple(parents[-1:]), observations=observations)
     if not semantic:
         return ResolvedTurn(current, explicit)
     if not explicit and (parent := break_even_followup(current, previous)):
@@ -169,9 +174,6 @@ async def resolve_turn(generator, raw: str, previous: list[str], pending: str, *
     if (not explicit and previous and pending == FINANCIAL_GOAL_PROMPT
             and is_financial_input(previous[-1]) and CALCULATION_GOAL.search(reference_text(current))):
         return ResolvedTurn(current, explicit, "followup", (previous[-1],))
-    if not explicit and (observations := observation_parts(current, previous, arabic=arabic)):
-        return ResolvedTurn(" ".join(observations), explicit, "followup" if previous else "standalone",
-                            tuple(previous[-1:]), observations=observations)
     if not previous and PERIOD_ONLY.fullmatch(dated):
         ask = "عايز تعرف إيه عن الفترة دي؟" if arabic else "What would you like to know about that period?"
         return ResolvedTurn(current, explicit, "clarify", clarification=ask, remember=False)

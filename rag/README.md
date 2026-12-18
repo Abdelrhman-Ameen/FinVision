@@ -10,9 +10,66 @@ See the [local setup and test commands](../HOW_TO_RUN.md). The [chat request sta
 
 The separate [company evidence endpoint](../docs/company-profile.md#finchat-handoff) reads reviewed annual figures and selected numeric schedule entries locally. It does not send uploads to the chat generator or web search. Use the regular chat page for public questions.
 
+## How FinChat routes a question
+
+FastAPI validates the request and handles simple greetings. Every other public turn goes through one compiled [LangGraph workflow](workflow.py). The optional semantic planner helps interpret a question. The graph runs even when `RAG_SEMANTIC_PLANNER=0`.
+
+```mermaid
+flowchart TD
+    Q[Public question] --> R[Resolve context and missing inputs]
+    R -->|Two or three annual questions| P[Read each observation in parallel]
+    R -->|Other questions| O[Check dated observations]
+    P --> O
+    O -->|Needs more work| C[Calculate in Python]
+    C -->|Research needed| D[Check direct evidence]
+    D -->|No direct answer| L[Plan and retrieve locally]
+    L -->|Evidence| G[Generate and check citations]
+    G -->|Insufficient support| F[Try a local evidence card]
+    D -->|Explicit web or missing data| W{Allow public search?}
+    L -->|No hits| W
+    G -->|Reviewed draft| W
+    F -->|Still unsupported| W
+    W -->|Yes| S[Search public sources]
+    S --> V[Filter and verify web claims]
+    V -->|One safe alternate at most| S
+    V --> A[Return answer and sources]
+    W -->|No| A
+    R -->|Clarification or currency answer| A
+    O -->|Comparison or exact observation| A
+    C -->|Calculation only| A
+    D -->|Direct answer| A
+    L -->|Book or evidence card| A
+    F -->|Supported| A
+```
+
+<details>
+<summary>Trace an example and inspect the actual graph</summary>
+
+Try **Inflation in Morocco in 2021? Inflation in Egypt in 2020?** The resolver identifies two independent requests. LangGraph dispatches each with `Send`. Each worker reads the local snapshot through a separate read-only SQLite connection. The join orders results by clause, removes duplicate IDs and numbers the citations. It asks for a narrower comparison above four unique readings. A missing reading stays missing. The graph skips generation and public search for this comparison.
+
+To inspect every edge locally, run this from the repository root in the project environment.
+
+```shell
+python -c "from rag.workflow import CHAT_GRAPH; print(CHAT_GRAPH.get_graph().draw_mermaid())"
+python -m pytest -q rag/tests/test_workflow.py
+```
+
+</details>
+
+<details>
+<summary>State, privacy and failures</summary>
+
+- [Typed state](chat_state.py) lasts for one request. The retriever, provider clients and settings travel through runtime context. FinChat uses no graph checkpointer and disables LangSmith tracing for each invocation. The client supplies up to three prior questions.
+- [Web policy](web_workflow.py) checks the setting, evidence gap and public scope before search. An unsupported public brief may try one distinct, screened query. Both attempts apply source filters. A failed second attempt retains the original evidence for the publication fallback.
+- [Answer assembly](chat_answers.py) combines computed blocks with cited evidence. An unsuccessful generation can still return a verified calculation. A provider error without a usable fallback retains its HTTP error code.
+- FastAPI keeps the 45-second deadline and the existing JSON and NDJSON contracts. Only search progress and the final result reach the browser. Cancelling the stream cancels the graph task.
+- The private company evidence endpoint bypasses the chat graph. Public chat still uses the configured provider, so keep private figures out of public prompts.
+
+</details>
+
 ## What happens to a question
 
-The local semantic planner reads the question, recent turns and a numbered list of amounts found verbatim in the input. It selects calculation, research or both. Python validates the operand references and applies the calculation. A computed block uses the user's figures and has no external citation. A mixed answer keeps the computed result and attaches references to the research blocks. Missing, incompatible or ambiguous figures trigger a targeted follow-up.
+When enabled, the semantic planner reads the question, recent turns and a numbered list of amounts found verbatim in the input. It selects calculation, research or both. Python validates the operand references and applies the calculation. A computed block uses the user's figures and has no external citation. A mixed answer keeps the computed result and attaches references to the research blocks. Missing, incompatible or ambiguous figures trigger a targeted follow-up.
 
 Focused research covers small shops, food outlets and local services in Egypt. The retail cards in the knowledge base cover demand, location, pricing, inventory, cash, payments, channels, regulation, tax, staffing, customers, food operations and suppliers. Published Egyptian data offers local context. Cross-market operating methods come with their applicability limits. Wider questions still use the general index.
 
@@ -36,7 +93,7 @@ The local page keeps the current conversation in browser memory. In Ollama mode,
 & .\.venv\Scripts\python.exe -m rag.evaluate
 ```
 
-The API tests use a mocked Gemini response and verify source links, citation validation, missing evidence, historical and unavailable current figures, follow-up context, and quota and input errors. The evaluation builds on the 59 author-written corpus questions and exercises the actual local ONNX and SQLite retrieval path. These checks measure retrieval and citation wiring. Evaluate factual grounding on fresh questions when preparing a public release.
+The API tests simulate Gemini, Ollama and web responses and verify source links, citation validation, missing evidence, historical and unavailable current figures, follow-up context, and quota and input errors. The evaluation builds on the 59 author-written corpus questions and exercises the actual local ONNX and SQLite retrieval path. These checks measure retrieval and citation wiring. Evaluate factual grounding on fresh questions when preparing a public release.
 
 For a live smoke test, ask whether an Egyptian study compared loans and grants for small businesses and check that the answer opens the study in the sources panel. With web search enabled, run `rag/tests/decisions/benchmark.py` with `--cases rag/tests/decisions/web_search_holdout.txt` to compare local, web and clarification routes.
 
@@ -49,5 +106,6 @@ Public corpus rebuilds stage the SQLite evidence and vector files together befor
 | `GET /` | Chat interface |
 | `GET /api/status` | Index size, configured provider and model, and generator readiness |
 | `POST /api/chat` | JSON with `question`, optional `previous_questions` and optional ISO-3 `country` |
+| `POST /api/company/evidence` | Local lookup in a reviewed company profile |
 
 The server binds to loopback. A public deployment needs its own authentication, quota controls, live-source policies and review of how user data is handled.
