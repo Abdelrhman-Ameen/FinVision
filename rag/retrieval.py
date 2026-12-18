@@ -192,6 +192,42 @@ class HybridRetriever:
         self.by_id = {record["id"]: record for record in self.representatives}
         self.encoder = LocalEmbeddings(cache / "model")
 
+    def methods(self, question, country, facet, limit=8):
+        """Rank the eligible public methods on the original request. Facets are a soft signal."""
+        eligible = [(i, r) for i, r in enumerate(self.representatives)
+                    if r.get("origin") == "curated" and r.get("kind") == "practice"
+                    and r.get("application_ar") and "GLOBAL" in r.get("regions", [])]
+        if not eligible:
+            return []
+        query = set(rag_library.words(question))
+        # Reward rare domain terms, not common words such as "shop" and "business".
+        terms = [set(rag_library.words(" ".join([r["title"], *r["terms"], r["finding_ar"], r["application_ar"]])))
+                 for _,r in eligible]
+        freq = {t: sum(t in doc for doc in terms) for t in query}
+        embedding = self.encoder.encode([question], query=True)[0]
+        similarity = self.vectors[[i for i,_ in eligible]] @ embedding
+        ranked = []
+        for (_, r), vocab, cosine in zip(eligible, terms, similarity, strict=True):
+            overlap = sum(1/(freq[t]**.5) for t in query & vocab)
+            score = float(cosine) + .04*overlap + .012*(f"retail:{facet}" in r["terms"])
+            ranked.append((score, r))
+        return [r for _,r in sorted(ranked, key=lambda x: (-x[0], x[1]["id"]))[:limit]]
+
+    def passages(self, question, rows):
+        """Rescore retrieved publisher excerpts by content, not just parent document vectors."""
+        positions = [i for i,r in enumerate(rows) if r["origin"] == "publisher"]
+        if len(positions) < 2:
+            return rows
+        passages = [rows[i] for i in positions]
+        texts = [r["text"] for r in passages]
+        vectors = self.encoder.encode(texts)
+        similarities = vectors @ self.encoder.encode([question], query=True)[0]
+        result = list(rows)
+        order = sorted(range(len(passages)), key=lambda i: -float(similarities[i]) + .003*i)
+        for i,j in zip(positions, order, strict=True):
+            result[i] = passages[j]
+        return result
+
     def check_facet(self, question, country, planned):
         """Correct a mismatched topic only when the evidence strongly supports another one."""
         ignored = set(rag_library.words("مصر مصري محل متجر شركة بيع مشروع اسعار مصرية ارقام تشغيل small store business shop price egypt"))

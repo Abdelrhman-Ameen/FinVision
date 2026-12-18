@@ -366,7 +366,7 @@ def test_egyptian_chicken_shop_profit_question_returns_operating_steps_when_mode
         response = client.post("/api/chat", json={"question": question}).json()
     assert response["status"] == "partial"
     assert "هامش" in response["blocks"][0]["text"]
-    assert "0.27 نقطة مئوية" in response["blocks"][2]["text"]
+    assert "0.27" not in str(response["blocks"]) and "الدواجن" not in str(response["blocks"])
     assert {source["id"] for source in response["sources"]} == set(anchors)
 
 

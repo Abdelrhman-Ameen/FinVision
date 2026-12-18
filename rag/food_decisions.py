@@ -16,8 +16,8 @@ FOOD = ("مطعم", "مطاعم", "المطعم", "المطاعم", "لمطعم"
 PROFIT = ("بتكسب", "بيكسب", "تكسب", "ربح", "أرباح", "ربحية", "مربح", "مربحة", "هامش",
           "نقطة التعادل", "المكسب", "break even", "profitable", "profitability", "profit", "margin")
 BRANCH = ("فرع", "فروع", "أتوسع", "توسع", "افتتاح", "أفتح", "مكان جديد", "location", "branch", "expansion", "expand")
-PROFIT_SOURCES = ("food-menu-margin", "food-break-even", "eg-cbe-poultry-2026-10", "food-standard-cost")
-BRANCH_SOURCES = ("food-location-demand", "food-break-even", "eg-cbe-poultry-2026-10", "food-standard-cost")
+PROFIT_SOURCES = ("food-menu-margin", "food-break-even", "food-standard-cost")
+BRANCH_SOURCES = ("food-location-demand", "food-break-even", "food-standard-cost")
 EXPANSION_SOURCES = BRANCH_SOURCES[:2]
 BRANCH_OPENING = (
     "أفتح فرع", "أفتح الفرع", "نفتح فرع", "نفتح الفرع", "يفتح فرع", "تفتح فرع",
@@ -65,7 +65,7 @@ def search_profile(route: str | None, country: str) -> tuple[tuple[str, ...], st
     if country != "EGY":
         anchors = tuple(key for key in anchors if not key.startswith("eg-"))
     if route == "profit":
-        return anchors, "restaurant menu engineering recipe cost break even poultry input prices", "price-change"
+        return anchors, "restaurant menu engineering recipe cost break even variable costs", "price-change"
     return anchors, "restaurant location demand pilot orders competitive analysis break even", "branch"
 
 
@@ -137,19 +137,11 @@ def food_brief(route: str | None, question: str, records: list[dict], draft: Dra
     required = ("food-menu-margin", "food-break-even", "food-standard-cost")
     if not all(key in numbers for key in required):
         return None
-    if draft and draft.status != "insufficient":
-        cited = {number for block in draft.blocks for number in block.citations}
-        body = " ".join(block.text for block in draft.blocks)
-        text = searchable(body)
-        calculation = "÷" in body or has_phrase(text, ("اقسم", "مقسوم", "بقسمة", "قسمة", "تقسم"))
-        local = numbers.get("eg-cbe-poultry-2026-10")
-        if ({numbers["food-break-even"], numbers["food-menu-margin"]} <= cited
-                and has_phrase(text, ("هامش",)) and has_phrase(text, ("تعادل",)) and calculation
-                and (local is None or (local in cited and "0.27" in body))):
-            return None
+    if draft and draft.blocks:
+        return None
     blocks = [
         AnswerBlock(
-            text="محل الفراخ ممكن يكسب لو هامش الطلب وعدد الطلبات بيغطّوا مصاريفه. احسب اللي بيفضل من صافي سعر البيع بعد تكلفة الفراخ وباقي المكونات والهالك والتغليف وأي عمولة بتتخصم على الطلب. لو بتبيع فراخ نيّة، اعمل نفس الحساب لكل كيلو قابل للبيع بدل الوجبة.",
+            text="احسب هامش كل وحدة من صافي سعر البيع بعد تكلفة المكونات والهالك والتغليف والعمولات المتغيرة. استخدم الكمية الصالحة للبيع في حساب تكلفة الوحدة.",
             citations=[numbers["food-menu-margin"], numbers["food-standard-cost"]],
         ),
         AnswerBlock(
@@ -157,14 +149,9 @@ def food_brief(route: str | None, question: str, records: list[dict], draft: Dra
             citations=[numbers["food-break-even"]],
         ),
     ]
-    if number := numbers.get("eg-cbe-poultry-2026-10"):
-        blocks.append(AnswerBlock(
-            text="في مصر، نشرة البنك المركزي لأكتوبر 2026 رصدت ارتفاع أسعار الدواجن اللي ساهم بـ0.27 نقطة مئوية في التضخم الشهري في المدن. عشان تعرف أثره عليك، استخدم عرض سعر مورّد في منطقتك وفترة التوريد اللي هتشتري فيها.",
-            citations=[number],
-        ))
     return Draft(
         status="partial", blocks=blocks,
-        limitations="قولّي هتبيع فراخ نيّة ولا وجبات، وفي أنهي منطقة، وصافي سعر البيع والتكلفة المتغيرة ومصاريف الشهر. بالأرقام دي نقدر نحسب التعادل ونقارن الفكرة ببديل بنفس الطريقة.",
+        limitations="محتاج صافي سعر بيع الوحدة، وتكلفتها المتغيرة، ومصاريف الشهر، وعدد الوحدات المتوقع بيعها. بالأرقام دي نقدر نحسب التعادل ونقارن الفكرة ببديل بنفس الطريقة.",
     )
 
 

@@ -131,26 +131,8 @@ class PilotProposal(BaseModel):
 
 
 async def propose_pilot(generator, question, request, arabic):
-    if re.search(r"يدفع\w*|مقدم|مدفوع|(?:أقيس|اقيس)\w*.*(?:الإيجار|الايجار)|"
-                 r"willing(?:ness)? to pay|paid (?:deal|booking)|deposit", request, re.I):
-        return (
-            "اعرض الخدمة بالشروط والسعر اللي ناوي تبدأ بيهم على عينة من العملاء المستهدفين، وخد حجز مدفوع أو مقدم "
-            "بشروط واضحة. سجل عدد اللي دفعوا من إجمالي اللي وصلهم العرض، وحجم الطلبات المدفوعة. "
-            "قارن الطلب المدفوع في فترة التجربة بحجم الطلب اللازم لتغطية التكلفة قبل ما تزود التزاماتك."
-            if arabic else
-            "Offer the service to prospective customers at your intended price and terms. Take real paid bookings or deposits. "
-            "Measure paying customers as a share of people offered the service, then compare paid demand with the break-even volume."
-        )
-    if re.search(r"اختبار ميداني|field (?:test|trial)", request, re.I) and re.search(r"مياه|water", request, re.I):
-        return (
-            "قيس حجم المياه بعداد تدفق قبل التدخل وبعده لنفس المساحة وبنفس مدة التشغيل وظروفه. لو تقدر، سيب خط مشابه "
-            "من غير تدخل للمقارنة. سجل الاستهلاك بالمتر المكعب وقارن الفرق بعد استبعاد التغّير اللي حصل في خط المقارنة. "
-            "كرّر القياس وشوف إذا كان التوفير ثابت مع استمرار الخدمة أو الإنتاج بنفس المستوى."
-            if arabic else
-            "Use a flow meter before and after the change with the same served area and operating conditions. "
-            "Keep a similar line unchanged as a comparison where possible. Measure cubic meters, adjust for changes on the "
-            "comparison line, and repeat the measurement while keeping service or output at the same level."
-        )
+    if generator is None:
+        return ""
     instructions = (
         "Describe a proposed field test for the specific business and practical request in the input. "
         "Give what to offer or change, what to measure, and how to decide whether to proceed. "

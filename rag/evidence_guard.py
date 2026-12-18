@@ -3,6 +3,7 @@ import json
 import re
 from urllib.parse import urlsplit
 
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 
 from rag.data_tools.rag_library import searchable, words
@@ -59,25 +60,6 @@ def school_economics(query, country, library, arabic):
     if not blocks:
         return None
     return Draft(status="partial", blocks=blocks, limitations=limits), sources
-
-
-def investment_question(query, country, library, arabic):
-    query = query.translate(str.maketrans("أإآٱ", "اااا"))
-    if country != "EGY" or not re.search(r"استثمار|investment|investing|invest in", query, re.I):
-        return None
-    if not re.search(r"[اآأ]من[ةه]?\b|ال[أا]مان|\bsaf(?:e|ety)\b", query, re.I):
-        return None
-    record = library.by_id.get("eg-cpsd-sectors")
-    if not record:
-        return None
-    text = ("في مصر، تشخيص القطاع الخاص اللي نشره البنك الدولي وIFC سنة 2020 بيفصل فرص الاستثمار وقيوده حسب القطاع. ينفع تبدأ بيه عشان تحدد المخاطر اللي تخص نشاطك، لكنه ما بيديكش تقدير حالي لاحتمال خسارة فلوسك."
-            if arabic else "The World Bank and IFC's 2020 Egypt private-sector diagnostic identifies opportunities and constraints by industry. It can guide a sector review, but it does not estimate the current probability of losing your investment.")
-    missing = ("أنهي نشاط بتفكر فيه؟ وتقصد بالأمان تقلب سعر الصرف، سهولة تحويل أرباحك، ولا إن المبيعات تغطي تكاليف المشروع؟ كل واحد محتاج دليل مختلف."
-               if arabic else "Which industry are you considering? Are you concerned about exchange rates, moving profits abroad, or whether sales will cover costs? These need different evidence.")
-    if re.search(r"مصنع|خامات|imported inputs|factory", query, re.I):
-        missing = ("بالنسبة للمصنع، محتاجين نعرف نسبة الخامات المستوردة، عملة الدفع، وهل تقدر تعدل سعر البيع لما التكلفة تتغير."
-                   if arabic else "For the factory, what share of inputs is imported, in which currency do you pay, and can you reprice sales when input costs change?")
-    return Draft(status="partial", blocks=[AnswerBlock(text=text, citations=[1])], limitations=missing), [record]
 
 
 def market_assessment(question, country, library, arabic):
@@ -284,7 +266,10 @@ def render_cards(selected, arabic):
         method = record.get("kind") in {"practice", "official_methodology"}
         if arabic:
             prefix = f"الدليل من {places}. " if places else ("ده إطار عام. " if method else "بلد عينة الدراسة مش محدد في البطاقة دي. ")
-            text = prefix + record["finding_ar"] + " " + record["application_ar"]
+            # Application examples may describe a different business. Only expose the general finding.
+            text = prefix + record["finding_ar"]
+            if record.get("kind") == "practice" and record.get("application_ar") and not record.get("id","").startswith("food-"):
+                text += " " + record["application_ar"]
             limit = record["limit_ar"]
         else:
             prefix = f"Evidence from {places}. " if places else ("General method. " if method else "The study location is not specified in this record. ")
@@ -294,10 +279,7 @@ def render_cards(selected, arabic):
             blocks.append(AnswerBlock(text=text, citations=[i]))
             limits.append(limit)
     if blocks:
-        limit = limits[0] if len(blocks) == 1 else (
-            "دي خطوات عامة. عشان تطبقها استخدم بيانات التشغيل الفعلية عندك."
-            if arabic else "Applying these methods requires the figures for your own business."
-        )
+        limit = " ".join(dict.fromkeys(limits))[:500]
         return Draft(status="partial", blocks=blocks, limitations=limit)
     return None
 
@@ -468,56 +450,22 @@ class MethodChoice(BaseModel):
 
 async def select_method(planner, library, question, facet, country, arabic, *, context=""):
     """Let the local model select from reviewed methods, never generate a citation or a fact."""
-    if (not METHOD_REQUEST.search(question) or facet == "tax" or book_query(question)
-            or re.search(r"مستحضرات تجميل|cosmetic|الإيصال الإلكتروني|ايصال الكتروني", question, re.I)):
+    if not METHOD_REQUEST.search(question) or facet in {"tax", "regulation"} or book_query(question):
         return None
     if re.search(r"\b(?:report|survey|study|research|latest|exact|قانون|دراسه|دراسة|تقرير|ضريبة|بالتحديد)\b",
                  question, re.I):
         return None
-    focus = searchable(question)
-    if re.search(r"قطع النت|انقطاع الانترنت|offline|network outage", focus):
-        return None
-    # Limit candidates when the requested measure identifies a specific method.
-    # Otherwise a coincidental mention of cash, inventory or a discount can dominate.
-    topics = ()
-    if re.search(r"طلب مسبق|استطلاع|هتدفع|preorder|willingness to pay", focus):
-        topics = ("retail:demand",)
-    elif re.search(r"تكلفه (?:ال)?حصه|تكلفه (?:ال)?كوب|per serving|recipe yield", focus):
-        topics = ("retail:food",)
-    elif re.search(r"مرتجعات|امانه|consignment|return lag", focus):
-        topics = ("retail:channels",)
-    elif re.search(r"هيتجمد|يتجمد|tied up", focus):
-        topics = ("retail:cash",)
-    elif re.search(r"محفظه|بالمحفظه|wallet|\bqr\b", focus) and re.search(r"وصل|تاكيد|يطابق|confirm|reconcil", focus):
-        topics = ("retail:payments",)
-    elif re.search(r"تمويل|financing", focus) and re.search(r"اجمالي|total", focus):
-        topics = ("retail:cash",)
-    if facet == "regulation":
-        topics = ("retail:regulation",)
-    foreign = set(named_countries(question)) - {country}
-    candidates = []
-    for row in library.by_id.values():
-        if row.get("origin") != "curated" or not row.get("application_ar"):
-            continue
-        tags = {tag for tag in row.get("terms", []) if tag.startswith("retail:")}
-        if not tags and not row["id"].startswith("food-"):
-            continue
-        if topics and not tags.intersection(topics):
-            continue
-        regions = row.get("regions", [])
-        if facet != "regulation" and row.get("kind") == "practice" and "GLOBAL" in regions:
-            candidates.append(row)
-        elif (row.get("kind") == "official_methodology" and country in regions and not foreign
-              and set(topics).intersection({"retail:regulation", "retail:payments", "retail:cash"})):
-            candidates.append(row)
+    if hasattr(library, "methods"):
+        candidates = await run_in_threadpool(library.methods, question, country, facet)
+    else:
+        candidates = sorted(library.by_id.values(), key=lambda r: r["id"])
+    candidates = [r for r in candidates if r.get("origin") == "curated" and r.get("kind") == "practice"
+                  and "GLOBAL" in r.get("regions", []) and r.get("application_ar")][:8]
     if not candidates:
         return None
-    # A coarse planner facet can come from the calculation in a mixed question.
-    # Keep other subjects available, and limit the local catalogue to fit the context.
-    candidates.sort(key=lambda row: f"retail:{facet}" not in row["terms"])
-    candidates = candidates[:60]
     choices = {
-        i: (row["title"] + " — " + row["application_ar"][:105] if arabic else row["text"].split("\n")[-2])
+        i: ((row["title"] + " — " + row.get("finding_ar", "")[:145]) if arabic
+            else row["text"].split("\n")[-2])
         for i, row in enumerate(candidates, 1)
     }
     instructions = (
@@ -541,7 +489,7 @@ async def select_method(planner, library, question, facet, country, arabic, *, c
         return None
     records = [candidates[i-1] for i in dict.fromkeys(indices)]
     draft = render_cards(list(enumerate(records, 1)), arabic)
-    # These are the same verbatim cards as practical_fallback. No generated claims are included.
+
     return (draft, records) if draft else None
 
 
@@ -599,59 +547,3 @@ def report_sources(question, retrieved, country, arabic):
     blocks = [AnswerBlock(text=row["finding_ar"], citations=[i]) for i, row in enumerate(records, 1)]
     limit = "دي مصادر للسياق العام. " + records[0]["limit_ar"]
     return Draft(status="partial", blocks=blocks, limitations=limit), records
-
-
-def scope_card(question, library, country, arabic):
-    """Match scope questions to dated cards, without deciding an individual case."""
-    if country != "EGY" or set(named_countries(question)) - {"EGY"} or re.search(
-        r"latest|current|أحدث|دلوقتي|حالي|(?:19|20)\d{2}", question.translate(ARABIC_DIGITS), re.I
-    ):
-        return None
-    if (re.search(r"إيصال إلكتروني|الإيصال الإلكتروني|الايصال الالكتروني|electronic receipt", question, re.I)
-            and re.search(r"ماكينة|نقطة البيع|\bPOS\b|card payment", question, re.I)):
-        keys = ("retail-pos-vs-receipt", "retail-receipt-rollout")
-        if not all(key in library.by_id for key in keys):
-            return None
-        records = [library.by_id[key] for key in keys]
-        draft = render_cards(list(enumerate(records, 1)), arabic)
-        if draft:
-            limit = records[0]["limit_ar"] if arabic else records[0]["text"].split("\n")[-1]
-            return "tax", draft.model_copy(update={"limitations": limit}), records
-        return None
-    if (re.search(r"النظام الضريبي المبسط|simplified tax", question, re.I)
-            and re.search(r"حجم|إيراد|ايراد|صافي|turnover|automatic", question, re.I)
-            and not re.search(r"إيصال|ايصال|receipt|rate|نسبة|كام", question, re.I)):
-        key, topic = "retail-simplified-eligibility", "tax"
-    elif (re.search(r"household (?:expenditure|spending) survey|مسح (?:إنفاق|انفاق)", question, re.I)
-          and re.search(r"street|شارع", question, re.I)):
-        key, topic = "retail-household-patterns", "location"
-    elif (re.search(r"enterprise survey|wbes|مسح المنشآت", question, re.I)
-          and re.search(r"informal|one.person|غير رسمي", question, re.I)):
-        key, topic = "retail-wbes-credit-context", "general"
-    else:
-        return None
-    row = library.by_id.get(key)
-    if not row:
-        return None
-    text = row["finding_ar"] if arabic else row["text"].split("\n")[-2]
-    limit = row["limit_ar"] if arabic else row["text"].split("\n")[-1]
-    return topic, Draft(status="partial", blocks=[AnswerBlock(text=text, citations=[1])], limitations=limit), [row]
-
-
-def offline_checkout_test(question, arabic):
-    """Propose a sandbox exercise without asserting that a particular system supports it."""
-    focus = searchable(question)
-    if (re.search(r"قطع النت|انقطاع (?:ال)?انترنت|offline|network outage", focus)
-            and re.search(r"كاشير|نقطه بيع|checkout|\bpos\b", focus)
-            and re.search(r"اختبر|اجرب|اقارن|test|evaluate|compare", focus)):
-        return (
-            "جرّب نفس العمليات على نسخة تدريبية من كل نظام ببيانات وهمية. افصل الإنترنت عن جهاز الاختبار، "
-            "وسجّل بيع نقدي ومرتجع واحتفظ بأرقام الإيصالات. بعد رجوع الاتصال راجع كل إيصال مرة واحدة "
-            "وطابق الإجمالي وحركة المخزون مع سجلّك. استبعد أي نظام بيفقد عملية أو بيكررها، وقارن زمن المزامنة "
-            "بين اللي نجحوا. قبول البطاقة من غير اتصال محتاج تأكيد منفصل من مقدم الدفع."
-            if arabic else
-            "Use a demo terminal with test data for each system. Disconnect it, record a cash sale and a return, "
-            "then reconnect. Match receipt IDs, totals and inventory changes against your log. Reject systems "
-            "with lost or duplicate transactions and compare sync times. Confirm offline card support separately."
-        )
-    return ""

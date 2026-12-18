@@ -24,14 +24,11 @@ from .chat_answers import (
 from .chat_state import ChatState, ObservationTask, Services, TurnInput, TurnOutput
 from .evidence_guard import (
     guard_draft,
-    investment_question,
     market_assessment,
-    offline_checkout_test,
     practical_fallback,
     review_grounding,
     report_sources,
     school_economics,
-    scope_card,
     select_method,
     study_summary,
 )
@@ -362,23 +359,13 @@ async def direct_evidence(state: ChatState, runtime: Runtime[Services]):
     if explicit_web:
         return candidate(insufficient(""), [], "retrieval")
     if not state["calculation"] and not state["wants_public_research"] and isinstance(library, HybridRetriever):
-        if pilot := offline_checkout_test(question, arabic):
-            return {"answer": complete_answer({**state, "pilot": pilot}, insufficient(""), [], "pilot")}
         if summary := study_summary(question, library, arabic):
             runtime.stream_writer("knowledge_base")
             return {"answer": complete_answer(state, *summary, "evidence_card")}
-        if scoped := scope_card(question, library, country, arabic):
-            runtime.stream_writer("knowledge_base")
-            topic, draft, records = scoped
-            return {"answer": complete_answer({**state, "facet": topic}, draft, records, "evidence_card")}
     if economics := school_economics(query, country, library, arabic):
         runtime.stream_writer("knowledge_base")
         draft, records = economics
         return {"answer": complete_answer(state, draft, records, "school_economics")}
-    if investment := investment_question(query, country, library, arabic):
-        runtime.stream_writer("knowledge_base")
-        draft, records = investment
-        return {"answer": complete_answer(state, draft, records, "investment_climate")}
     if recent := library.by_id.get(recent_egypt_source(query, country)):
         runtime.stream_writer("knowledge_base")
         answer = Draft(
@@ -480,6 +467,8 @@ async def retrieve(state: ChatState, runtime: Runtime[Services]):
     else:
         retrieved = await run_in_threadpool(library.search, evidence_query, country, facet=facet)
 
+    if isinstance(library, HybridRetriever) and lookup and retrieved:
+        retrieved = await run_in_threadpool(library.passages, evidence_query, retrieved)
     if not retrieved:
         return {"facet": facet, **candidate(insufficient(""), [], "retrieval")}
     if (not evidence_request and not state["wants_public_research"]
