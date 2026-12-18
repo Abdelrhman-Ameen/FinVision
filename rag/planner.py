@@ -335,6 +335,18 @@ def ranking_followup(question, conversation):
     if re.match(r"\s*(?:ازاي|كيف|how (?:do|can|should|to))\b", question.translate(TRANSLATION), re.I):
         return ""
     normalized = searchable(question)
+    if (re.search(r"اختارلي|اختار لي|قوللي اختار", normalized)
+            and not re.search(r"اولوي|تهمني|يهمني|اهم حاجه|علي اساس|اسرع|ارخص|اقل تكلفه", searchable(conversation))):
+        return "إيه اللي يهمك أكتر في الاختيار، التكلفة ولا سرعة التحصيل ولا استمرارية التشغيل؟"
+    if (re.search(r"\b(?:احسن|افضل|best|better)\b", normalized)
+            and re.search(r"\b(?:دفع|تحصيل|payment|payments|settlement)\b", normalized)
+            and re.search(r"\b(?:شحن|توصيل|مندوب|courier|delivery|shipping)\b", normalized)
+            and not re.search(r"\b(?:رسوم|عموله|مده|ميعاد|تاخير|تسويه|fees?|delay|time|days?)\b",
+                              searchable(conversation))
+            and not NAMED_MEASURES.search(searchable(conversation))):
+        return ("تقصد سرعة تحويل فلوس التحصيل، قلة الرسوم، ولا طرق الدفع المتاحة للعميل؟"
+                if re.search(r"[ء-ي]", question) else
+                "Do you mean faster settlement, lower fees, or more payment options for customers?")
     if not RANK_WORDS.search(normalized):
         return ""
     terms = set(normalized.split()) & VAGUE_MEASURES
@@ -408,6 +420,9 @@ async def review_followup(generator, question, previous, followup):
 async def plan_question(generator, question, previous, *, evidence_only=False):
     amounts = collect_amounts(question, previous)
     if not evidence_only:
+        if not amounts and re.search(r"(?:تكلفه|سعر).{0,30}(?:لكل قطعه|للقطعه|للوحده).{0,20}بعد الشحن|"
+                                     r"landed cost per (?:piece|unit|item)", question.translate(TRANSLATION), re.I):
+            return Plan(intent="calculate", facet="inventory", operation="landed_cost", issue="none", operands={}), amounts
         newest = break_even_roles([item for item in amounts if item[0] == 1], 1)
         if len(amounts) == 3 and set(newest) == {"price", "variable", "fixed"} and BREAK_EVEN_REQUEST.search(
             question.translate(TRANSLATION)
@@ -563,6 +578,13 @@ async def tag_amounts(generator, data, operation, roles, count, interpretation):
         "A recurring expense belongs in cost; one-time cost of an expansion or setup is target for expansion funding. "
         "An amount set aside already is balance. An additional recurring saving is extra for saving time."
     )
+    if operation == "runway":
+        policy = (
+            "Classify cash runway inputs in the given order. balance = the initial reserve, cushion or cash on hand. "
+            "income = recurring collections only. cost = recurring outflows paired with income. "
+            "burn = explicit net rate or amount used from reserves each period (بستخدم من احتياطي). "
+            "Label unrelated amounts ignore. A duration question requests a calculation. Never compute new amounts."
+        )
     schema = {
         "type": "object", "additionalProperties": False, "required": ["readback", "requested", "roles"],
         "properties": {
@@ -581,6 +603,15 @@ async def tag_amounts(generator, data, operation, roles, count, interpretation):
     return tagged, assignment.get("requested") is not False
 
 
+def tax_basis_mismatch(question):
+    basis = question.translate(TRANSLATION)
+    if (re.search(r"قبل الضريبه|(?:pre|before)[ -]?tax", basis, re.I)
+            and re.search(r"بعد(?:ها| الضريبه)|(?:post|after)[ -]?tax", basis, re.I)):
+        return ("وحّد الرقمين على نفس الأساس، قبل الضريبة أو بعدها، عشان الحسبة تبقى قابلة للمقارنة."
+                if re.search(r"[ء-ي]", question) else "Put both amounts on the same tax basis before comparing them.")
+    return ""
+
+
 def execute(plan, amounts, question):
     arabic = bool(re.search(r"[ء-ي]",question))
     issue_messages = {
@@ -594,10 +625,8 @@ def execute(plan, amounts, question):
                  question.translate(TRANSLATION), re.I):
         return "", issue_messages["ambiguity"][lang]
     basis = question.translate(TRANSLATION)
-    if (re.search(r"قبل الضريبه|(?:pre|before)[ -]?tax", basis,re.I)
-            and re.search(r"بعد(?:ها| الضريبه)|(?:post|after)[ -]?tax", basis,re.I)):
-        return "", ("وحّد الرقمين على نفس الأساس، قبل الضريبة أو بعدها، عشان الحسبة تبقى قابلة للمقارنة."
-                    if arabic else "Put both amounts on the same tax basis before comparing them.")
+    if mismatch := tax_basis_mismatch(question):
+        return "", mismatch
     if plan.issue in {"period","ambiguity"}:
         return "", issue_messages[plan.issue][lang]
     net_description = r"(?:صافي|net profit)[^،,؟?\n]{0,50}"
@@ -631,6 +660,19 @@ def execute(plan, amounts, question):
         needed = ("fixed","price","variable")
     if operation == "runway" and {"income","cost"} <= picked.keys():
         needed = ("balance","income","cost")
+    elif operation == "runway" and len(amounts) == 2 and all(turn == 1 for turn, _ in amounts):
+        # A rate with an explicit cadence cannot be the starting reserve.
+        rates = [amount for _, amount in amounts if amount.cadence]
+        reserves = [amount for _, amount in amounts if not amount.cadence and re.search(
+            r"(?:احتياطي|رصيد|reserve|balance|cash cushion)\s*(?:of |is )?$",
+            amount.context.partition(amount.literal)[0], re.I
+        )]
+        if len(rates) == len(reserves) == 1 and re.search(
+            r"بستخدم|بسحب|بستهلك|حرق|net burn|draw(?:ing)? down|using", basis, re.I
+        ):
+            picked = {"balance": reserves[0], "burn": rates[0]}
+        elif picked.get("balance") and picked["balance"].cadence:
+            return "", issue_messages["ambiguity"][lang]
     missing = [ROLE_LABELS[slot][lang] for slot in needed if slot not in picked]
     if missing:
         labels = ("، " if arabic else ", ").join(missing)

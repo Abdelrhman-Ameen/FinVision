@@ -225,3 +225,97 @@ def test_cancelling_a_turn_cancels_provider_work_and_emits_no_fallback():
 
     asyncio.run(cancel())
     assert events == ["knowledge_base"]
+
+
+def test_imf_projection_respects_web_setting_and_missing_observations(monkeypatch):
+    query = "IMF nominal GDP projection for Egypt in 2091"
+    read = AsyncMock(return_value=None)
+    monkeypatch.setattr("rag.workflow.imf_projection", read)
+    monkeypatch.setattr("rag.web_workflow.decide_web", AsyncMock(return_value=None))
+    _, answer = asyncio.run(trace(services(), query))
+    read.assert_not_awaited()
+    assert not answer["blocks"]
+    _, answer = asyncio.run(trace(services(web_search="exa"), query))
+    read.assert_awaited_once_with(None, "EGY", "2091", "NGDPD", arabic=False)
+    assert not answer["blocks"]
+
+
+def test_no_cost_or_budget_is_inferred_from_an_assistant_prompt():
+    from rag.food_decisions import ORDER_AR, opening_balance, shop_budget
+
+    question = "عايز افتح محل فراخ"
+    assert shop_budget("ايوه", [question], "رأس المال 1000 جنيه؟") is None
+    original = question + " ومعايا 1000 جنيه"
+    assert shop_budget("عايز أعرف التضخم في مصر", [original], "رأس المال؟") is None
+    assert opening_balance("750 دولار", [original], ORDER_AR) is None
+    assert opening_balance("رأس المال 2000 جنيه", [original], ORDER_AR) is None
+    assert opening_balance("750 جنيه", [original], "") is None
+
+
+@pytest.mark.parametrize("invalid", ['{"choices":[0]}', '{"choices":[2]}', '{"choices":[true]}',
+                                     '{"choices":[1,1,1]}', '{"choices":[1],"text":"invented"}'])
+def test_operating_method_rejects_untrusted_ids_and_text(invalid):
+    from rag.evidence_guard import select_method
+
+    card = dict(record("pricing"), origin="curated", kind="practice", terms=["retail:pricing"],
+                regions=["GLOBAL"], application_ar="راجع السعر", text="Pricing method\nScope")
+    library = SimpleNamespace(by_id={"pricing": card})
+    model = SimpleNamespace(structured=AsyncMock(return_value=invalid))
+    result = asyncio.run(select_method(model, library, "How do I test a promotion?", "pricing", "EGY", False))
+    assert result is None
+    model.structured.assert_awaited_once()
+
+
+def test_comparison_search_preserves_both_markets_and_respects_private_context():
+    from rag.web_search import decide_web
+
+    question = "Compare corporate income tax for Egypt and Tunisia in 2024."
+    decision = asyncio.run(decide_web(None, question, [], "EGY"))
+    assert decision.action == "search_public"
+    assert all(word in decision.query for word in ("Egypt", "Tunisia", "2024"))
+    private = asyncio.run(decide_web(None, question, [], "EGY", privacy_context=["my company payroll"]))
+    assert private.action == "private" and not private.query
+
+
+def test_runway_rate_is_never_the_starting_balance():
+    from rag.planner import Plan, collect_amounts, execute
+
+    question = "بستخدم ٥٠٠٠ شهريا من احتياطي ١٠ آلاف، يكفي كام شهر؟"
+    plan = Plan(intent="calculate", operation="runway", issue="none", facet="cash", operands={"balance": 1, "burn": 2})
+    answer, followup = execute(plan, collect_amounts(question, []), question)
+    assert not followup and "10,000 ÷ 5,000" in answer and "2 شهر" in answer
+
+
+@pytest.mark.parametrize("row, expected", [("| Egypt | 2% |", True), ("| Egypt | 9% |", False)])
+def test_table_review_requires_real_rows_in_the_cited_source(row, expected):
+    from rag.evidence_guard import review_grounding
+
+    source = dict(record("rates"), origin="web", text="| Egypt | 2% |\n| Tunisia | 3% |")
+    model = SimpleNamespace(structured=AsyncMock(return_value=(
+        '{"evidence_rows":["' + row + '","| Tunisia | 3% |"],"supported_blocks":[1]}'
+    )))
+    question = "Compare Egypt and Tunisia."
+    draft = Draft(status="answered", blocks=[AnswerBlock(text="Egypt 2%, Tunisia 3%.", citations=[1])], limitations="")
+    result = asyncio.run(review_grounding(model, draft, [source], question, question, [], "EGY", lookup=True))
+    assert bool(result.blocks) is expected
+
+
+def test_method_card_keeps_its_source_and_ignores_unrelated_private_records():
+    from rag.evidence_guard import select_method
+
+    card = dict(record("method"), origin="curated", kind="practice", terms=["retail:food"],
+                regions=["GLOBAL"], application_ar="راجع الهالك", text="Measure yield per serving.\nScope")
+    library = SimpleNamespace(by_id={"method": card, "private": dict(card, origin="private", title="Hidden")})
+    model = SimpleNamespace(structured=AsyncMock(return_value='{"choices":[1]}'))
+    draft, records = asyncio.run(select_method(model, library, "How do I assess cost per serving?", "food", "EGY", False))
+    assert "Hidden" not in model.structured.await_args.args[1]
+    assert records == [card] and draft.blocks[0].citations == [1]
+    assert "Measure yield per serving." in draft.blocks[0].text
+
+
+def test_translated_units_cannot_contradict_the_original_label():
+    from rag.evidence_guard import check_block
+
+    source = dict(record("unit"), text="LE Millions")
+    for claim in ("مليار جنيه مصري (LE Millions)", "مليون دولار (US$ bn)"):
+        assert check_block(AnswerBlock(text=claim, citations=[1]), [source], "ما هي الوحدة؟", "EGY", True) is None

@@ -25,6 +25,7 @@ from .chat_state import Services
 from .conversation import DEVELOPER_URL, conversational_turn
 from .conversation import normalize as normalize_conversation
 from .generation import Gemini, Ollama
+from .food_decisions import BUDGET_CONFIRMATION
 from .indicators import economy_catalog
 from .retrieval import HybridRetriever
 from .settings import Settings
@@ -225,7 +226,10 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
         return await run(lambda source: None)
 
     async def respond(request: Request, payload: ChatInput, started: float, request_id: str, report_search):
-        if turn := conversational_turn(payload.question):
+        # A short confirmation belongs to the active question, even when it also matches small talk.
+        confirming = (payload.previous_questions and payload.pending_clarification
+                      and BUDGET_CONFIRMATION.fullmatch(normalize_conversation(payload.question)))
+        if not confirming and (turn := conversational_turn(payload.question)):
             intent, text = turn
             answer = {
                 "status": "answered", "route": "conversation", "intent": intent,
@@ -265,7 +269,9 @@ def create_app(*, settings: Settings | None = None, retriever=None, transport=No
             answer.headers["X-Request-ID"] = request_id
             return answer
         financial = answer["route"] in {"calculation", "calculation_and_retrieval", "cash_plan"}
-        asks = answer["route"] == "clarification" or (financial and answer["limitations"].endswith(("؟", "?")))
+        asks = answer["route"] == "clarification" or (
+            (financial or answer["route"] == "opening_budget") and answer["limitations"].endswith(("؟", "?"))
+        )
         followup = answer["limitations"][:250] if asks else ""
         answer["context_update"] = turn.context_update(previous, followup, raw=payload.question if financial else "")
         LOG.info("rag request=%s context=%s route=%s result=%s web=%s sources=%d elapsed_ms=%.0f",

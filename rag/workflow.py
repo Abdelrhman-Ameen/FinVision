@@ -11,7 +11,7 @@ from langsmith import tracing_context
 from starlette.concurrency import run_in_threadpool
 
 from .book_search import book_list_request, book_query
-from .cash_plan import FINANCIAL_GOAL_PROMPT, cash_plan, is_financial_input, profit_with_exchange_rate
+from .cash_plan import FINANCIAL_GOAL_PROMPT, MONTHS, cash_plan, is_financial_input, profit_with_exchange_rate, target_in_reply
 from .chat_answers import (
     calculated,
     candidate,
@@ -26,12 +26,17 @@ from .evidence_guard import (
     guard_draft,
     investment_question,
     market_assessment,
+    offline_checkout_test,
     practical_fallback,
     review_grounding,
+    report_sources,
     school_economics,
+    scope_card,
+    select_method,
+    study_summary,
 )
 from .financial_scenarios import calculate_scenarios
-from .food_decisions import decision_brief, decision_route
+from .food_decisions import OPEN_SHOP, decision_brief, decision_route, opening_balance, opening_budget_brief, shop_budget
 from .generation import AnswerBlock, Draft, GenerationProblem, numbers, propose_pilot
 from .indicators import (
     DIGITS,
@@ -42,10 +47,10 @@ from .indicators import (
     infer_country,
     recent_egypt_source,
 )
-from .planner import execute, plan_research, requested_public_research, route_turn
+from .planner import execute, plan_research, requested_public_research, route_turn, tax_basis_mismatch
 from .retrieval import HybridRetriever
-from .turn_context import ResolvedTurn, resolve_turn
-from .web_search import public_context_lookup, public_research_query
+from .turn_context import ResolvedTurn, reference_text, resolve_turn
+from .web_search import WEB_COMMAND, imf_gdp_request, imf_projection, public_context_lookup, public_research_query
 from .web_workflow import after_verification, approve_search, finish_web, search_public, verify_web
 
 FOLLOWUP = re.compile(
@@ -67,6 +72,38 @@ def retrieval_query(question: str, previous: list[str]) -> str:
 async def resolve(state: ChatState, runtime: Runtime[Services]):
     deps = runtime.context
     question, previous, pending = state["raw_question"], state["history"], state["pending"]
+    if deps.config.web_search != "off" and (request := imf_gdp_request(question)):
+        runtime.stream_writer("web")
+        projection = await imf_projection(deps.web_client, *request, arabic=bool(re.search(r"[ء-ي]", question)))
+        if projection:
+            text, record = projection
+            draft = Draft(status="answered", blocks=[AnswerBlock(text=text, citations=[1])], limitations="")
+            answer = reply(draft, [record], "web_search")
+            answer["web_search"] = {"provider": "imf", "status": "answered"}
+            return {"turn": ResolvedTurn(question, False), "answer": answer}
+    if balance := opening_balance(question, previous, pending):
+        return {"turn": ResolvedTurn(question, False, "followup", (previous[-1],)),
+                "answer": calculated(balance, "", "opening_balance")}
+    if budget := shop_budget(question, previous, pending):
+        subject, amount, arabic, premises = budget
+        brief = opening_budget_brief(subject, amount, arabic, premises, deps.library)
+        if brief:
+            runtime.stream_writer("knowledge_base")
+            prior = tuple(previous[-1:]) if previous and not OPEN_SHOP.search(reference_text(question)) else ()
+            turn = ResolvedTurn(subject, False, "followup" if prior else "standalone", prior)
+            return {"turn": turn, "answer": reply(*brief, "opening_budget")}
+    if previous and not WEB_COMMAND.match(reference_text(question)):
+        # A follow-up with an explicit target and time horizon can use verified cash flows directly.
+        current = reference_text(question)
+        if MONTHS.search(current) and target_in_reply(current) is not None and not requested_public_research(question)[0]:
+            result = cash_plan(question, previous)
+            if result and not any(x in current for x in ("وازاي", "وكيف", "وايه")):
+                return {"turn": ResolvedTurn(question, False, "followup", (previous[-1],)),
+                        "answer": calculated(*result, "fund_expansion")}
+        if (len(numbers(previous[-1])) >= 2 and re.search(r"حسب|حسبه|الحسبه|احسب|calculat|compar", current, re.I)
+                and (mismatch := tax_basis_mismatch(question))):
+            return {"turn": ResolvedTurn(question, False, "followup", (previous[-1],)),
+                    "answer": calculated("", mismatch, "none")}
     currency = profit_with_exchange_rate(question, previous)
     if currency is not None:
         return {"turn": ResolvedTurn(question, False), "answer": calculated(*currency)}
@@ -240,6 +277,11 @@ async def calculate(state: ChatState, runtime: Runtime[Services]):
                         return {"answer": calculated(*calculation, calculation_operation)}
     if not evidence_request and wants_public_research:
         evidence_request = wants_public_research
+    if not calculation and re.search(
+        r"النظام الضريبي المبسط|النظام المبسط|الايصال الالكتروني|simplified tax|electronic receipt",
+        reference_text(turn.question), re.I,
+    ):
+        facet = "tax"
     if (
         not calculation
         and cash_fallback
@@ -294,6 +336,16 @@ async def direct_evidence(state: ChatState, runtime: Runtime[Services]):
         return candidate(draft, [record], "dated_indicator")
     if explicit_web:
         return candidate(insufficient(""), [], "retrieval")
+    if not state["calculation"] and not state["wants_public_research"] and isinstance(library, HybridRetriever):
+        if pilot := offline_checkout_test(question, arabic):
+            return {"answer": complete_answer({**state, "pilot": pilot}, insufficient(""), [], "pilot")}
+        if summary := study_summary(question, library, arabic):
+            runtime.stream_writer("knowledge_base")
+            return {"answer": complete_answer(state, *summary, "evidence_card")}
+        if scoped := scope_card(question, library, country, arabic):
+            runtime.stream_writer("knowledge_base")
+            topic, draft, records = scoped
+            return {"answer": complete_answer({**state, "facet": topic}, draft, records, "evidence_card")}
     if economics := school_economics(query, country, library, arabic):
         runtime.stream_writer("knowledge_base")
         draft, records = economics
@@ -342,6 +394,17 @@ async def research_plan(state: ChatState, runtime: Runtime[Services]):
     evidence_query = factual_request or evidence_request or query
     if config.semantic_planner and (calculation is None or evidence_request) and not book_list_request(query):
         research_focus = isolated_topic or (evidence_query if evidence_request else question)
+        if (config.provider == "ollama" and not wants_public_research and not factual_request
+                and isinstance(library, HybridRetriever)):
+            runtime.stream_writer("knowledge_base")
+            selected = await select_method(
+                deps.planner, library, research_focus, state["facet"], country, arabic, context=question
+            )
+            if selected:
+                draft, records = selected
+                topics = {tag[7:] for row in records for tag in row["terms"] if tag.startswith("retail:")}
+                facet = next(iter(topics)) if len(topics) == 1 else state["facet"]
+                return {"answer": complete_answer({**state, "facet": facet}, draft, records, "evidence_card")}
         research = await plan_research(deps.planner, research_focus, [] if evidence_request else previous)
         if research and research.clarification and calculation is None and not wants_public_research:
             return {
@@ -373,6 +436,7 @@ async def retrieve(state: ChatState, runtime: Runtime[Services]):
     if (
         plan
         and not lookup
+        and facet != "tax"
         and (facet != "general" or not search_terms)
         and isinstance(library, HybridRetriever)
     ):
@@ -393,6 +457,9 @@ async def retrieve(state: ChatState, runtime: Runtime[Services]):
 
     if not retrieved:
         return {"facet": facet, **candidate(insufficient(""), [], "retrieval")}
+    if (not evidence_request and not state["wants_public_research"]
+            and (reports := report_sources(question, retrieved, country, arabic))):
+        return {"answer": complete_answer(state, *reports, "evidence_card")}
     if book_list_request(query):
         return {
             "answer": complete_answer(
@@ -434,7 +501,7 @@ async def generate(state: ChatState, runtime: Runtime[Services]):
         if factual_request:
             generated_context.update(evidence_mode="source_brief", evidence_request=factual_request)
         draft = await deps.generator.respond(
-            factual_request or question, previous, retrieved, context=generated_context
+            factual_request or evidence_request or question, previous, retrieved, context=generated_context
         )
     except GenerationProblem as exc:
         return {"generation_error": exc.code}
@@ -476,7 +543,7 @@ async def verify_local(state: ChatState, runtime: Runtime[Services]):
             deps.planner,
             draft,
             retrieved,
-            factual_request or question,
+            factual_request or state["evidence_request"] or question,
             factual_request or research.request,
             previous,
             country,
@@ -492,7 +559,6 @@ async def verify_local(state: ChatState, runtime: Runtime[Services]):
 async def evidence_fallback(state: ChatState, runtime: Runtime[Services]):
     """Only try a local evidence card after an unsupported or malformed response."""
     deps = runtime.context
-    question = state["turn"].question
     lookup = state["lookup"]
     wants_public_research = state["wants_public_research"]
     retrieved = state["retrieved"]
@@ -514,7 +580,7 @@ async def evidence_fallback(state: ChatState, runtime: Runtime[Services]):
         )
         if fallback and research:
             fallback = await review_grounding(
-                deps.planner, fallback, retrieved, question, research.request, previous, country, lookup=False
+                deps.planner, fallback, retrieved, evidence_query, research.request, previous, country, lookup=False
             )
         if fallback and fallback.blocks:
             return {"answer": complete_answer(state, fallback, retrieved, "evidence_card")}

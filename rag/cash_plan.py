@@ -7,10 +7,10 @@ TRANSLATION = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹أإآىة�
 SCALES = {"الف": 1000, "الاف": 1000, "مليون": 1000000, "ملايين": 1000000, "مليار": 1000000000}
 NUMBER = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
 AMOUNT = rf"(?P<amount>{NUMBER})\s*(?P<scale>ملايين|مليون|مليار|الاف|الف)?|(?P<one>مليون|مليار|الف)"
-INCOME = r"(?:اجمالي\s+)?(?:ايراداتي|ايرادات|الايرادات|ايرادي|مبيعاتي|مبيعات|المبيعات|دخلي|بكسب|بدخل)"
+INCOME = r"(?:اجمالي\s+)?(?:ايراداتي|ايرادات|الايرادات|ايرادي|مبيعاتي|مبيعات|المبيعات|دخلي(?: الشهري| السنوي)?|بكسب|بدخل)"
 SPENDING = r"(?:مصاريفي|مصروفاتي|مصروفات|المصروفات|المصاريف|مصروفي|بصرف|تكاليفي)"
 GOAL = r"(?:تكلفه (?:التوسع|الفرع(?: الجديد)?)|ميزانيه التوسع|التوسع (?:هيكلفني|هيكلف|محتاج)|محتاج اجمع)"
-EXPANSION = re.compile(r"توسع|فرع جديد|اجمع|ادخر|اوفر")
+EXPANSION = re.compile(r"توسع|اوسع|فرع جديد|اجمع|ادخر|اوفر")
 MONTHLY = re.compile(r"شهري|كل شهر|في الشهر|بالشهر")
 YEARLY = re.compile(r"سنوي|كل سنه|في السنه|بالسنه")
 MONTHS = re.compile(r"(?:خلال|في خلال|علي مدار)\s+(\d+)\s*(?:شهور|اشهر|شهر)\b")
@@ -51,7 +51,7 @@ def is_financial_input(text):
 
 
 def read_amount(text, label):
-    pattern = rf"(?:^|(?<!\w)و?)(?:{label})\s*(?:(?:حوالي|بتساوي|هي|هو)\s+|[:=]\s*)?(?:{AMOUNT})(?![\w.,٪%])"
+    pattern = rf"(?:^|(?<!\w)و?)(?:{label})\s*(?:(?:حوالي|بتساوي|هي|هو)\s+|[:=]\s*)?(?:{AMOUNT})(?![\w٪%]|[.,]\d)"
     matches = list(re.finditer(pattern, text))
     if len(matches) != 1:
         return None
@@ -187,13 +187,24 @@ def cash_plan(question, previous):
         return result, "الفترة المستهدفة لازم تكون أكبر من صفر. عايز تجمع مبلغ التوسع في كام شهر؟"
     if goal and (monthly or yearly) and duration:
         months = int(duration[1])
-        saving = (goal / months).quantize(Decimal(".01"), rounding=ROUND_CEILING)
+        saved = Decimal(0)
+        if re.search(r"متحوش|محوش|مدخر", base):
+            savings = re.search(rf"(?:عندي|معايا|محوش|مدخر)\s+({NUMBER}(?:\s*(?:الف|الاف|مليون))?)"
+                                r"(?:\s+(?:جنيه|ريال|دولار|درهم|يورو))?\s+(?:متحوش|محوش|مدخر)", base)
+            if not savings:
+                return None
+            saved = read_amount("رصيدي " + savings[1], "رصيدي")
+            if saved is None:
+                return None
+        remaining = max(Decimal(0), goal - saved)
+        saving = (remaining / months).quantize(Decimal(".01"), rounding=ROUND_CEILING)
         monthly_costs = costs if monthly else costs / 12
         monthly_net = net if monthly else net / 12
         gap = max(Decimal(0), saving - monthly_net)
         if yearly:
             result += " هنقسم أرقام السنة على 12 بافتراض إن الدخل والمصاريف متوزعين بالتساوي."
-        result += (f" لو هتبدأ من صفر وعايز تجمع {fmt(goal)}{unit} خلال {months} شهر، محتاج تحوش {fmt(saving)}{unit} شهريًا."
+        start = f"بعد خصم المدخرات {fmt(saved)}{unit}،" if saved else "لو هتبدأ من صفر،"
+        result += (f" {start} عشان تجمع {fmt(remaining)}{unit} خلال {months} شهر، محتاج تحوش {fmt(saving)}{unit} شهريًا."
                    f" مع ثبات المصاريف، الدخل الشهري المطلوب {fmt(monthly_costs + saving)}{unit}.")
         result += f" يعني محتاج تزود الفائض الشهري {fmt(gap)}{unit}." if gap else " الفائض الحالي يغطي المستهدف لو متاح كله للادخار."
         return result, "الحساب بيفترض إن الدخل اتحصّل والمصاريف تشمل كل المدفوعات."

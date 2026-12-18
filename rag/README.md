@@ -18,7 +18,11 @@ FastAPI validates the request and handles simple greetings. Every other public t
 flowchart TD
     Q[Public question] --> R[Resolve context and missing inputs]
     R -->|Two or three annual questions| P[Read each observation in parallel]
-    R -->|Other questions| O[Check dated observations]
+    R -->|Opening budget or setup cost| A[Return answer and sources]
+    R -->|Public IMF GDP projection| I[Read WEO unit, edition and value]
+    I -->|Verified| A
+    I -->|Unavailable| O[Check dated observations]
+    R -->|Other questions| O
     P --> O
     O -->|Needs more work| C[Calculate in Python]
     C -->|Research needed| D[Check direct evidence]
@@ -32,7 +36,7 @@ flowchart TD
     W -->|Yes| S[Search public sources]
     S --> V[Filter and verify web claims]
     V -->|One safe alternate at most| S
-    V --> A[Return answer and sources]
+    V --> A
     W -->|No| A
     R -->|Clarification or currency answer| A
     O -->|Comparison or exact observation| A
@@ -75,8 +79,12 @@ Focused research covers small shops, food outlets and local services in Egypt. T
 
 For local Ollama, set OLLAMA_PLANNER_MODEL to use a separate model for planning. With the tested qwen3.5:9b local configuration, the main model plans the answer. Set RAG_SEMANTIC_PLANNER=1 to try another local model explicitly. RAG_SEMANTIC_PLANNER=0 disables planning for comparison or troubleshooting. Gemini planning is opt-in with RAG_SEMANTIC_PLANNER=1.
 
-Set `RAG_WEB_SEARCH=auto` in `.local/rag.env` to enable web lookup with local Ollama. Auto uses Ollama Web Search when `OLLAMA_API_KEY` is present and Exa's rate-limited hosted search otherwise. A clear public question can trigger a web lookup when local retrieval has no supported answer. Generation and citation review run locally. Web sources are marked in the sources panel. [Ollama Web Search](https://docs.ollama.com/capabilities/web-search) · [Exa hosted search](https://exa.ai/docs/get-started/exa-mcp)
+The Ollama example uses `RAG_WEB_SEARCH=auto`. Existing installations must set it in `.local/rag.env` and restart the server. The default without a setting is `off`. Auto uses Ollama Web Search when `OLLAMA_API_KEY` is present and Exa's rate-limited hosted search otherwise. A clear public question can trigger a web lookup when local retrieval has no supported answer. Generation and citation review run locally. Web sources are marked in the sources panel. [Ollama Web Search](https://docs.ollama.com/capabilities/web-search) · [Exa hosted search](https://exa.ai/docs/get-started/exa-mcp)
 
+
+For a single named country, future year and explicit IMF GDP request, the graph can read [IMF DataMapper](https://www.imf.org/external/datamapper/) directly. It sends only fixed dataset paths and a country code. The graph checks the WEO edition, series, unit, country and year before presenting nominal GDP in billions of current US dollars (NGDPD) or annual real GDP growth (NGDP_RPCH). Missing or incompatible data returns the request to normal retrieval. Disabling web lookup also disables these calls.
+
+Opening a shop with a stated budget starts a local cost checklist. The client returns the pending question with the next message so a confirmation can advance to setup or stock costs. No local price estimate is inferred. Qwen can also select relevant operating methods from a bounded catalogue of reviewed cards. These display the existing text with its sources and limitations. Generated claims still go through citation checks.
 
 1. The server handles standalone greetings, thanks, and other recognized conversational turns directly in Arabic or English. These replies skip retrieval and generation. A greeting with a business question continues to evidence lookup. Follow-ups can reuse the last substantive question.
 2. It retrieves with SQLite FTS5 across the passage text and cosine similarity over the 384-dimensional source embeddings, using `intfloat/multilingual-e5-small` on the CPU. It combines the rankings and keeps one passage per publication, with a preference for matching country evidence. Book queries can search the page-level text directly.

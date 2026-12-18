@@ -1,11 +1,12 @@
 """Bounded search for public facts that are missing from the local evidence."""
 
-from asyncio import timeout
+from asyncio import gather, timeout
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, datetime
 from hashlib import sha256
 from ipaddress import ip_address
 import json
+import math
 import re
 from typing import Literal
 from urllib.parse import urlsplit
@@ -16,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from rag.data_tools.rag_library import COUNTRY_TERMS
 from .cash_plan import TRANSLATION
 from .generation import GenerationProblem, numbers, wrong_language
-from .indicators import YEAR, named_countries, specific_dates
+from .indicators import YEAR, geography_label, named_countries, specific_dates
 
 OLLAMA_SEARCH = "https://ollama.com/api/web_search"
 EXA_SEARCH = "https://mcp.exa.ai/mcp?tools=web_search_exa"
@@ -215,6 +216,17 @@ async def decide_web(planner, question, previous, country, *, resolved_request="
     conversation = "\n".join([*previous, question])
     if _sensitive(conversation) or any(_sensitive(item) for item in privacy_context):
         return WebDecision(action="private", query="", followup="")
+    # Prefer a comparison table over unrelated current country profiles. Only send
+    # the public series, ISO-derived country names and year, never the conversation.
+    places = named_countries(question)
+    years = YEAR.findall(_normalized(question))
+    if (not verified_query and len(places) == 2 and len(years) == 1
+            and re.search(r"corporate income tax|ضريبه دخل الشركات", _normalized(question), re.I)
+            and re.search(r"compare|قارن", question, re.I)
+            and not re.search(r"effective|minimum|withholding|فعلي|خصم", question, re.I)):
+        names = " ".join(geography_label(place, False) for place in places)
+        query = f"{years[0]} statutory corporate income tax rate {names} OECD"
+        return WebDecision(action="search_public", query=query, followup="")
     if verified_query and not _sensitive(verified_query):
         return WebDecision(action="search_public", query=verified_query, followup="")
     if event_reference and explicit:
@@ -320,6 +332,25 @@ def _public_url(url):
     return parsed._replace(fragment="").geturl()
 
 
+def _publication_date(value):
+    """Keep the publisher's calendar date, including Exa timestamps with an offset."""
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    if re.fullmatch(r"\d{4}(?:-\d{2})?", value):
+        try:
+            date.fromisoformat(value + ("-01-01" if len(value) == 4 else "-01"))
+        except ValueError:
+            return None
+        return value
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:[T ].+)?", value):
+        try:
+            return datetime.fromisoformat(value).date().isoformat()
+        except ValueError:
+            pass
+    return None
+
+
 def _records(results):
     records = []
     seen = set()
@@ -332,9 +363,7 @@ def _records(results):
         if not url or url in seen or not title or not excerpt:
             continue
         seen.add(url)
-        published = item.get("published")
-        if not isinstance(published, str) or not re.fullmatch(r"\d{4}(?:-\d{2}(?:-\d{2})?)?", published):
-            published = None
+        published = _publication_date(item.get("published"))
         records.append({
             "id": "web-" + sha256(url.encode()).hexdigest()[:24], "origin": "web",
             "kind": "web", "title": title, "source": url, "text": excerpt,
@@ -360,7 +389,7 @@ def _exa_results(body, content_type):
         {"title": title, "url": url, "published": published, "content": content.strip().removesuffix("---").strip()}
         for entry in payload["content"]
         if isinstance(entry, dict) and entry.get("type") == "text" and isinstance(entry.get("text"), str)
-        for title, url, published, content in EXA_ENTRY.findall(entry["text"])
+        for title, url, published, content in EXA_ENTRY.findall(entry["text"].replace("\r\n", "\n"))
     ]
 
 
@@ -396,3 +425,78 @@ async def search_web(client, provider, query, *, key=""):
     except (TimeoutError, httpx.HTTPError, ValueError) as exc:
         raise WebSearchUnavailable from exc
     return _records(results)
+
+
+IMF_API = "https://www.imf.org/external/datamapper/api/v1/"
+GDP_UNITS = {"NGDPD": "Billions of U.S. dollars", "NGDP_RPCH": "Annual percent change"}
+
+
+def imf_gdp_request(question):
+    """Only handle an unambiguous forward-looking national GDP level or growth request."""
+    text = _normalized(question).lower()
+    years = YEAR.findall(text)
+    if (len(years) != 1 or int(years[0]) <= date.today().year or _sensitive(text)
+            or not re.search(r"\b(?:gdp|الناتج المحلي|للناتج المحلي)\b", text)
+            or not re.search(r"\b(?:imf|weo|international monetary fund|صندوق النقد(?: الدولي)?)\b", text)
+            or re.search(r"per capita|ppp|parity|constant|local currency|egp|debt|share|ratio|compare|"
+                         r"للفرد|نصيب|تعادل|ثابت|جنيه|بالعمله|الدين|ديون|مقارنه|عجز|تضخم|قطاع|صادرات|"
+                         r"deficit|inflation|exports|sector|quarter|ربع|\bماليه\b|fiscal|as of|اعتبارا| مقابل | and | vs ", text)
+            or set(numbers(text)) - set(years)):
+        return None
+    # Egyptian Arabic often joins the preposition to the country (e.g. لمصر).
+    countries = set(named_countries(text)) | set(named_countries(re.sub(r"\b[لب](?=[ء-ي])", "", text)))
+    if len(countries) != 1:
+        return None
+    country = countries.pop()
+    if not re.fullmatch("[A-Z]{3}", country):
+        return None
+    growth = bool(re.search(r"growth|نمو", text))
+    if not growth and re.search(r"real gdp|الحقيقي", text):
+        return None
+    return country, years[0], "NGDP_RPCH" if growth else "NGDPD"
+
+
+async def _imf_data(client, path):
+    async with client.stream("GET", IMF_API + path, follow_redirects=False) as response:
+        response.raise_for_status()
+        body = bytearray()
+        async for chunk in response.aiter_bytes():
+            if len(body) + len(chunk) > 512_000:
+                raise ValueError("Oversized IMF response")
+            body.extend(chunk)
+        return json.loads(body)
+
+
+async def imf_projection(client, country, year, series, arabic):
+    """Pair a single WEO observation with its unit and edition. Never transmit chat text."""
+    try:
+        async with timeout(6):
+            metadata, data = await gather(
+                _imf_data(client, "indicators"), _imf_data(client, f"{series}/{country}")
+            )
+        details = metadata["indicators"][series]
+        edition = details["source"]
+        value = data["values"][series][country][year]
+        if (details["dataset"] != "WEO" or details["unit"] != GDP_UNITS[series]
+                or not re.fullmatch(r"World Economic Outlook \([A-Za-z]+ 20\d{2}\)", edition)
+                or type(value) not in (int, float) or not math.isfinite(value)
+                or (series == "NGDPD" and value <= 0)):
+            return None
+    except (TimeoutError, httpx.HTTPError, ValueError, KeyError, TypeError, OverflowError):
+        return None
+    place = geography_label(country, arabic)
+    if series == "NGDPD":
+        text = (f"صندوق النقد الدولي بيتوقع إن الناتج المحلي الإجمالي الاسمي في {place} سنة {year} "
+                f"يوصل لـ {value:,} مليار دولار أمريكي بالأسعار الجارية."
+                if arabic else f"The IMF projects nominal GDP in {place} at US$ {value:,} billion "
+                f"in {year} at current prices.")
+    else:
+        text = (f"توقع صندوق النقد الدولي لنمو الناتج المحلي الإجمالي الحقيقي في {place} سنة {year} "
+                f"هو {value:,}% على أساس سنوي." if arabic else
+                f"The IMF projects {value:,}% annual real GDP growth in {place} in {year}.")
+    record = _records([{
+        "url": IMF_API + f"{series}/{country}", "title": f"IMF · {edition} · {series}",
+        "content": f"{country} · {year} · {series} = {value} · {GDP_UNITS[series]} · {edition}",
+    }])[0]
+    record.update(locator=f"{series} / {country} / {year}", publisher="IMF")
+    return f"{text} {edition}.", record

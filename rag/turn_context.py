@@ -174,6 +174,12 @@ async def resolve_turn(generator, raw: str, previous: list[str], pending: str, *
     if (not explicit and previous and pending == FINANCIAL_GOAL_PROMPT
             and is_financial_input(previous[-1]) and CALCULATION_GOAL.search(reference_text(current))):
         return ResolvedTurn(current, explicit, "followup", (previous[-1],))
+    if (pending and previous and not explicit and len(named_countries(current)) == 2
+            and re.search(r"\b(?:compare|comparison|قارن|مقارنه)\b", reference_text(previous[-1]), re.I)
+            and not re.search(r"\b(?:compare|قارن)\b", current, re.I)
+            and len(current) <= 875 and not current.endswith(("?", "؟"))):
+        prefix = "قارن بين " if arabic else "Compare "
+        return ResolvedTurn(prefix + current, False, "followup", (previous[-1],))
     if not previous and PERIOD_ONLY.fullmatch(dated):
         ask = "عايز تعرف إيه عن الفترة دي؟" if arabic else "What would you like to know about that period?"
         return ResolvedTurn(current, explicit, "clarify", clarification=ask, remember=False)
@@ -213,6 +219,13 @@ async def resolve_turn(generator, raw: str, previous: list[str], pending: str, *
         decision = ContextDecision.model_validate_json(output)
     except (GenerationProblem, ValueError):
         return fallback
+    if pending and previous and decision.action == "clarify" and (
+        normalize_conversation(decision.clarification) == normalize_conversation(pending)
+    ):
+        # Keep the request and the supplied detail together instead of asking the same question in a loop.
+        combined = f"{previous[-1]}\n{current}"
+        if len(combined) <= 900:
+            return ResolvedTurn(combined, explicit, "followup", (previous[-1],))
     if decision.action == "standalone" and decision.parent == 0:
         return fallback if correction else ResolvedTurn(current, explicit)
     if decision.action == "followup" and 0 < decision.parent <= len(previous):
@@ -225,7 +238,7 @@ async def resolve_turn(generator, raw: str, previous: list[str], pending: str, *
             return ResolvedTurn(decision.question, explicit, "followup", (parent,))
     if decision.action == "clarify" and not correction:
         ask = decision.clarification
-        user_questions = {normalize_conversation(item) for item in [*previous, current]}
+        user_questions = {normalize_conversation(item) for item in [*previous, current, pending]}
         if (re.fullmatch(r"[^.!?؟\r\n]+[؟?]", ask) and not wrong_language(ask, arabic)
                 and normalize_conversation(ask) not in user_questions
                 and set(numbers(ask)) <= set(numbers(" ".join([*previous, current])))):

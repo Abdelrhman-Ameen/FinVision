@@ -1,5 +1,6 @@
 """Public search policy, bounded retries and citation merging for the chat graph."""
 
+import re
 from urllib.parse import urldefrag
 
 from langgraph.runtime import Runtime
@@ -17,6 +18,12 @@ from .web_search import (
     public_research_query,
     search_web,
 )
+
+
+def conceptual_question(question):
+    return bool(re.search(
+        r"أسباب|اسباب|الفرق بين|causes of|difference between|what causes", question, re.I
+    ))
 
 
 def with_note(answer: dict, note: str):
@@ -138,7 +145,7 @@ async def approve_search(state: ChatState, runtime: Runtime[Services]):
             mode = "explain"
         elif public_assessment:
             mode = "assessment"
-        elif public_method:
+        elif public_method and not conceptual_question(lookup_question):
             mode = "method"
     search = Search(decision.query, lookup_question, answer_history, mode, missing_public_fact)
     return {"search": search, "local_answer": answer}
@@ -194,6 +201,8 @@ async def search_public(state: ChatState, runtime: Runtime[Services]):
         )
         answer["limitations"] = " ".join(filter(None, (answer["limitations"], note)))
     if not web_records:
+        if not public_context and conceptual_question(search.question) and state.get("research"):
+            return {"web_records": [], "local_answer": answer}
         if public_context:
             return with_note(
                 answer,
@@ -233,7 +242,7 @@ async def verify_web(state: ChatState, runtime: Runtime[Services]):
     mode, lookup_question, answer_history = search.mode, search.question, search.history
     evidence = state["web_records"]
     if not evidence:
-        return {"web_draft": insufficient("")}
+        return retry_or_finish(state, insufficient(""), evidence)
     evidence_request = state["evidence_request"]
     public_context = state["public_context"]
     factual_request = state["factual_request"]
@@ -242,6 +251,13 @@ async def verify_web(state: ChatState, runtime: Runtime[Services]):
     country = state["country"]
     arabic = state["arabic"]
     web_context = {"evidence_mode": mode}
+    if mode == "look_up" and re.search(r"الفرق بين|difference between", lookup_question, re.I):
+        web_context["requested_deliverable"] = (
+            "Explain the difference in meaning, scope and units using cited definitions or observations. "
+            "Use a separate block for each supported concept. Do not subtract unlike indicators. "
+            "For conceptual differences describe units as currency vs percent. Omit magnitudes and "
+            "examples unless requested. Never infer a formula or mechanism not present in the excerpts."
+        )
     if evidence_request and not (public_context or factual_request):
         web_context["evidence_request"] = lookup_question
         if calculation:
@@ -269,7 +285,16 @@ async def verify_web(state: ChatState, runtime: Runtime[Services]):
             lookup=mode in {"look_up", "source_brief"},
         )
 
-    if not checked.blocks and "alternate" not in state and factual_request and state.get("research"):
+    return retry_or_finish(state, checked, evidence)
+
+
+def retry_or_finish(state, checked, evidence):
+    search = state["search"]
+    retry = state["factual_request"] or (
+        not evidence and not state["public_context"] and not state["calculation"]
+        and not state["turn"].explicit_web and conceptual_question(search.question)
+    )
+    if not checked.blocks and "alternate" not in state and retry and state.get("research"):
         alternate = public_research_query(state["research"].search_terms)
         if alternate and alternate.casefold() != search.query.casefold():
             return {"web_draft": checked, "alternate": alternate, "original_records": evidence}

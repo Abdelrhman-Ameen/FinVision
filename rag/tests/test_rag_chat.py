@@ -1038,3 +1038,94 @@ def test_explicit_payment_correction_retains_the_separate_receipt():
     updated = check_cash_correction(reversed_roles, amounts, request)
     assert updated.operands == {"cost":1,"income":2}
     assert "57,000" in execute(updated, amounts, request)[0]
+
+
+def test_opening_budget_keeps_the_subject_and_advances(database):
+    def offline(request):
+        pytest.fail(f"Unexpected request to {request.url.host}")
+
+    client, library = chat_client(database, offline)
+    with closing(connect_readonly(database)) as db:
+        for key in ("retail-lease-outlay", "food-location-demand", "food-standard-cost"):
+            library.by_id[key] = json.loads(db.execute("SELECT payload FROM evidence WHERE id=?", (key,)).fetchone()[0])
+
+    def ask(question, context=None):
+        result = client.post("/api/chat", json={"question": question, **(context or {})})
+        assert result.status_code == 200
+        return result.json()
+
+    with client:
+        opening = "عايز اعمل محل فراخ ومعايا 1000 جنيه"
+        confirm = "ايوه راس المال 1000 جنيه"
+        first = ask(opening)
+        assert first["route"] == "opening_budget" and "1,000" in first["blocks"][0]["text"]
+        second = ask(confirm, first["context_update"])
+        assert second["limitations"] != first["limitations"]
+        assert second["context_update"]["previous_questions"] == [opening]
+        third = ask("ايوه", second["context_update"])
+        assert "المورد" in third["limitations"]
+        assert "250 جنيه" in ask("٧٥٠ جنيه", third["context_update"])["blocks"][0]["text"]
+        negative = ask("لا", first["context_update"])
+        assert "مقدم" in negative["limitations"]
+        assert "أكبر" in ask("١٢٠٠", negative["context_update"])["blocks"][0]["text"]
+        legacy = {"previous_questions": [opening], "pending_clarification": "هل تقصد أن رأس المال المتاح لك هو 1000 جنيه؟"}
+        changed = ask("قصدي رأس المال 2000 جنيه", legacy)
+        assert "2,000" in changed["blocks"][0]["text"]
+        assert "1000" not in changed["context_update"]["previous_questions"][-1]
+        legacy["previous_questions"].append(confirm)
+        assert ask("ايوه", legacy)["route"] == "opening_budget"
+
+
+@pytest.mark.parametrize("growth", [True, False])
+def test_imf_projection_reads_the_exact_series_and_country(database, growth):
+    requests = []
+    series = "NGDP_RPCH" if growth else "NGDPD"
+    unit = "Annual percent change" if growth else "Billions of U.S. dollars"
+
+    def provider(request):
+        assert request.url.host == "www.imf.org" and request.method == "GET"
+        assert not request.url.query and "authorization" not in request.headers
+        requests.append(request.url.path)
+        if request.url.path.endswith("/indicators"):
+            return httpx.Response(200, json={"indicators": {series: {
+                "source": "World Economic Outlook (April 2026)", "unit": unit, "dataset": "WEO",
+            }}})
+        assert request.url.path.endswith(f"/{series}/EGY")
+        return httpx.Response(200, json={"values": {series: {
+            "EGY": {"2091": 2.75, "2090": 143}, "TUN": {"2091": 123},
+        }}})
+
+    app = create_app(settings=Settings(provider="ollama", model="qwen3.5:9b", web_search="exa"), retriever=TestLibrary(database),
+                     transport=httpx.MockTransport(provider))
+    with TestClient(app, base_url="http://localhost") as client:
+        question = ("توقع صندوق النقد الدولي لنمو الناتج المحلي لمصر ٢٠٩١" if growth else
+                    "بس محتاج اعرف الناتج المحلي لمصر المتوقع 2091 هيبقي كام بناء علي اخر اقرار من صندوق النقد الدولي")
+        result = client.post("/api/chat", json={"question": question}).json()
+        assert len(requests) == 2
+        assert result["web_search"] == {"provider": "imf", "status": "answered"}
+        assert result["sources"][0]["url"].endswith(f"/{series}/EGY")
+        text = result["blocks"][0]["text"]
+        assert ("2.75%" if growth else "2.75 مليار دولار") in text
+        assert "April 2026" in text and "2091" in text
+
+
+def test_imf_does_not_substitute_other_metrics_or_expose_private_data():
+    from rag.web_search import imf_gdp_request
+
+    for query in ("IMF GDP per capita Egypt 2091", "IMF debt to GDP Egypt 2091",
+                  "IMF GDP Egypt 2091 and 2092", "IMF GDP Egypt 2091 my company sales",
+                  "IMF Egypt GDP in 2019", "IMF GDP forecast 2091", "IMF GDP growth 2091 Egypt Tunisia",
+                  "صندوق النقد توقع الناتج المحلي لمصر سنة ٢٠٩١ بالجنيه"):
+        assert imf_gdp_request(query) is None
+
+
+def test_exa_dates_survive_sse_and_invalid_dates_are_not_presented():
+    from rag.web_search import _exa_results, _records
+
+    text = ("Title: Test\r\nURL: https://example.org/report\r\nPublished: 2024-10-28T23:00:00-05:00\r\n"
+            "Highlights: Report excerpt")
+    message = {"id": 1, "result": {"content": [{"type": "text", "text": text}]}}
+    items = _exa_results("data: " + json.dumps(message) + "\n\n", "text/event-stream")
+    assert _records(items)[0]["published"] == "2024-10-28"
+    items[0]["published"] = "2024-02-31"
+    assert _records(items)[0]["published"] is None
