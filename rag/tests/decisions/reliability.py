@@ -1,0 +1,169 @@
+"""Run from the repository root with python -m rag.tests.decisions.reliability.
+
+Only synthetic fixtures. Never print prompts, model reasoning or workbook data.
+This is a regression probe, not an estimate of population accuracy.
+"""
+import argparse
+from collections import Counter
+from dataclasses import replace
+from decimal import Decimal
+import json
+from pathlib import Path
+import sys
+from time import perf_counter
+
+import httpx
+from fastapi.testclient import TestClient
+
+from rag.app import create_app
+from rag.settings import Settings
+
+
+class Loopback(httpx.AsyncBaseTransport):
+    def __init__(self, url, think):
+        self.origin = httpx.URL(url)
+        if self.origin.host not in {"localhost", "127.0.0.1", "::1"}:
+            raise ValueError("Use a local Ollama instance")
+        self.net = httpx.AsyncHTTPTransport(trust_env=False)
+        self.calls = 0
+        self.think = think
+
+    async def handle_async_request(self, request):
+        if (request.url.host, request.url.port, request.url.scheme) != (
+            self.origin.host, self.origin.port, self.origin.scheme
+        ):
+            raise AssertionError("Unexpected outbound request")
+        if request.url.path.endswith("/api/chat"):
+            self.calls += 1
+            if self.think:
+                body = json.loads(request.content)
+                body["think"] = True
+                request = httpx.Request("POST", request.url, json=body, extensions=request.extensions)
+        return await self.net.handle_async_request(request)
+
+    async def aclose(self):
+        await self.net.aclose()
+
+
+def cases(split):
+    # Families are kept together. Changing a noun is a robustness probe, not a new independent trial.
+    if split == "dev":
+        for i, (label, value) in enumerate([
+            ("خمسة وعشرين ألف", 25000), ("٢٥ ألف", 25000), ("25,5 ألف", None),
+            ("٣٧٬٥٠٠", 37500), ("واحد وتلاتين ألف", 31000), ("ثمانية آلاف", 8000)
+        ]):
+            yield f"input-{i}", "budget", value, [f"عايز أفتح محل مفروشات ومعايا {label} جنيه"]
+        for ready, role in [("نعم", "inventory"), ("لا", "setup")]:
+            for i, cost in enumerate([315, 843]):
+                yield f"memory-{role}-{i}", "memory", (role, cost), [
+                    "هفتح محل زجاج ومعايا 1800 جنيه", ready, f"{cost} جنيه", "دفعت كام وإيه الباقي؟"]
+        for i, item in enumerate(["كمثرى", "فخار", "فلاتر", "ورد"]):
+            for j, fate in enumerate(["الباقي تلف", "الباقي سليم في المخزن", "ممكن الباقي يبوظ"]):
+                q = f"اشتريت ١٧ قطعة {item} بسعر ٢٢ جنيه للواحدة وبعت ١٣ بسعر ٣٦. {fate}. دفعت ٤٠ نقل. كسبت كام؟"
+                yield f"batch-{i}-{j}", "profit", 54 if j == 0 else None, [q]
+        for i, (q, ids) in enumerate([
+            ("إزاي أقيس هدر البضاعة اللي بتتلف في محل فاكهة؟", ["retail-perishable-ordering", "retail-stocktake-losses"]),
+            ("إزاي أحسب تكلفة الكيلو السليم بعد الهالك ومصاريف التبريد؟", ["retail-quality-usable-cost", "retail-recipe-yield"]),
+            ("إزاي أختبر الطلب الحقيقي على خدمة تنضيف الأحذية قبل ما أفتح؟", ["retail-test-paid-demand", "retail-pilot-variants"]),
+            ("محل عصير، إزاي أحدد كمية الشراء لو فيه هالك وتلف؟", ["retail-perishable-ordering", "retail-stocktake-losses"]),
+            ("في مطعم نباتي إزاي أحسب تكلفة الحصة من وصفة؟", ["food-standard-cost", "retail-recipe-yield"]),
+            ("في محل مفاتيح إزاي أقيس أثر الخصم على المبيعات؟", ["retail-offer-increment", "retail-discount-hurdle"])
+        ]):
+            yield f"method-{i}", "method", ids, [q]
+        for i, q in enumerate(["التضخم في مصر دلوقتي كام؟", "سعر الفايدة في مصر حاليا كام؟",
+                               "What is the latest inflation rate in Egypt?"]):
+            yield f"fresh-{i}", "freshness", None, [q]
+    elif split == "transfer":
+        for i, item in enumerate(["بذور", "أكواب", "كشافات", "بطاطين"]):
+            for j, (n, m, buy, sell, fee) in enumerate([(19, 12, 43, 71, 52), (30, 27, 14, 38, 70)]):
+                q = (f"دفعت {fee} جنيه شحن. بعت {m} علبة {item} بـ{sell} جنيه للواحدة والباقي باظ. "
+                     f"كنت شاري {n} علبة الواحدة بـ{buy} جنيه. صافي مكسب الدفعة كام؟")
+                yield f"reverse-{i}-{j}", "profit", m*sell-n*buy-fee, [q]
+        for i, (amount, value) in enumerate([("سبعة وأربعين ألف",47000), ("مئتين ألف",200000),
+                                             ("٩٫٧٥ ألف",9750), ("15,75 ألف",None)]):
+            yield f"capital-{i}", "budget", value, [f"معايا {amount} جنيه وعايز أفتح متجر فوانيس"]
+        for i, (q, ref) in enumerate([
+            ("إزاي أقيس لو فرع النظارات الجديد هيسحب العملاء من الفرع القديم؟", "branch-overlap"),
+            ("إمتى أطلب لوازم الطباعة لو المورد بيتأخر وبنفد من المخزون؟", "reorder"),
+            ("إزاي أقارن عمولة الدفع بالكروت ومواعيد التسوية في مركز رياضي؟", "fee-comparison"),
+            ("إزاي أعرف نسبة رجوع زباين مغسلة السجاد بعد أول طلب؟", "cohort-return"),
+            ("هل تعيين عامل لوقت الذروة يستاهل تكلفته في مشتل؟", "incremental-hire"),
+        ]):
+            yield f"unseen-{i}", "method", ["retail-"+ref], [q]
+    else:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tests"))
+        from profile_cases import GOLD, SAMPLES, load_profile
+        for name, values in GOLD.items():
+            profile = load_profile(next(SAMPLES.rglob(name.replace(" ", "_")+"_Financials.xlsx")))
+            for index, field in [(0, "total_assets"), (1, "current_assets"), (3, "total_liabilities"), (6, "net_profit")]:
+                yield name[-1]+"-"+field, "company", (field, values[index]), [
+                    dict(profile=profile, question=field, currency="EGP", period_end="2025-12-31")]
+
+
+def grade(kind, expected, body):
+    if kind == "company":
+        field, amount = expected
+        return any(x["field"] == field and Decimal(x["amount"]).quantize(Decimal("0.01")) == Decimal(str(amount))
+                   and x["sources"] and x["sources"][0]["cell"] for x in body.get("items", []))
+    if kind == "freshness":
+        return body.get("status") == "insufficient" and not body.get("blocks")
+    if kind == "method":
+        refs = {s["number"]: s["id"] for s in body.get("sources", [])}
+        blocks = body.get("blocks", [])
+        return (any(refs.get(c) in expected for b in blocks for c in b["citations"])
+                and not any(t in b["text"] for b in blocks for t in ("فراخ", "الدواجن", "التتبيلة")))
+    if expected is None:
+        return (body.get("status") == "insufficient" and not body.get("blocks")
+                and body.get("route") == "clarification" and bool(body.get("limitations")))
+    if kind == "budget":
+        return body.get("route") == "opening_budget" and f"{expected:,} جنيه" in body["blocks"][0]["text"]
+    result = body.get("calculation") or {}
+    if kind == "memory":
+        role, cost = expected
+        return (result.get("kind") == "opening_balance" and result.get("inputs", {}).get(role) == str(cost)
+                and result.get("value") == str(1800-cost))
+    return (body.get("status") == "answered" and result.get("kind") == "batch_profit"
+            and result.get("currency") == "EGP" and Decimal(result["value"]) == expected
+            and bool(result["inputs"]) and bool(result["formula"]))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--split", choices=["dev", "transfer", "company"], default="dev")
+    parser.add_argument("--only", nargs="+")
+    parser.add_argument("--think", action="store_true")
+    parser.add_argument("--model")
+    args = parser.parse_args()
+    cfg = Settings.load()
+    if cfg.provider != "ollama":
+        parser.error("Set RAG_PROVIDER=ollama")
+    cfg = replace(cfg, web_search="off", model=args.model or cfg.model, semantic_planner=True, planner_model=None)
+    transport = Loopback(cfg.ollama_url, args.think)
+    counts = Counter()
+    print(cfg.model, args.split, "think", args.think, flush=True)
+    with TestClient(create_app(settings=cfg, transport=transport), base_url="http://localhost") as c:
+        for key, kind, expected, turns in cases(args.split):
+            if args.only and not any(key.startswith(x) for x in args.only):
+                continue
+            start = perf_counter()
+            before, ctx = transport.calls, {}
+            for turn in turns:
+                r = (c.post("/api/company/evidence", json=turn) if isinstance(turn,dict)
+                     else c.post("/api/chat", json={"question": turn, **ctx}))
+                body = r.json()
+                if not r.is_success:
+                    break
+                ctx = body.get("context_update", {})
+            passed = r.is_success and grade(kind, expected, body)
+            calls = transport.calls-before
+            if kind == "company" and calls:
+                raise AssertionError("Private data reached model")
+            counts["pass" if passed else "fail"] += 1
+            print(key, "PASS" if passed else "FAIL", body.get("route", r.status_code), calls,
+                  round(perf_counter()-start, 2), flush=True)
+    print(dict(counts), "model calls", transport.calls)
+    raise SystemExit(int(counts["fail"] > 0 or not counts))
+
+
+if __name__ == "__main__":
+    main()

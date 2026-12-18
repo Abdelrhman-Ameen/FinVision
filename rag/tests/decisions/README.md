@@ -7,7 +7,11 @@ Run each set against the same server and index snapshot.
     python benchmark.py results.jsonl --port 8011 --cases confirmation.txt
     python score.py results.jsonl
 
-The runner creates a fresh output file and records the complete response. The scorer checks the requested route. For calculations it checks the displayed result before the formula. For focused evidence it checks the expected topic and the presence of a source. These checks do not verify each claim or the practical quality of prose.
+The legacy runner stores the full synthetic response. The scorer reports untyped math as `unverified`, even when the expected number appears in the text. A `reference_hit` only checks an expected cited ID.
+
+## Local regression probe
+
+From the repository root, run `python -m rag.tests.decisions.reliability --split dev`, then `--split company` and finally `--split transfer`. The 31 development cases, 12 workbook checks and 17 transfer probes form related groups. Report each family separately. Reserve transfer for a frozen build and retire it as a blind set after inspection. Use `--only batch-0` to select prefixes and `--think` for an optional local reasoning comparison. Exit status is nonzero on any miss. A zero-call row did not exercise Qwen. The company check compares EGP to two decimal places and requires source cells. Methods check reference coverage and obvious sector contamination only. Review the actual reasoning separately. Never present this as population accuracy.
 
 - holdout.txt has the 50 first-run questions used for comparison and subsequent debugging.
 - confirmation.txt covers 30 extra questions, including discounts, quote comparison, limits and general evidence.
