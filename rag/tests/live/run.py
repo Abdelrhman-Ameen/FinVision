@@ -36,6 +36,7 @@ def main():
                 code, result = exc.code, json.load(exc)
             except OSError as exc:
                 code, result = None, {"error": str(exc)}
+            result.pop("feedback", None)  # Never persist a report or withdrawal capability.
             entry = dict(id=index, group=group, **payload, http=code, seconds=round(perf_counter()-start, 2), result=result)
             print(json.dumps(entry, ensure_ascii=False), file=log)
             print(index, code, result.get("route"), entry["seconds"], flush=True)

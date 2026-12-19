@@ -1,0 +1,106 @@
+{
+  "ae-taaleem-school-results-fy2024": {
+    "publisher": "Taaleem",
+    "published": "2024-10-03",
+    "url": "https://www.taaleem.ae/wp-content/uploads/2024/10/Taaleem-Earnings-Release-FY-2023-24.pdf",
+    "sha256": "7843fd0389282a7b0382afee970516e35a02f11174cfb774cec46dffe0ad918b",
+    "tables": [
+      {
+        "page": 4,
+        "index": 0,
+        "heading": "Premium schools",
+        "ar": "المدارس المميزة",
+        "headers": 1,
+        "grid_sha256": "2c8fb264121a80e6f1c8705c93f2dfd2bb50edbb4c4124d1c2f81f08bff0c1a6"
+      },
+      {
+        "page": 5,
+        "index": 0,
+        "heading": "Government partnerships",
+        "ar": "الشراكات الحكومية",
+        "headers": 1,
+        "grid_sha256": "eaf8b520798b2e172d702a8bc963e31347b28030177486285d2f95cc605462bd"
+      },
+      {
+        "page": 5,
+        "index": 1,
+        "heading": "Consolidated performance",
+        "ar": "الأداء المجمع",
+        "headers": 1,
+        "grid_sha256": "a7c689df11c9b7d7b21a6586897dddb7b9111651bf290612eef8086d9eaa6379"
+      },
+      {
+        "page": 5,
+        "index": 2,
+        "heading": "Revenues",
+        "ar": "الإيرادات",
+        "headers": 1,
+        "grid_sha256": "ab456cc541c349c55e5392a73e8bb1051e4a74c6378e0a45fab5d0580e2b6c34"
+      }
+    ]
+  },
+  "eg-cira-school-results-fy2025": {
+    "publisher": "CIRA",
+    "published": "2025-11-17",
+    "url": "https://irfiles.technologyverse.com/cira/erfy25.pdf",
+    "sha256": "98d05934c3dff3551a79b73d99b742f77e0d0bf67edbb6f0ced642c8e0f43cc2",
+    "tables": [
+      {
+        "page": 4,
+        "index": 0,
+        "heading": "K-12 operations",
+        "ar": "تشغيل المدارس",
+        "headers": 1,
+        "grid_sha256": "81aeaae076dcf3ae24e72722d5c46f6e6d6ea8dc86633e8d13d67d4946cd33de"
+      },
+      {
+        "page": 4,
+        "index": 1,
+        "heading": "Audited financial results",
+        "ar": "النتائج المدققة",
+        "headers": 2,
+        "grid_sha256": "25da68a4d44df26b60b1580f8ee718e8f433b281fb76d46ccc85f722e7c5f6fa"
+      },
+      {
+        "page": 4,
+        "index": 2,
+        "heading": "Weighted segmentation adjustment",
+        "ar": "التوزيع المرجح",
+        "headers": 2,
+        "grid_sha256": "0d08e68401186de36f64d14c7214b7ecac538f7b8fd5ed05ee5ecf60688ff774"
+      }
+    ]
+  },
+  "eg-mped-sector-gva-fy2025": {
+    "publisher": "MPED",
+    "published": "2025",
+    "url": "https://mped.gov.eg/adminpanel/sharedFiles/%5BGDP_Note_Q4_FY24-25%5D_English_version_-_30_Sept._f39.pdf",
+    "sha256": "1f8bffa36789e2d68a7f3ddd6c7a447e4212dd083309043ecb14941a5d23a0b4",
+    "tables": [
+      {
+        "page": 17,
+        "index": 0,
+        "heading": "GDP at factor cost at current prices",
+        "ar": "الناتج بتكلفة عوامل الإنتاج بالأسعار الجارية",
+        "headers": 1,
+        "grid_sha256": "a326f16eb8235cf4b94a94a9fc71deaa467796a030cfd01d5714942aef57c9f8"
+      }
+    ]
+  },
+  "eg-mped-sector-gva-fy2026": {
+    "publisher": "MPED",
+    "published": "2026",
+    "url": "https://mped.gov.eg/AdminPanel/sharedFiles/GDP_Note_Q4_25-26_English_version_92d.pdf",
+    "sha256": "f4ed8cbc89e5427f0b5fe4ab00603fbbdad06921095601d60ae94dbd142a70d5",
+    "tables": [
+      {
+        "page": 15,
+        "index": 0,
+        "heading": "GDP at factor cost at current prices",
+        "ar": "الناتج بتكلفة عوامل الإنتاج بالأسعار الجارية",
+        "headers": 1,
+        "grid_sha256": "57dfcf30cf8896cda9326ad3f5a7cb1a73487fa5fa7656d5879750b46403ead5"
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+# Optional offline extractor. Install outside the chat environment.
+docling==2.159.1
+docling-core==2.110.0
+docling-parse==7.29.1
+docling-ibm-models==4.0.6

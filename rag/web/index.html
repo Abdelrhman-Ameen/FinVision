@@ -68,6 +68,15 @@
         <div id="messages" aria-live="polite" aria-relevant="additions text"></div>
       </div>
       <form id="ask" class="composer">
+        <div class="company-controls">
+          <label class="company-picker">ربط ملف شركة
+            <input id="profile-file" type="file" class="sr-only" accept=".json,application/json">
+          </label>
+          <span id="profile-note" role="status">ملف JSON مُراجع من مستورد FinVision</span>
+          <select id="profile-period" hidden aria-label="فترة بيانات الشركة"></select>
+          <label id="policy-option" hidden><input id="include-policy" type="checkbox"> أضف بيان الفائدة من الويب بسؤال عام ثابت</label>
+          <button type="button" id="profile-remove" hidden>فصل الملف</button>
+        </div>
         <div class="composer-box">
           <label for="question" class="sr-only">سؤالك</label>
           <textarea id="question" rows="2" maxlength="900" dir="auto" placeholder="اكتب سؤالك…" required></textarea>
@@ -77,7 +86,7 @@
           </div>
         </div>
         <div class="composer-note">
-          <span>خلي سؤالك من غير بيانات مالية أو شخصية خاصة.</span>
+          <span id="privacy-note">خلي سؤالك من غير بيانات مالية أو شخصية خاصة.</span>
           <span class="keys"><kbd>Shift</kbd> + <kbd>Enter</kbd> لسطر جديد</span>
         </div>
       </form>

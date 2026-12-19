@@ -2,7 +2,50 @@
 
 import pytest
 
-from rag.planner import Plan, collect_amounts, execute
+from rag.planner import Plan, collect_amounts, execute, explicit_sum
+
+
+@pytest.mark.parametrize(("question", "expected", "unit"), [
+    ("خمسة الاف + 4k +10", "9010", ""),
+    ("10+ 4K + خمسة آلاف", "9010", ""),
+    ("خمسة آلاف زائد ٤k زائد عشرة", "9010", ""),
+    ("احسبلي ١٫٢٥k + ٧٥٠ + عشرة كام؟", "2010.00", ""),
+    ("احسب سبعتلاف وخمسمية + ٣٠٠ + ٢٠٠ جنيه", "8000", "جنيه"),
+    ("تلاتة وسبعين ألف + ١٬٠٠٠ + مية وخمسين ألف", "224000", ""),
+    ("٤ + ٤ + ٤ + ٤ + ٤ = ؟", "20", ""),
+    ("خمسة آلاف ونص + ١٠", "5510.0", ""),
+    ("ألف وخمسمية + ميتين", "1700", ""),
+    ("Calculate $1.25k plus USD 300 plus 20.75.", "1570.75", "USD"),
+    ("0.001+0.002", "0.003", ""),
+    ("-50 + 20 + 30", "0", ""),
+    ("+".join(["1"] * 32), "32", ""),
+])
+def test_complete_sums_preserve_every_operand(question, expected, unit):
+    receipt, answer = explicit_sum(question)
+    assert receipt["value"] == expected
+    assert receipt["unit"] == unit
+    assert receipt["formula"] in answer
+    assert receipt["inputs"].keys() == receipt["spans"].keys()
+    if expected == "0.003":
+        assert "0.003" in answer
+
+
+@pytest.mark.parametrize("question", [
+    "500 جنيه + 2 USD + 7", "$12 EGP + 30", "100 + 20%", "10 + + 20", "50 +",
+    "500 جنيه + 7 أقساط", "5 + 3 months", "20 يوميا + 40 شهريا",
+    "١,٥ + ٢", "1 + 55555555555555555555", "+".join(["1"] * 33),
+])
+def test_unsafe_sums_cannot_produce_verified_receipts(question):
+    receipt, clarification = explicit_sum(question)
+    assert receipt is None and clarification
+
+
+@pytest.mark.parametrize("question", [
+    "تكلفة ١٠ + ٢٠، أبيع بكام؟", "10 + 20? What is inflation?", "100 + 20 = 150",
+    "5 + 3 * 8", "4k 10 30", "C++ training",
+])
+def test_sum_does_not_consume_other_intents(question):
+    assert explicit_sum(question) is None
 
 
 @pytest.mark.parametrize(("question", "operation", "operands", "message"), [

@@ -60,6 +60,21 @@ def chat_client(database, handler, key="unit-test-key", empty=False):
     return TestClient(application, base_url="http://localhost"), library
 
 
+def test_cpu_sum_under_model_pressure_and_local_window(database):
+    from time import monotonic
+    from unittest.mock import Mock
+    client, _ = chat_client(database, lambda *_: pytest.fail("CPU path should not call the model"))
+    with client:
+        client.app.state.capacity = Mock(locked=lambda: True)
+        request = {"question": "٨ + ١٧", "session": ""}
+        response = client.post("/api/chat", json=request)
+        assert response.json()["calculation"]["value"] == "25"
+        assert client.post("/api/chat", json={"question": "Explain my next sales plan"}).status_code == 429
+        client.app.state.chat_window.extend([monotonic()] * 120)
+        busy = client.post("/api/chat", json=request)
+        assert busy.status_code == 429 and int(busy.headers["retry-after"]) > 0
+
+
 def test_end_to_end_chat_has_numbered_trusted_sources_and_no_key_in_content(database):
     sent = []
 
@@ -302,11 +317,10 @@ def test_egypt_october_cpi_uses_the_dated_local_source(database):
 def test_in_progress_cpi_month_reuses_last_published_observation(database, monkeypatch):
     from datetime import date
 
-    import rag.app as webapp
     from rag.indicators import egypt_cpi_snapshot_cutoff
 
     today = date(2026, 11, 28)
-    monkeypatch.setattr(webapp, "egypt_cpi_snapshot_cutoff",
+    monkeypatch.setattr("rag.workflow.egypt_cpi_snapshot_cutoff",
                         lambda q, c: egypt_cpi_snapshot_cutoff(q, c, today=today))
     library = TestLibrary(database)
     with closing(connect_readonly(database)) as db:
@@ -367,7 +381,7 @@ def test_egyptian_chicken_shop_profit_question_returns_operating_steps_when_mode
         response = client.post("/api/chat", json={"question": question}).json()
     assert response["status"] == "partial"
     assert "هامش" in response["blocks"][0]["text"]
-    assert "0.27 نقطة مئوية" in response["blocks"][2]["text"]
+    assert "0.27" not in str(response["blocks"]) and "الدواجن" not in str(response["blocks"])
     assert {source["id"] for source in response["sources"]} == set(anchors)
 
 
@@ -468,13 +482,12 @@ def test_market_assessment_keeps_sector_and_geography_tied_to_sources(database):
 
 def test_chat_processing_deadline_has_a_retryable_response(database, monkeypatch):
     import asyncio
-    import rag.app as webapp
 
     async def slow_context(*args, **kwargs):
         await asyncio.sleep(60)
 
-    monkeypatch.setattr(webapp, "CHAT_DEADLINE", 0.01)
-    monkeypatch.setattr(webapp, "resolve_turn", slow_context)
+    monkeypatch.setattr("rag.app.CHAT_DEADLINE", 0.01)
+    monkeypatch.setattr("rag.workflow.resolve_turn", slow_context)
     client, _ = chat_client(database, lambda _: pytest.fail("Unexpected provider call"))
     with client:
         response = client.post("/api/chat", json={"question": "What should I measure here?"})
@@ -606,7 +619,7 @@ def test_web_is_a_public_evidence_fallback(database, question, scenario, route, 
         payload = json.loads(request.content)
         if request.url.host == "mcp.exa.ai":
             outbound.append(payload)
-            assert payload["params"]["arguments"]["query"] == search_query
+            assert payload["params"]["arguments"]["query"] == "Egypt world bank market study official release 2025"
             assert payload["params"]["name"] == "web_search_exa"
             if scenario == "blocked":
                 return httpx.Response(429)
@@ -699,7 +712,10 @@ def test_currency_range_uses_the_supplied_rate_without_retrieval(database, inlin
     assert result["sources"] == [] and library.queries == []
 
 
-def test_public_search_uses_only_the_official_topic_in_a_mixed_financing_request(database):
+@pytest.mark.parametrize("age", [1, 120])
+def test_public_search_uses_only_the_official_topic_in_a_mixed_financing_request(database, age):
+    from datetime import date, timedelta
+    day = date.today() - timedelta(days=age)
     private_text = "مشروعي الطحان ورقم الطلب CLIENT-R5 ومبلغ التمويل 7854321 جنيه"
     question = f"هل اجتماع البنك المركزي الأخير يأثر على {private_text}؟"
     outbound = []
@@ -708,23 +724,13 @@ def test_public_search_uses_only_the_official_topic_in_a_mixed_financing_request
         payload = json.loads(request.content)
         if request.url.host == "mcp.exa.ai":
             outbound.append(payload["params"]["arguments"]["query"])
-            response = "Title: MPC statement\nURL: https://cbe.org.eg/statement\nPublished: 2026-10-29\n" \
-                "Highlights:\nIn its meeting on 29 October 2026, the central bank raised rates by 100 bps. "
-            response += "Its overnight lending rate is 21.00 percent."
+            response = (f"Title: MPC Press Release {day:%d %B %Y}\nURL: https://cbe.org.eg/statement\n"
+                        f"Published: {day.isoformat()}\nHighlights:\nThe MPC decided to raise key policy rates by 100 bps. "
+                        "The overnight deposit rate, overnight lending rate, and the rate of the main operation "
+                        "were raised to 20 percent, 21 percent, and 20.5 percent, respectively.")
             return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1,
                                               "result": {"content": [{"type": "text", "text": response}]}})
-        properties = payload["format"]["properties"]
-        if "supported_blocks" in properties:
-            result = {"supported_blocks": [1]}
-        elif "blocks" in properties:
-            assert "CLIENT-R5" not in str(payload)
-            result = {"status": "answered", "limitations": "", "blocks": [
-                {"text": "رفع البنك المركزي الفائدة 100 نقطة أساس في 29 أكتوبر 2026، وسعر الإقراض 21%.", "citations": [1]},
-            ]}
-        else:
-            pytest.fail("The allowlisted public query should not need a model rewrite")
-        return httpx.Response(200, json={"done": True, "done_reason": "stop",
-                                         "message": {"content": json.dumps(result)}})
+        pytest.fail("Unverified releases must not reach the generator")
 
     settings = Settings(provider="ollama", model="qwen3.5:9b", web_search="exa")
     app = create_app(settings=settings, retriever=TestLibrary(database, empty=True),
@@ -738,9 +744,13 @@ def test_public_search_uses_only_the_official_topic_in_a_mixed_financing_request
         "site:cbe.org.eg Central Bank of Egypt latest Monetary Policy Committee decision MPC press release overnight lending rate",
     ]
     answer = response.json()
+    if age > 65:
+        assert not answer["sources"] and not answer["blocks"]
+        assert answer["web_search"]["status"] == "not_found"
+        return
     assert answer["route"] == "web_search"
     assert answer["sources"][0]["url"] == "https://cbe.org.eg/statement"
-    assert "21%" in answer["blocks"][0]["text"]
+    assert "21٪" in answer["blocks"][0]["text"]
     assert "ثابت ولا متغير" in answer["limitations"]
 
 
@@ -750,7 +760,6 @@ def test_ollama_rejects_nonlocal_endpoints():
 
 
 def test_public_web_fallback_can_complete_a_partial_local_answer(database, monkeypatch):
-    import rag.app as webapp
     from rag.planner import ResearchQuery
 
     async def route(*args):
@@ -760,8 +769,8 @@ def test_public_web_fallback_can_complete_a_partial_local_answer(database, monke
         return ResearchQuery(deliverable="fact", request="Identify the experiment and bulletin release.",
                              missing_detail="", clarification="", search_terms="experiment bulletin")
 
-    monkeypatch.setattr(webapp, "route_turn", route)
-    monkeypatch.setattr(webapp, "plan_research", research)
+    monkeypatch.setattr("rag.workflow.route_turn", route)
+    monkeypatch.setattr("rag.workflow.plan_research", research)
     searched = False
 
     def provider(request):
@@ -950,6 +959,34 @@ def test_expansion_from_users_figures_and_followup(database):
         assert not library.queries
 
 
+def test_explicit_sum_ignores_history_and_never_calls_a_provider(database):
+    def unexpected(request):
+        pytest.fail("Explicit sums must stay local")
+
+    client, library = chat_client(database, unexpected)
+    with client:
+        response = client.post("/api/chat", json={
+            "question": "خمسة الاف + 4k +10",
+            "previous_questions": ["ميزانيتي 100000 جنيه"],
+            "pending_clarification": "أنهي مبلغ؟",
+        }, headers={"Accept": CHAT_EVENTS})
+        events = [json.loads(line) for line in response.text.splitlines()]
+        assert len(events) == 1 and events[0]["type"] == "result"
+        data = events[0]["data"]
+        assert data["block_types"] == ["verified_calculation"]
+        assert data["route"] == "calculation" and data["status"] == "answered"
+        assert "9,010" in data["blocks"][0]["text"]
+        receipt = data["calculation"]
+        assert receipt["formula"] == "5,000 + 4,000 + 10"
+        assert list(receipt["spans"].values()) == ["خمسة الاف", "4k", "10"]
+        assert list(receipt["inputs"].values()) == ["5000", "4000", "10"]
+        assert not data["context_update"]["pending_clarification"]
+        invalid = client.post("/api/chat", json={"question": "4k USD + 10 جنيه + 7"}).json()
+        assert invalid["route"] == "clarification"
+        assert "calculation" not in invalid and "verified_calculation" not in invalid["block_types"]
+        assert not library.queries
+
+
 def test_semantic_calculation_uses_verified_operands_and_bypasses_search(database):
     requests = []
     def provider(request):
@@ -1000,12 +1037,6 @@ def test_mixed_reply_keeps_calculation_when_generator_fails(database):
                     "facet":"cash","operation":"surplus","issue":"none"}
         elif len(calls) == 2:
             plan = {"readback":"Receipts followed by expenses.", "requested":True,"roles":["income","cost"]}
-        elif len(calls) == 3:
-            plan = {"interpretation":"Discuss collection methods.", "intent":"research",
-                    "facet":"cash","operation":"none","issue":"none"}
-        elif len(calls) == 4:
-            plan = {"deliverable":"method","request":"How to organize collections.","missing_detail":"",
-                    "clarification":"","search_terms":"cash collection methods"}
         else:
             return httpx.Response(500)
         return httpx.Response(200, json={"done":True,"done_reason":"stop","message":{"content":json.dumps(plan)}})
@@ -1017,6 +1048,7 @@ def test_mixed_reply_keeps_calculation_when_generator_fails(database):
         body = client.post("/api/chat",json={"question":"جمعت ٦٣ ألف ودفعت ٥٧ ألف. كام الباقي وإزاي أرتّب التحصيل؟"}).json()
     assert body["route"] == "calculation_and_retrieval" and body["status"] == "partial"
     assert "6,000" in body["blocks"][0]["text"] and body["blocks"][0]["citations"] == []
+    assert len(calls) == 3
     assert body["sources"] == [] and "blocks" in calls[-1]["format"]["properties"]
 
 
@@ -1041,3 +1073,127 @@ def test_explicit_payment_correction_retains_the_separate_receipt():
     updated = check_cash_correction(reversed_roles, amounts, request)
     assert updated.operands == {"cost":1,"income":2}
     assert "57,000" in execute(updated, amounts, request)[0]
+
+
+def test_currency_pending_session_needs_no_evidence_or_external_requests(database):
+    client, library = chat_client(database, lambda _: pytest.fail("Expected local advice"), empty=True)
+    library.by_id.clear()
+    with client:
+        session = ""
+
+        def ask(question):
+            nonlocal session
+            response = client.post("/api/chat", json={"question": question, "session": session})
+            assert response.status_code == 200
+            data = response.json()
+            session = data["context_update"]["session"]
+            assert not data["sources"] and "web_search" not in data
+            return data
+
+        first = ask("معايا 5 الاف وعايز افتح محل سمك")
+        second = ask("هل الرقم ده اصلا يكفي؟")
+        for data in (first, second):
+            assert data["route"] == "opening_budget" and data["status"] == "partial"
+            assert "عملة" in data["limitations"] and data["block_types"] == ["guidance"]
+            assert "5,000" in data["blocks"][0]["text"] and "جنيه" not in str(data["blocks"])
+            assert "calculation" not in data
+        assert first["blocks"] != second["blocks"]
+        updated = ask("قصدي ٧ تلاف")
+        assert "7,000" in str(updated["blocks"]) and "5,000" not in str(updated["blocks"])
+        assert "7,000 دولار" in str(ask("دولار")["blocks"])
+        assert "مقدم" in ask("لا")["limitations"]
+        assert "مقدم" in ask("طب ده كفاية؟")["limitations"]
+        assert ask("٢٠٠٠")["calculation"]["value"] == "5000"
+        assert "5,000 دولار" in str(ask("فاضل كام؟")["blocks"])
+        assert not library.queries
+
+
+def test_opening_budget_keeps_the_subject_and_advances(database):
+    def offline(request):
+        pytest.fail(f"Unexpected request to {request.url.host}")
+
+    client, library = chat_client(database, offline)
+    with closing(connect_readonly(database)) as db:
+        for key in ("retail-lease-outlay", "food-location-demand", "food-standard-cost"):
+            library.by_id[key] = json.loads(db.execute("SELECT payload FROM evidence WHERE id=?", (key,)).fetchone()[0])
+
+    def ask(question, context=None):
+        result = client.post("/api/chat", json={"question": question, **(context or {})})
+        assert result.status_code == 200
+        return result.json()
+
+    with client:
+        opening = "عايز اعمل محل فراخ ومعايا 1000 جنيه"
+        confirm = "ايوه راس المال 1000 جنيه"
+        first = ask(opening)
+        assert first["route"] == "opening_budget" and "1,000" in first["blocks"][0]["text"]
+        second = ask(confirm, first["context_update"])
+        assert second["limitations"] != first["limitations"]
+        assert second["context_update"]["previous_questions"] == [opening]
+        third = ask("ايوه", second["context_update"])
+        assert "المورد" in third["limitations"]
+        assert "250 جنيه" in ask("٧٥٠ جنيه", third["context_update"])["blocks"][0]["text"]
+        negative = ask("لا", first["context_update"])
+        assert "مقدم" in negative["limitations"]
+        assert "أكبر" in ask("١٢٠٠", negative["context_update"])["blocks"][0]["text"]
+        legacy = {"previous_questions": [opening], "pending_clarification": "هل تقصد أن رأس المال المتاح لك هو 1000 جنيه؟"}
+        changed = ask("قصدي رأس المال 2000 جنيه", legacy)
+        assert "2,000" in changed["blocks"][0]["text"]
+        assert "1000" not in changed["context_update"]["previous_questions"][-1]
+        legacy["previous_questions"].append(confirm)
+        assert ask("ايوه", legacy)["route"] == "opening_budget"
+
+
+@pytest.mark.parametrize("growth", [True, False])
+def test_imf_projection_reads_the_exact_series_and_country(database, growth):
+    requests = []
+    series = "NGDP_RPCH" if growth else "NGDPD"
+    unit = "Annual percent change" if growth else "Billions of U.S. dollars"
+
+    def provider(request):
+        assert request.url.host == "www.imf.org" and request.method == "GET"
+        assert not request.url.query and "authorization" not in request.headers
+        requests.append(request.url.path)
+        if request.url.path.endswith("/indicators"):
+            return httpx.Response(200, json={"indicators": {series: {
+                "source": "World Economic Outlook (April 2026)", "unit": unit, "dataset": "WEO",
+            }}})
+        assert request.url.path.endswith(f"/{series}/EGY")
+        return httpx.Response(200, json={"values": {series: {
+            "EGY": {"2091": 2.75, "2090": 143}, "TUN": {"2091": 123},
+        }}})
+
+    app = create_app(settings=Settings(provider="ollama", model="qwen3.5:9b", web_search="exa"), retriever=TestLibrary(database),
+                     transport=httpx.MockTransport(provider))
+    with TestClient(app, base_url="http://localhost") as client:
+        question = ("توقع صندوق النقد الدولي لنمو الناتج المحلي لمصر ٢٠٩١" if growth else
+                    "بس محتاج اعرف الناتج المحلي لمصر المتوقع 2091 هيبقي كام بناء علي اخر اقرار من صندوق النقد الدولي")
+        result = client.post("/api/chat", json={"question": question}).json()
+        assert len(requests) == 2
+        assert result["web_search"] == {"provider": "imf", "status": "answered"}
+        assert result["sources"][0]["url"].endswith(f"/{series}/EGY")
+        text = result["blocks"][0]["text"]
+        assert ("2.75%" if growth else "2.75 مليار دولار") in text
+        assert "April 2026" in text and "2091" in text
+
+
+def test_imf_does_not_substitute_other_metrics_or_expose_private_data():
+    from rag.web_search import imf_gdp_request
+
+    for query in ("IMF GDP per capita Egypt 2091", "IMF debt to GDP Egypt 2091",
+                  "IMF GDP Egypt 2091 and 2092", "IMF GDP Egypt 2091 my company sales",
+                  "IMF Egypt GDP in 2019", "IMF GDP forecast 2091", "IMF GDP growth 2091 Egypt Tunisia",
+                  "صندوق النقد توقع الناتج المحلي لمصر سنة ٢٠٩١ بالجنيه"):
+        assert imf_gdp_request(query) is None
+
+
+def test_exa_dates_survive_sse_and_invalid_dates_are_not_presented():
+    from rag.web_search import _exa_results, _records
+
+    text = ("Title: Test\r\nURL: https://example.org/report\r\nPublished: 2024-10-28T23:00:00-05:00\r\n"
+            "Highlights: Report excerpt")
+    message = {"id": 1, "result": {"content": [{"type": "text", "text": text}]}}
+    items = _exa_results("data: " + json.dumps(message) + "\n\n", "text/event-stream")
+    assert _records(items)[0]["published"] == "2024-10-28"
+    items[0]["published"] = "2024-02-31"
+    assert _records(items)[0]["published"] is None

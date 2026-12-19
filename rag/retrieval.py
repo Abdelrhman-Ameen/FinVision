@@ -18,10 +18,62 @@ from .food_decisions import decision_route, search_profile
 
 
 DATABASE = "evidence.sqlite"
+
+# Logical collections over the same public index. A broad scenario tag alone
+# (especially scenario:tax) does not establish jurisdiction or topical relevance.
+_SPECIALTIES = {
+    "cost_accounting": "costs costing overhead contribution تكلفة تكاليف التكلفة محاسبة التكاليف تعادل",
+    "egypt_tax": "tax taxes taxation vat ضريبة ضرائب الضريبي الضريبية الضرايب القيمة المضافة",
+    "funding": "finance financing funding investment equity valuation تمويل استثمار تقييم شريك حصة",
+    "pricing": "price pricing markup discount تسعير سعر اسعار خصم",
+    "working_capital": "liquidity receivables inventory collection payable سيولة تحصيل مخزون موردين",
+}
+_VOCAB = {name: set(rag_library.words(words)) for name, words in _SPECIALTIES.items()}
+
+
+def specialties(text, country):
+    words = set(rag_library.words(text))
+    return {name for name, vocab in _VOCAB.items() if words & vocab
+            and (name != "egypt_tax" or country == "EGY")}
+
+
+def specialty_weight(wanted, row, country):
+    if not wanted:
+        return 1.0
+    matched = specialties(" ".join([row.get("title", ""), *row.get("terms", [])]), country) & wanted
+    if "egypt_tax" in wanted and ("egypt_tax" not in matched or "EGY" not in row.get("regions", [])):
+        return 0.85
+    return 1.15 if matched else 1.0
 VECTORS = "embeddings.npz"
 VECTOR_SCHEMA = "esis-evidence-v2"
 EMBEDDING_SCHEMA = f"{VECTOR_SCHEMA}:{REVISION}:{MAX_TOKENS}"
 RESULTS = 6
+
+
+# Cross-language operations vocabulary. The descriptions enter ranking, never the answer.
+OPERATIONS = {
+    "loss": ("هالك فاقد تالف تلف هدر باظ waste spoilage shrinkage rejects", "هدر المخزون وقياس الكمية التالفة waste reduction"),
+    "cost": ("تكلفة تكاليف تكلفه costs cost costing", "التكلفة لكل وحدة cost per unit"),
+    "staff": ("توظيف تعيين موظف عامل عمال hire hiring hires recruiting staff employee employees staffing payroll", "تكلفة التعيين وهامش المبيعات الإضافية incremental staffing"),
+    "stock": ("توريد نفاد مخزون supplier reorder", "إعادة الطلب ومدة التوريد reorder point"),
+}
+
+
+def operation_queries(query):
+    tokens = query | {w[1:] for w in query if w.startswith("و") and len(w) > 3}
+    groups = {k: desc for k, (names, desc) in OPERATIONS.items() if set(rag_library.words(names)) & tokens}
+    expansion = list(groups.values())
+    if {"loss", "cost"} <= groups.keys():
+        expansion.insert(0, "تكلفة الدفعة على الكمية السليمة بعد التلف total delivered cost per saleable unit")
+    return expansion[:3]
+
+
+def applicable_method(record, query):
+    """Don't inject production steps into resale or service questions."""
+    requires_recipe = {"recipe", "recipes", "portions", "وصفه", "وصفة", "حصص", "حصه", "حصة"}
+    operation = set(rag_library.words(record["finding_ar"] + " " + record["text"].split("\n")[-2]))
+    process = set(rag_library.words("وصفة وصفات مكونات حصة حصص مطعم وجبة وجبات تحضير مطبخ طبخ recipe restaurant serving portion portions kitchen cooking ingredients prep"))
+    return not operation & requires_recipe or bool(query & process)
 
 
 def corpus_revision() -> str:
@@ -127,6 +179,12 @@ def prepare(cache: Path) -> dict:
         stage = Path(working) / "index"
         stage.mkdir()
         result = build_generation(cache, stage, revision, previous)
+        # A generation switch must never silently remove previously enabled indexes.
+        from . import passage_index, table_index
+
+        for extra in (passage_index, table_index):
+            if (active / extra.FILE).is_file():
+                extra.build(cache, target=stage)
         if corpus_revision() != revision:
             raise ValueError("Sources changed during indexing. Run prepare again.")
         generation = uuid4().hex
@@ -188,9 +246,64 @@ class HybridRetriever:
         self.indexed_records, self.representatives = semantic_records(self.database)
         with np.load(active / VECTORS, allow_pickle=False) as index:
             revision = str(index["revision"].item())
+        from .passage_index import FILE, PassageIndex
+        from .table_index import FILE as TABLE_FILE, TableIndex
+
+        self.tables = TableIndex(active, revision) if (active / TABLE_FILE).exists() else None
+        self.revision = revision
+        self.generation = active
+        self.passage_index = PassageIndex(active, revision) if (active / FILE).is_file() else None
         self.vectors = load_vectors(active / VECTORS, self.representatives, revision)
         self.by_id = {record["id"]: record for record in self.representatives}
         self.encoder = LocalEmbeddings(cache / "model")
+
+    def methods(self, question, country, facet, limit=8, *, goals=()):
+        """Rank the eligible public methods on the original request. Facets are a soft signal."""
+        eligible = [(i, r) for i, r in enumerate(self.representatives)
+                    if r.get("origin") == "curated" and r.get("kind") == "practice"
+                    and r.get("application_ar") and "GLOBAL" in r.get("regions", [])]
+        if not eligible:
+            return []
+        queries = [question, *goals]
+        query = set(rag_library.words(" ".join(queries)))
+        eligible = [(i, r) for i, r in eligible if applicable_method(r, query)]
+        if not eligible:
+            return []
+        operations = operation_queries(query)
+        queries.extend(operations)
+        # Reward rare domain terms, not common words such as "shop" and "business".
+        terms = [set(rag_library.words(" ".join([r["title"], *r["terms"], r["finding_ar"], r["application_ar"], r["text"].split("\n")[-2]])))
+                 for _,r in eligible]
+        freq = {t: sum(t in doc for doc in terms) for t in query}
+        embedding = self.encoder.encode(queries, query=True)
+        scores = self.vectors[[i for i,_ in eligible]] @ embedding.T
+        direct = scores[:, :1+len(goals)].max(axis=1)
+        similarity = .65 * direct + .35 * scores.max(axis=1)
+        wanted = specialties(question, country)
+        ranked = []
+        for (_, r), vocab, cosine in zip(eligible, terms, similarity, strict=True):
+            overlap = sum(1/(freq[t]**.5) for t in query & vocab)
+            score = float(cosine) + .04*overlap + .012*(f"retail:{facet}" in r["terms"])
+            ranked.append((score * specialty_weight(wanted, r, country), r))
+        # Keep one direct candidate from each query before filling by combined score.
+        pool = [eligible[i][1] for i in scores.argmax(axis=0)] if goals or operations else []
+        pool.extend(r for _,r in sorted(ranked, key=lambda x: (-x[0], x[1]["id"])))
+        return list({r["id"]: r for r in pool}.values())[:limit]
+
+    def passages(self, question, rows):
+        """Rescore retrieved publisher excerpts by content, not just parent document vectors."""
+        positions = [i for i,r in enumerate(rows) if r["origin"] == "publisher"]
+        if len(positions) < 2:
+            return rows
+        passages = [rows[i] for i in positions]
+        texts = [r["text"] for r in passages]
+        vectors = self.encoder.encode(texts)
+        similarities = vectors @ self.encoder.encode([question], query=True)[0]
+        result = list(rows)
+        order = sorted(range(len(passages)), key=lambda i: -float(similarities[i]) + .003*i)
+        for i,j in zip(positions, order, strict=True):
+            result[i] = passages[j]
+        return result
 
     def check_facet(self, question, country, planned):
         """Correct a mismatched topic only when the evidence strongly supports another one."""
@@ -257,9 +370,34 @@ class HybridRetriever:
         if limit <= 0 or not rag_library.words(question):
             return []
         if book_request := book_query(question):
+            from .passage_index import expand_parents
+
             terms, egypt = book_request
             with closing(rag_library.connect_readonly(self.database)) as db:
-                return rag_library.rank(db, terms, limit=limit, country=country, book_search=True, egypt_books=egypt)
+                books = rag_library.rank(
+                    db, terms, limit=limit, country=country, book_search=True, egypt_books=egypt
+                )
+                if self.passage_index is not None and not egypt:
+                    queries = self.encoder.encode([question, terms], query=True)
+                    children = self.passage_index.find(self.database, queries, limit=90)
+                    ids = {
+                        r[0]
+                        for r in db.execute(
+                            "SELECT document_id FROM source_topics WHERE topic='type:book-text'"
+                        )
+                    }
+                    ranks = {r["id"]: 1 / (20 + i) for i, r in enumerate(books)}
+                    selected = {r["id"]: r for r in books}
+                    for i, r in enumerate(children):
+                        if r["document_id"] in ids and r["kind"] == "licensed_passage":
+                            ranks[r["id"]] = ranks.get(r["id"], 0) + 0.85 / (20 + i)
+                            selected[r["id"]] = r
+                    unique = {}
+                    for key in sorted(ranks, key=lambda k: -ranks[k]):
+                        item = selected[key]
+                        unique.setdefault(item["document_id"], item)
+                    books = list(unique.values())[:limit]
+            return expand_parents(self.database, books)
         focused_query = f"{question}\n{search_terms}" if search_terms else question
         focused = self.focused_search(focused_query, country, facet, limit) if facet != "general" else []
         if focused and not search_terms and use_decision_profile:
@@ -297,10 +435,20 @@ class HybridRetriever:
                 identifier = lexical_by_source.get(source["document_id"], source["id"])
                 contextual.setdefault(identifier, source)
                 combined[identifier] += 1.0 / (24 + rank)
+        if self.passage_index is not None:
+            for rank, row in enumerate(self.passage_index.find(self.database, queries), 1):
+                contextual[row["id"]] = row
+                # Page similarity should refine a source hit without displacing a
+                # directly matched curated fact solely because a book has more pages.
+                weight = 1.1 if not use_decision_profile else .55
+                if row["id"] not in combined or not use_decision_profile:
+                    combined[row["id"]] += weight / (24 + rank)
+        wanted = specialties(question, country)
         best = sorted(
             combined,
             key=lambda identifier: (
                 -combined[identifier] * (1 + (rag_library.geography_boost(contextual[identifier], country) - 1) / 2)
+                * specialty_weight(wanted, contextual[identifier], country)
                 * (1.2 if contextual[identifier]["document_id"] in linked else 1.0),
                 identifier,
             ),
@@ -314,4 +462,5 @@ class HybridRetriever:
                 sources.add(record["document_id"])
                 if len(result) == limit:
                     break
-        return result
+        from .passage_index import expand_parents
+        return expand_parents(self.database,result)

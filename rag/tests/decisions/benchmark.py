@@ -19,6 +19,7 @@ def run(row, port):
         status, data = exc.code, json.load(exc)
     except OSError as exc:
         status, data = 0, {"error":str(exc)}
+    data.pop("feedback", None)  # Never persist a report or withdrawal capability.
     return dict(id=key, kind=kind, expected=expected, question=q, previous_questions=history,
                 http=status, seconds=round(perf_counter()-start,3), result=data)
 

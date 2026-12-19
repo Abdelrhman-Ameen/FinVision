@@ -179,7 +179,7 @@ def recent_egypt_cpi(question: str, country: str) -> bool:
         return False
     normalized = searchable(question.translate(DIGITS))
     years = set(re.findall(r"\b(?:19|20)\d{2}\b", normalized))
-    if years and years != {"2026"}:
+    if years != {str(EGYPT_CPI_PERIOD.year)}:
         return False
     if has_phrase(normalized, EXPLANATION + ("دواجن", "فراخ", "كيلو", "ريف", "ريفي", "rural", "poultry")):
         return False
@@ -190,7 +190,7 @@ def recent_egypt_cpi(question: str, country: str) -> bool:
     months = _mentioned_months(question.translate(DIGITS), normalized)
     if months:
         return months == {EGYPT_CPI_PERIOD.month}
-    return has_phrase(normalized, CURRENT + ("اخر تضخم", "احدث تضخم"))
+    return False
 
 
 def recent_egypt_source(question: str, country: str) -> str | None:
@@ -207,7 +207,7 @@ def recent_egypt_source(question: str, country: str) -> str | None:
     ):
         return "eg-mped-activity-2026"
     if has_phrase(normalized, METRICS[4][1] + ("سعر الإيداع لليلة واحدة", "overnight rate")) and (
-        has_phrase(normalized, CURRENT + ("نوفمبر 2026", "november 2026"))
+        has_phrase(normalized, ("نوفمبر 2026", "november 2026"))
         and not re.search(r"\b(?:19\d{2}|20(?!26\b)\d{2})\b", dated)
     ):
         return "eg-cbe-policy-2026-11"

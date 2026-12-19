@@ -3,11 +3,10 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
-import re
 from statistics import median
 
-DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩٫٬","0123456789.,")
-NUMBER = r"(?<![\d.,])-?\d[\d,]*(?:\.\d+)?(?!\d|\.\d)"
+from decimal import Decimal, InvalidOperation
+
 CALC = {"calculation", "calculation_and_retrieval", "cash_plan"}
 
 
@@ -16,30 +15,37 @@ def score(row):
     route = body.get("route")
     blocks = body.get("blocks") or []
     sources = body.get("sources") or []
-    plain = blocks[0]["text"].translate(DIGITS) if blocks else ""
-    head = re.split(r"(?:الحسبة\s*(?:هي|:)|(?:The )?[Cc]alculation(?: is|:))",plain,maxsplit=1)[0]
-    values = [part.replace(",","") for part in re.findall(NUMBER,head)]
+    # Old text-only runs cannot establish the semantics of a number or source.
     kind, expected = row["kind"], row["expected"]
-    ok = False
-    correct_math = expected.replace(",","") in values
     if row["http"] != 200:
         return "http_error"
-    if kind == "calc":
-        ok = route in CALC and correct_math
-    elif kind == "mixed":
-        ok = route == "calculation_and_retrieval" and correct_math and bool(sources)
-    elif kind == "clarify":
-        ok = route == "calculation" and not blocks and bool(body.get("limitations"))
-    elif kind == "research":
-        ok = body.get("facet") == expected and route not in CALC and bool(sources)
-    else:
-        ok = route not in CALC and not body.get("facet") and bool(sources)
-    if ok:
-        return "pass"
-    if route in CALC and kind in {"research","general"}:
+    if kind == "clarify":
+        ok = route in CALC | {"clarification"} and not blocks and bool(body.get("limitations"))
+        return "pass" if ok else "miss"
+    if kind in {"calc", "mixed"}:
+        if route not in CALC or not blocks:
+            return "miss"
+        result = body.get("calculation") or {}
+        if not result.get("inputs") or not result.get("formula") or not row.get("metric") or not row.get("unit"):
+            return "unverified"
+        try:
+            exact = Decimal(str(result["value"])) == Decimal(str(expected).replace(",", ""))
+        except (KeyError, InvalidOperation):
+            return "wrong_calculation"
+        if (not exact or result.get("kind") != row["metric"] or result.get("currency") != row["unit"]
+                or body.get("status") != "answered"):
+            return "wrong_calculation"
+        if kind == "calc":
+            return "pass"
+    elif route in CALC:
         return "false_calculation"
-    if route in CALC and kind in {"calc","mixed"} and blocks and not correct_math:
-        return "wrong_calculation"
+    if not sources or not blocks:
+        return "miss"
+    if not row.get("evidence_ids"):
+        return "unverified"
+    refs = {s["number"]: s["id"] for s in sources}
+    if any(refs.get(c) in row["evidence_ids"] for b in blocks for c in b["citations"]):
+        return "reference_hit"
     return "miss"
 
 

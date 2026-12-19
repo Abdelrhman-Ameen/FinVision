@@ -214,3 +214,39 @@ def test_finchat_local_route_does_not_call_public_search_or_provider(library):
             == 422
         )
     library.search.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("question", "expected", "semantic"),
+    [
+        ("Inflation in Morocco in 2021? Inflation in Egypt in 2020?", ["mar-2021", "egy-2020"], True),
+        ("التضخم في مصر سنة 2021؟ التضخم في المغرب سنة 2020؟", ["egy-2021", "mar-2020"], False),
+    ],
+)
+def test_finchat_parallel_observations_use_real_snapshot(library, question, expected, semantic):
+    import httpx
+    from rag.app import CHAT_EVENTS, create_app
+    from rag.settings import Settings
+
+    def deny(request):
+        pytest.fail("An annual comparison must stay local")
+
+    application = create_app(
+        settings=Settings(semantic_planner=semantic, web_search="exa", provider="ollama", model="gemma3:4b"),
+        retriever=library,
+        transport=httpx.MockTransport(deny),
+    )
+    with TestClient(application, base_url="http://localhost") as client:
+        response = client.post("/api/chat", json={"question": question}, headers={"Accept": CHAT_EVENTS})
+        response.raise_for_status()
+        progress, result = map(json.loads, response.iter_lines())
+    assert progress == {"type": "search", "source": "knowledge_base"}
+    assert result["type"] == "result" and result["http_status"] == 200
+    answer = result["data"]
+    assert answer["route"] == "historical_indicator" and answer["status"] == "answered"
+    assert [source["id"] for source in answer["sources"]] == [
+        f"wdi-fp.cpi.totl.zg-{scope}" for scope in expected
+    ]
+    for index, (block, source) in enumerate(zip(answer["blocks"], answer["sources"], strict=True), 1):
+        assert block["citations"] == [index] and source["number"] == index
+        assert block["text"] == source["excerpt"]

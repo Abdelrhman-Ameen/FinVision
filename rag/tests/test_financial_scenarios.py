@@ -111,7 +111,9 @@ def test_latest_official_decision_uses_release_date_and_lending_rate():
                "text": "The MPC decided to cut key policy rates by 50 basis points. "
                        "The overnight deposit rate, overnight lending rate, and the rate of the main operation "
                        "were cut to 12.5 percent, 13.5 percent, and 13 percent, respectively."}
-    text, source = official_policy_decision([older, release], True)
+    from datetime import date
+    assert official_policy_decision([older, release], True, today=date(2025, 8, 1)) is None
+    text, source = official_policy_decision([older, release], True, today=date(2025, 2, 20))
     assert source is release
     assert all(part in text for part in ("18 فبراير 2025", "خفضت", "50 نقطة أساس", "13.5٪"))
 
