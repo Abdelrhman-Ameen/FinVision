@@ -67,7 +67,7 @@ def projection(text):
 
 def details(question, data, nodes, library):
     terms = projection(question)
-    if terms is None or data["route"] in ("advisory_boundary", "conversation"):
+    if terms is None or data["route"] in ("advisory_boundary", "conversation", "business_analysis"):
         return None
     audit = data["audit"]
     operation = (data.get("calculation") or {}).get("kind") or data.get("operation")

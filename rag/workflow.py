@@ -14,6 +14,10 @@ from langsmith import tracing_context
 from starlette.concurrency import run_in_threadpool
 
 from .book_search import book_list_request, book_query
+from . import business
+from .ledger import Ledger
+from .reasoning import interpret
+from .facts import extract_facts
 from .cash_plan import FINANCIAL_GOAL_PROMPT, MONTHS, cash_plan, is_financial_input, profit_with_exchange_rate, target_in_reply
 from .chat_answers import (
     calculated,
@@ -36,11 +40,11 @@ from .evidence_guard import (
     select_method,
     study_summary,
 )
-from .transactions import compute_lot, is_lot
+from .transactions import compute_lot, lot_contract
 from .concepts import glossary
 from .financial_scenarios import calculate_scenarios, operating_scenario
 from .food_decisions import opening_intent, decision_brief, decision_route, opening_balance, opening_budget_brief, shop_budget
-from .generation import AnswerBlock, Draft, GenerationProblem, inference_budget, remaining_calls, numbers, propose_pilot
+from .generation import AnswerBlock, Draft, GenerationProblem, inference_budget, remaining_calls, numbers, propose_pilot, planning_step
 from .indicators import (
     DIGITS,
     EGYPT_CPI_ID,
@@ -50,11 +54,11 @@ from .indicators import (
     infer_country,
     recent_egypt_source,
 )
-from .planner import unified_plan, collect_amounts, normalize_amounts, execute, plan_research, requested_public_research, route_turn, tax_basis_mismatch
+from .planner import unified_plan, collect_amounts, explicit_sum, normalize_amounts, execute, plan_research, requested_public_research, route_turn, tax_basis_mismatch
 from .retrieval import HybridRetriever
 from .turn_context import ResolvedTurn, reference_text, resolve_turn
 from .web_search import WEB_COMMAND, imf_projection_plan, imf_projection, public_context_lookup, public_research_query
-from .web_workflow import after_verification, approve_search, finish_web, search_public, verify_web
+from .web_workflow import after_verification, approve_search, finish_web, local_guidance, search_public, verify_web
 
 FOLLOWUP = re.compile(
     r"^\s*(?:طب\s|طيب\s|وبالنسبه|وبالنسبة|وإيه|وايه|وده\s|أقصد|اقصد|قصدي|يعني قصدي|i mean\b|to clarify\b|what about|and what)",
@@ -140,6 +144,18 @@ async def resolve(state: ChatState, runtime: Runtime[Services]):
                   if re.search(r"[ء-ي]", question) else "Please use digits, a decimal point and a currency, without grouping separators.")
         return {"turn": ResolvedTurn(question, False, "clarify", remember=False),
                 "answer": reply(insufficient(prompt), [], "clarification")}
+    if addition := explicit_sum(question):
+        receipt, message = addition
+        if receipt is None:
+            return {"turn": ResolvedTurn(question, False, "clarify", remember=False),
+                    "answer": reply(insufficient(message), [], "clarification")}
+        answer = calculated(message, "", receipt["kind"])
+        answer["calculation"] = receipt
+        return {"turn": ResolvedTurn(question, False), "answer": answer}
+    if deps.config.semantic_planner and deps.config.provider == "ollama" and isinstance(deps.library, HybridRetriever):
+        from .objectives import compound
+        if combined := await compound(question, deps, state["market"]):
+            return {"turn": ResolvedTurn(question, False), "answer": combined}
     if not WEB_COMMAND.match(reference_text(question)) and (combined := await mixed_tasks(question, deps, state["market"])):
         return {"turn": ResolvedTurn(question, False), "answer": combined}
     if (isinstance(deps.library, HybridRetriever) and not pending and not previous
@@ -198,13 +214,20 @@ async def resolve(state: ChatState, runtime: Runtime[Services]):
             "answer": calculated(balance, "", "opening_balance"),
         }
     if budget := shop_budget(question, previous, pending):
-        subject, amount, arabic, premises = budget
-        brief = opening_budget_brief(subject, amount, arabic, premises, deps.library)
-        if brief:
+        prior = tuple(previous[-1:]) if previous and not opening_intent(reference_text(question)) else ()
+        turn = ResolvedTurn(budget.subject, False, "followup" if prior else "standalone", prior)
+        suggestion = ""
+        if not prior and deps.config.provider == "ollama" and deps.config.semantic_planner:
+            suggestion = await planning_step(deps.planner, question, budget.arabic, opening=True)
+        answer = opening_budget_brief(budget, deps.library, suggestion)
+        if answer["sources"]:
             runtime.stream_writer("knowledge_base")
-            prior = tuple(previous[-1:]) if previous and not opening_intent(reference_text(question)) else ()
-            turn = ResolvedTurn(subject, False, "followup" if prior else "standalone", prior)
-            return {"turn": turn, "answer": reply(*brief, "opening_budget")}
+        return {"turn": turn, "answer": answer}
+    if (deps.config.semantic_planner and deps.config.provider == "ollama"
+            and isinstance(deps.library, HybridRetriever) and not WEB_COMMAND.match(reference_text(question))
+            and business.eligible(question, state["ledger"]) and not requested_public_research(question)[0]):
+        # A new self-contained case must not inherit operands or a stale clarification.
+        return {"turn": ResolvedTurn(question, False)}
     if previous and not WEB_COMMAND.match(reference_text(question)):
         # A follow-up with an explicit target and time horizon can use verified cash flows directly.
         current = reference_text(question)
@@ -345,9 +368,67 @@ def calculation_route(state, runtime: Runtime[Services]):
         return END
     q = state["turn"].question
     if (runtime.context.config.provider == "ollama" and runtime.context.config.semantic_planner
-            and not state["turn"].explicit_web and is_lot(q) and not requested_public_research(q)[0]):
+            and not state["turn"].explicit_web and lot_contract(q) and len(collect_amounts(q,[])) >= 4
+            and not requested_public_research(q)[0]):
         return "lot_result"
+    deps = runtime.context
+    if (deps.config.provider == "ollama" and deps.config.semantic_planner and isinstance(deps.library, HybridRetriever)
+            and not state["turn"].explicit_web and not state["public_context"] and not state["metric"]
+            and not requested_public_research(q)[0] and business.eligible(q,state["ledger"])):
+        return "financial_facts"
     return "calculate"
+
+
+async def business_goal(state: ChatState, runtime: Runtime[Services]):
+    from .ledger import replacement_roles
+    from .reasoning import Binding, IntentPlan, Request
+    from .planner import BREAK_EVEN_REQUEST
+    from .facts import canonical
+    project, facts = state["ledger"].current, state["facts"]
+    text = canonical(state["turn"].question)
+    from .accounting import pending_role
+    if (len(facts)==1 and facts[0].role=="money" and not (facts[0].left or facts[0].right.strip(".،"))
+            and (role:=pending_role(project))):
+        return {"goal": IntentPlan(scope="current",project="",mode="reported",
+                   goals=[Request(kind=project.pending_kind,quote="")],
+                   bindings=[Binding(ref=facts[0].span_id,role=role,base="")])}
+    if project.entries and facts and any(f.fact_status=="superseded" for f in facts):
+        try:
+            selected = state["ledger"].mentioned(text) or project
+            roles = replacement_roles(selected,facts)
+        except ValueError:
+            return {"answer":business.problem("ambiguous_update",bool(re.search("[ء-ي]",text)))}
+        if len(roles)==len(facts) and selected.results and selected.results[-1].receipt:
+            import json
+            last=json.loads(selected.results[-1].receipt)["kind"]
+            kind="break_even" if BREAK_EVEN_REQUEST.search(text) or last=="break_even" else "net"
+            return {"goal":IntentPlan(scope="current",project=selected.name,mode="correction",
+                    goals=[Request(kind=kind,quote="")],
+                    bindings=[Binding(ref=k,role=v,base="") for k,v in roles.items()])}
+    from .relations import local_plan
+    from .financial_program import InvalidProgram
+
+    question = state["turn"].question
+    if (len(facts) >= 3 and business.numeric_request(question)
+            and not re.search(r"نصيح|تنصح|اشرح|ازاي|كيف|مخاطر|\b(?:advice|risk|recommend|explain|why|should)\b",text)
+            and not any(f.fact_status == "superseded" for f in facts)
+            and not re.search(r"تصحيح|\bبدل\b|instead of|correction|احفظ|remember|سجل عندك",text)):
+        try:
+            return {"goal": local_plan(question, facts)}
+        except InvalidProgram as exc:
+            return {"answer":business.problem(str(exc),bool(re.search("[ء-ي]",text)))}
+    goal = await interpret(runtime.context.planner, state["turn"].question, state["facts"],
+                           list(state["ledger"].current.active))
+    return {"goal": goal}
+
+
+async def financial_facts(state: ChatState, runtime: Runtime[Services]):
+    return {"facts": extract_facts(state["turn"].question)}
+
+
+async def business_analysis(state: ChatState, runtime: Runtime[Services]):
+    return await business.analyze(runtime.context.planner, state["turn"].question, state["goal"],
+                                  state["facts"], state["ledger"], runtime.context.library, state["country"])
 
 
 async def lot_result(state: ChatState, runtime: Runtime[Services]):
@@ -392,6 +473,9 @@ async def calculate(state: ChatState, runtime: Runtime[Services]):
                        and not re.search(r"\b(?:كام|كم|how much|how many|سعر|نسبه|نسبة)\b", calculation_input, re.I))
         # Numeric planning consumes a call. Reserve it for actual figures, follow-ups,
         # or requests explicitly asking for a result with missing inputs.
+        goal = state.get("goal")
+        if goal and all(g.kind in {"advice","method"} for g in goal.goals):
+            method_only = True
         need_math = bool(calculation_history or collect_amounts(calculation_input, [])
                          or re.search(r"\b(?:كام|كم|احسب|احسبلي|calculate|how much|how many|how long)\b",
                                       reference_text(calculation_input), re.I))
@@ -441,7 +525,7 @@ async def calculate(state: ChatState, runtime: Runtime[Services]):
                         if not calculation[0] and calculation[1]:
                             result["route"]="clarification"
                         return {"answer":result}
-    if receipt.get("formula") and calculation and calculation[0] and not calculation[1]:
+    if receipt.get("validation") == "validated" and receipt.get("formula") and calculation and calculation[0] and not calculation[1]:
         runtime.stream_writer({"type": "verified_calculation", "text": calculation[0]})
     if not evidence_request and wants_public_research:
         evidence_request = wants_public_research
@@ -564,6 +648,11 @@ async def research_plan(state: ChatState, runtime: Runtime[Services]):
                 topics = {tag[7:] for row in records for tag in row["terms"] if tag.startswith("retail:")}
                 facet = next(iter(topics)) if len(topics) == 1 else state["facet"]
                 return {"answer": complete_answer({**state, "facet": facet}, draft, records, "evidence_card")}
+            # Explicit brainstorming needs no external evidence. Preserve the evidence path
+            # for factual tasks, calculations and ambiguous mixed requests.
+            if re.search(r"محتار|تنصح|اقترح|أعمل إيه|اعمل ايه|بفكر|suggest|brainstorm|ideas? for|advice", question, re.I):
+                if advice := await local_guidance({**state, "research": research}, deps):
+                    return {"answer": advice}
         # Leave two calls available for generation and claim review.
         if not research and (remaining_calls() is None or remaining_calls() >= 3):
             research = await plan_research(deps.planner, research_focus, [] if evidence_request else previous)
@@ -695,6 +784,8 @@ async def verify_local(state: ChatState, runtime: Runtime[Services]):
             brief.status = "partial"
             return {"answer": complete_answer(state, brief, retrieved, "book_lookup")}
         if code == "model_budget":
+            if advice := await local_guidance(state, deps):
+                return {"answer": advice}
             return {"answer": complete_answer(state, insufficient(
                 "محتاج سؤال أضيق عشان أقدر أتحقق من الإجابة." if state["arabic"] else
                 "Please narrow the request so I can verify the answer."
@@ -765,6 +856,10 @@ def measured(step):
         start = monotonic()
         try:
             return await step(state, runtime)
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).error("node=%s type=%s", step.__name__, type(exc).__name__)
+            raise
         finally:
             if runtime.context.metrics:
                 runtime.context.metrics.timing(step.__name__, monotonic() - start)
@@ -780,6 +875,9 @@ def build_graph():
         read_observation,
         observations,
         lot_result,
+        business_goal,
+        financial_facts,
+        business_analysis,
         calculate,
         direct_evidence,
         research_plan,
@@ -811,7 +909,10 @@ def build_graph():
     graph.add_conditional_edges("resolve", route_observations, [END, "read_observation", "observations","public_table"])
     graph.add_edge("public_table", END)
     graph.add_edge("read_observation", "observations")
-    graph.add_conditional_edges("observations", calculation_route, [END, "calculate", "lot_result"])
+    graph.add_conditional_edges("observations", calculation_route, [END, "calculate", "lot_result", "financial_facts"])
+    advance("financial_facts", "business_goal")
+    advance("business_goal", "business_analysis")
+    advance("business_analysis", "calculate")
     graph.add_edge("lot_result", END)
     advance("calculate", "direct_evidence")
     advance("direct_evidence", "research_plan", can_offer_web=True)
@@ -837,9 +938,9 @@ async def run_turn(
     history: list[str],
     pending: str,
     report_search: Callable[[str | dict], None],
-    *, nodes: list[str] | None = None,
+    *, nodes: list[str] | None = None, ledger: Ledger = Ledger(),
 ) -> TurnOutput:
-    inputs = TurnInput(raw_question=question, market=market, history=history, pending=pending)
+    inputs = TurnInput(raw_question=question, market=market, history=history, pending=pending,ledger=ledger)
     config = RunnableConfig(recursion_limit=20, callbacks=[])
     # Never export questions or retrieved evidence, even when tracing is enabled globally.
     result = None
@@ -850,7 +951,7 @@ async def run_turn(
             config=config,
             stream_mode=["custom", "values", "updates"],
             version="v1",
-            output_keys=["turn", "answer", "error"],
+            output_keys=["turn", "answer", "error","updated"],
         ):
             if kind == "custom":
                 report_search(data)

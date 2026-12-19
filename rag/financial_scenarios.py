@@ -680,6 +680,7 @@ def operating_scenario(question):
                    f"To preserve {fmt(target)} {unit}, sell at least {fmt(result)} units for the same period.")
         answer = calculated(message,"","discount_volume")
         answer["calculation"] = dict(kind="discount_volume", value=format(result,"f"), currency=code, unit="units",
+            validation="validated", fact_status="hypothetical",
             formula="ceil(volume × (price − variable) / (price × (1 − rate / 100) − variable))",
             inputs={role:str(a.value) for role,(_,a) in zip(("price","variable","volume","rate"),amounts, strict=True)})
         return answer
@@ -707,5 +708,6 @@ def operating_scenario(question):
             if ar else "Net profit also needs other costs and monthly depreciation for any fixed assets.",
             "monthly_subtotal")
         answer["calculation"] = dict(kind="monthly_subtotal",value=str(partial),currency=code,
+            validation="validated", fact_status="hypothetical",
             formula="sales - expense",cash_if_settled=str(cash), inputs={k:str(v) for k,v in flows.items()})
         return answer

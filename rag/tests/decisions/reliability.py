@@ -69,6 +69,25 @@ def cases(split):
         yield "stock","profit",102,["اشتريت 16 علبة بسعر 10 جنيه للواحدة، بعت 12 علبة بسعر 20 جنيه للواحدة. الباقي سليم في المخزن. دفعت 18 جنيه نقل. ربحي كام؟"]
         yield "delay","method",["retail-supplier-delay"],["أقارن إزاي بين مورد ملتزم ومورد أرخص بس بيتأخر؟"]
         yield "hiring","method",["retail-incremental-hire"],["أوظف عامل إضافي في الورشة؟ إزاي أقرر؟"]
+    elif split == "business":
+        lease = "بدفع ٩٠٠٠ شهريا لتأجير ماكينة وممكن أشتريها بـ١٠٨٠٠٠، أنهي أفضل؟"
+        yield "cycle", "scenario", ("cash_cycle", -9), [
+            "دورة تحويل النقد كام لو التحصيل 12 يوم والموردين 29 يوم والمخزون 8 يوم؟"]
+        yield "equity", "scenario", ("pre_money", 1120000), [
+            "مستثمر هيدفع 480 ألف مقابل حصة 30% من الشركة، التقييم كام؟"]
+        yield "monthly", "scenario", ("payback", 6), [
+            "اشتراك كل عميل 100 جنيه شهريا، 6000 جنيه تطوير أولي و300 جنيه شهريا تشغيل، "
+            "بيزيد عندي 4 عملاء جدد كل شهر، استرد التكلفة بعد كام شهر؟"]
+        yield "rebase", "scenario", ("equivalent_months", 18), [
+            lease, "لو الإيجار 12000 بدل 9000؟", "تصحيح 6000 بدل 9000"]
+        yield "refund", "scenario", ("net_receipts", 6700), [
+            "بعت 32 تذكرة الواحدة 350 جنيه ورديت ثمن ٤ تذاكر بالكامل ودفعت ٢٥٠٠ إعلان و٦٠٠ تجهيزات. صافي المتحصل كام؟"]
+        yield "reject-all", "invalid", "zero_deliveries", [
+            "بتكلفني إعلانات 45 جنيه للطلب وبدفع شحن 30 جنيه للطلب المرتجع، نسبة الرفض 100%، تكلفة الطلب الناجح كام؟"]
+        yield "pack", "invalid", "unit_basis", [
+            "ورشة بتبيع الكرتونة بـ٣١٠ جنيه وتكلفة العلبة ٢٠ جنيه، هامش الربح كام؟"]
+        yield "timing", "guidance", None, [
+            "عندي ورشة طباعة، العملاء بيسددوا بعد شهر والورق بدفعه فورًا. إزاي أتفادى العجز؟"]
     elif split == "dev":
         for i, (label, value) in enumerate(
             [
@@ -225,11 +244,26 @@ def cases(split):
 
 
 def grade(kind, expected, body):
+    if kind == "scenario":
+        field, value = expected
+        report = body.get("analysis") or {}
+        output = report.get("outputs", {}).get(field, {})
+        return (body.get("block_types") == ["scenario_result", "assumption"]
+                and bool(report.get("steps")) and bool(report.get("inputs"))
+                and Decimal(output.get("value", "NaN")) == value)
+    if kind == "invalid":
+        return (expected in body.get("validation_errors", []) and body.get("missing_inputs")
+                and not body.get("blocks") and not body.get("calculation") and not body.get("analysis"))
+    if kind == "guidance":
+        return (bool(body.get("blocks")) and set(body["block_types"]) == {"financial_reasoning"}
+                and not body.get("sources") and not body.get("calculation"))
     if kind == "result":
         op, amount = expected
         calc = body.get("calculation", {})
+        label = "scenario_result" if body.get("scenario_only") else "verified_calculation"
         return (calc.get("kind") == op and Decimal(calc["value"]) == amount
-                and "verified_calculation" in body.get("block_types", []))
+                and label in body.get("block_types", []) and calc.get("validation")=="validated"
+                and (not body.get("scenario_only") or calc.get("fact_status")=="hypothetical"))
     if kind == "mixed":
         ids = {row["number"]: row["id"] for row in body.get("sources", [])}
         cites = [[ids.get(n) for n in block["citations"]] for block in body.get("blocks", [])]
@@ -288,7 +322,7 @@ def grade(kind, expected, body):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--split", choices=["core", "dev", "transfer", "company", "challenge"], default="dev")
+    parser.add_argument("--split", choices=["core", "dev", "transfer", "company", "challenge", "business"], default="dev")
     parser.add_argument("--only", nargs="+")
     parser.add_argument("--think", action="store_true")
     parser.add_argument("--model")
@@ -307,14 +341,18 @@ def main():
             if args.only and not any(key.startswith(x) for x in args.only):
                 continue
             start = perf_counter()
-            before, ctx = transport.calls, {"session": ""} if kind == "memory" or args.split == "core" else {}
+            before, ctx = transport.calls, {"session": ""} if kind == "memory" or args.split in {"core", "business"} else {}
             for turn in turns:
+                start_calls = transport.calls
                 r = (
                     c.post("/api/company/evidence", json=turn)
                     if isinstance(turn, dict)
                     else c.post("/api/chat", json={"question": turn, **ctx})
                 )
                 body = r.json()
+                if args.split == "business" and (transport.calls - start_calls > 2
+                        or body.get("feedback", {}).get("topics") is not None):
+                    raise AssertionError("Business model budget or feedback boundary violated")
                 if not r.is_success:
                     break
                 ctx = body.get("context_update", {})

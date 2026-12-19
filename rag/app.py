@@ -3,6 +3,7 @@
 import json
 import logging
 import re
+from collections import deque
 from asyncio import BoundedSemaphore, Queue, create_task, gather, sleep, timeout
 from contextlib import asynccontextmanager, closing
 from hashlib import sha256
@@ -133,8 +134,8 @@ async def chat_events(run):
     async def get_answer():
         try:
             response = await run(report_search)
-        except Exception:
-            LOG.error("RAG chat request failed while streaming")
+        except Exception as exc:
+            LOG.error("RAG stream failed type=%s", type(exc).__name__)
             response = JSONResponse({"detail": "الطلب ماكملش. جرّب تاني."}, status_code=500)
         events.put_nowait({"type": "result", "http_status": response.status_code, "data": json.loads(response.body)})
 
@@ -172,6 +173,7 @@ def create_app(
     async def lifespan(application: FastAPI):
         library = retriever if retriever is not None else await run_in_threadpool(HybridRetriever, config.cache)
         application.state.capacity = BoundedSemaphore(4)
+        application.state.chat_window = deque()
         application.state.corpus_stats = await run_in_threadpool(corpus_stats, library.database)
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(38, connect=8), transport=transport, follow_redirects=False,
@@ -368,6 +370,15 @@ def create_app(
         if payload.country not in COUNTRY_TERMS and payload.country not in economy_catalog():
             raise HTTPException(422, "اختار بلد من البيانات المتاحة.")
 
+        # One local process, one bounded window. Never trust client-supplied identity headers.
+        window = request.app.state.chat_window
+        now = monotonic()
+        while window and now - window[0] >= 60:
+            window.popleft()
+        if len(window) >= 120:
+            raise HTTPException(429, "Too many chat requests.", headers={"Retry-After": str(1 + int(60 - now + window[0]))})
+        window.append(now)
+
         services = request.app.state.services
         snapshot = None
         if payload.session is not None:
@@ -395,6 +406,9 @@ def create_app(
                 }:
                     sessions.entries.pop(payload.session, None)
                 return JSONResponse(data, headers={"X-Request-ID": request_id})
+            except Exception as exc:
+                LOG.error("rag request=%s last_completed=%s type=%s", request_id, nodes[-1] if nodes else "dispatch", type(exc).__name__)
+                raise
             finally:
                 metrics.timing("turn", monotonic() - started)
 
@@ -403,11 +417,15 @@ def create_app(
 
             if refusal := boundary(payload.question):
                 return JSONResponse(refusal)
-            if snapshot and (remembered := snapshot.verified_result(payload.question)):
+            if snapshot and (remembered := snapshot.period_result(payload.question) or snapshot.verified_result(payload.question)):
                 remembered["context_update"] = {"session": sessions.put(snapshot)}
                 return JSONResponse(remembered)
             if snapshot:
-                answer = snapshot.correction(payload.question)
+                if revised := snapshot.revise_scenario(payload.question):
+                    updated = snapshot.advance(payload.question, revised)
+                    revised["context_update"] = {"session": sessions.put(updated)}
+                    return JSONResponse(revised, headers={"X-Request-ID": request_id})
+                answer = None if snapshot.ledger.projects else snapshot.correction(payload.question)
                 if answer is None and snapshot.expense:
                     answer = snapshot.expense.followup(payload.question)
                 if answer:
@@ -418,6 +436,16 @@ def create_app(
             capacity = request.app.state.capacity
             if capacity.locked():
                 from .concepts import glossary
+                from .planner import explicit_sum
+
+                # This route terminates in resolve, before any inference or search.
+                if "+" in payload.question:
+                    try:
+                        addition = explicit_sum(payload.question)
+                    except ValueError:
+                        addition = None
+                    if addition:
+                        return await respond(request, payload, started, request_id, report_search, snapshot, services, nodes)
 
                 ar = bool(re.search(r"[ء-ي]", payload.question))
                 if definition := glossary(payload.question, request.app.state.services.library, ar):
@@ -469,8 +497,11 @@ def create_app(
             pending = ""
         try:
             async with timeout(CHAT_DEADLINE):
+                clarified = snapshot.clarify_flow(payload.question) if snapshot else None
                 result = await run_turn(
-                    services, payload.question, payload.country, previous, pending, report_search, nodes=nodes
+                    services, clarified or payload.question, payload.country,
+                    [] if clarified else previous, "" if clarified else pending, report_search, nodes=nodes,
+                    **({"ledger":snapshot.ledger} if snapshot else {})
                 )
                 turn = result["turn"]
                 if code := result.get("error"):
@@ -491,12 +522,17 @@ def create_app(
             return answer
         financial = answer["route"] in {"calculation", "calculation_and_retrieval", "cash_plan"}
         asks = answer["route"] == "clarification" or (
-            (financial or answer["route"] == "opening_budget") and answer["limitations"].endswith(("؟", "?"))
+            (financial or answer["route"] in {"opening_budget", "planning", "business_analysis"}) and answer["limitations"].endswith(("؟", "?"))
         )
         followup = answer["limitations"][:250] if asks else ""
         answer["context_update"] = turn.context_update(previous, followup, raw=payload.question if financial else "")
+        if answer["route"] == "business_analysis" and turn.remember:
+            answer["context_update"] = turn.context_update([], followup)
+        if not turn.remember and turn.state == "followup":
+            answer["scenario_only"] = True
+            answer["context_update"] = turn.context_update(previous, pending)
         if snapshot is not None:
-            answer["context_update"] = {"session": sessions.put(snapshot.advance(payload.question, answer))}
+            answer["context_update"] = {"session": sessions.put(snapshot.advance(payload.question, answer,ledger=result.get("updated")))}
         elif answer.get("operation") in {"opening_balance", "break_even"} and answer["status"] == "answered":
             # Upgrade legacy conversations only once a calculation has a validated result.
             state = Snapshot(tuple(previous), pending).advance(payload.question, answer)

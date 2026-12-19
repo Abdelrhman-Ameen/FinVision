@@ -5,10 +5,12 @@ from urllib.parse import urldefrag
 
 from langgraph.runtime import Runtime
 
+from .cash_plan import normalize
 from .chat_answers import complete_answer, insufficient
 from .chat_state import ChatState, Search, Services
-from .evidence_guard import guard_draft, publication_reference, review_grounding
-from .generation import AnswerBlock, Draft, GenerationProblem, remaining_calls
+from .evidence_guard import METHOD_REQUEST, guard_draft, publication_reference, review_grounding
+from .response_policy import ADVISORY
+from .generation import AnswerBlock, Draft, GenerationProblem, planning_step, remaining_calls
 from .indicators import EGYPT_CPI_PERIOD
 from .web_search import (
     WebSearchUnavailable,
@@ -30,6 +32,47 @@ def conceptual_question(question):
 def with_note(answer: dict, note: str):
     limits = " ".join(filter(None, (answer["limitations"], note)))
     return {"answer": {**answer, "limitations": limits}}
+
+
+def planning_request(state):
+    """Offer a local experiment only for operational advice, never a missing fact or result."""
+    if (state["turn"].explicit_web or state.get("public_context") or state.get("calculation")
+            or state.get("factual_request") or state.get("evidence_request") or state.get("wants_public_research")
+            or state.get("facet") in {"tax", "regulation"}):
+        return False
+    research = state.get("research")
+    if research and research.deliverable not in {"method", "decision", "assessment"}:
+        return False
+    q = state["turn"].question
+    text = normalize(q)
+    if ADVISORY.search(q) or ADVISORY.search(text) or re.search(
+        r"\d|كام|كم |احسب|سعر|اسعار|نسبه|دراسه|دليل|مصدر|تقرير|رسمي|قانون|تضخم|فايده|دولار|"
+        r"بحث|سيرش|اخر |بيانات|ارقام|حاليا|اليوم|\bGDP\b|how (?:many|much)|calculat|price|official|"
+        r"statistics|survey|research|study|report|source|evidence|\brate\b|inflation|latest|today|search", text, re.I
+    ):
+        return False
+    business = re.search(
+        r"مشروع|شغل|نشاط|محل|ورشه|متجر|خدمه|زب[او]|عملا|مورد|بضاعه|مبيع|طلبات|منتج|تسويق|مخزون|"
+        r"business|shop|service|store|sales|supplier|customer|demand|product|inventory|marketing", text, re.I,
+    )
+    advice = METHOD_REQUEST.search(q) or re.search(
+        r"عايز|اعمل ايه|بفكر|ناوي|محتار|تنصح|اقترح|ابد[اأ]|مشكله|should i|ideas? for|suggest|advice", text, re.I,
+    )
+    return bool(business and advice)
+
+
+async def local_guidance(state, deps):
+    if deps.config.provider != "ollama" or not deps.config.semantic_planner or not planning_request(state):
+        return None
+    arabic = state["arabic"]
+    idea = await planning_step(deps.planner, state["turn"].question, arabic)
+    if not idea:
+        idea = ("جرّب تغيير واحد على نطاق صغير وقارن النتيجة بالوضع الحالي في ظروف متشابهة قبل ما تعمّم التجربة."
+                if arabic else "Try one change on a small scale and compare it with the current approach under similar conditions.")
+    ask = ("عندك نتيجة من قبل التجربة نقدر نقارن بيها؟" if arabic else
+           "What baseline can we compare the trial against?")
+    return dict(route="planning", status="partial", blocks=[dict(text=idea, citations=[])],
+                sources=[], references=[], limitations=ask)
 
 
 async def approve_search(state: ChatState, runtime: Runtime[Services]):
@@ -55,6 +98,10 @@ async def approve_search(state: ChatState, runtime: Runtime[Services]):
     raw_question = state["raw_question"]
     if public_context:
         answer["limitations"] = " ".join(filter(None, (answer["limitations"], public_context.guidance)))
+
+    if not answer["blocks"] and local.route == "retrieval" and not answer["limitations"]:
+        if advice := await local_guidance(state, deps):
+            return {"answer": advice}
 
     if config.web_search == "off":
         if explicit_web or not answer["blocks"]:
@@ -157,6 +204,15 @@ async def search_public(state: ChatState, runtime: Runtime[Services]):
     config = deps.config
     search = state["search"]
     alternative = state.get("alternate")
+    from .web_search import public_projection, _sensitive
+    # Enforce the boundary on every attempt, including retries. A private turn
+    # can only request a server-defined topic, never an alternate model query.
+    query = alternative or search.query
+    restricted = (_sensitive(state.get("raw_question","")) or
+                  bool(getattr(state.get("ledger"),"projects",())))
+    context = state.get("public_context")
+    if restricted and (not context or query != context.query or not public_projection(query)):
+        return {"answer": state["local_answer"]}
     if not alternative:
         runtime.stream_writer("web")
     try:

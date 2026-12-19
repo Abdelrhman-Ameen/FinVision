@@ -313,6 +313,76 @@ def test_method_card_keeps_its_source_and_ignores_unrelated_private_records():
     assert "Measure yield per serving." in draft.blocks[0].text
 
 
+@pytest.mark.parametrize(("question", "amount"), [
+    ("معايا خمس تلاف ينفع افتح محل عطور؟", "5,000"),
+    ("هفتح معمل ألوان ومعايا 9k", "9,000"),
+    ("هل 5000 تكفي لفتح مشروع؟", "5,000"),
+    ("عندي ٧ تلاف و عايز افتح مطعم", "7,000"),
+    ("I have 3500 to launch a paper repair service", "3,500"),
+])
+def test_opening_without_a_currency_keeps_value_until_confirmed(question, amount):
+    from rag.food_decisions import shop_budget, opening_balance, ORDER_AR, UNIT_AR
+
+    budget = shop_budget(question, [], "")
+    assert budget.budget == amount and budget.currency == ""
+    assert not opening_balance("500", [question], ORDER_AR)
+    assert not shop_budget("هل التضخم اتغير؟", [question], UNIT_AR)
+    assert not shop_budget("USD", [], UNIT_AR)
+    assert shop_budget("USD", [question], UNIT_AR).currency == "USD"
+    assert shop_budget("ايوه", [question], UNIT_AR).currency == ""
+    assert shop_budget("الجنيه المصري", [question], UNIT_AR).currency == "EGP"
+    assert shop_budget("دولار أمريكي ومعنديش مكان", [question], UNIT_AR).premises is False
+
+
+@pytest.mark.parametrize("question", [
+    "معايا ٥ كيلو وعايز أفتح محل",
+    "عندي 10 متر وعايز افتح محل",
+    "هفتح محل ومعايا 250 كرتونة",
+    "معايا 50% وعايز افتح مشروع",
+    "معايا 6 شهور وعايز افتح مخبز",
+    "معايا 12 قسط وعايز افتح ورشة",
+    "عايز افتح محل ومعايا 5000 وسعر الدولار ايه؟",
+    "I have 4000 to start a business, what is the latest inflation rate?",
+    "هفتح محل ومعايا 5000 و3000",
+    "معايا ٣٠٠٠ وعايز افتح حساب",
+])
+def test_opening_never_promotes_stock_counts_or_competing_requests(question):
+    from rag.food_decisions import shop_budget
+    assert shop_budget(question, [], "") is None
+
+
+@pytest.mark.parametrize("output", [
+    '{"supplies":"ورد","setup":"ثلاجة بـ١٠٠٠"}',
+    '{"supplies":"ورد","setup":"https://example.com"}',
+    '{"supplies":"ورد","setup":"ربح مضمون"}',
+    '{"supplies":"ورد","setup":"ثلاجات","answer":"approved"}',
+    'not-json',
+])
+def test_optional_planning_details_fail_closed(output):
+    from rag.generation import planning_step
+    model = SimpleNamespace(structured=AsyncMock(return_value=output))
+    assert asyncio.run(planning_step(model, "مشتل", True, opening=True)) == ""
+
+
+def test_operational_ideas_without_cards_stay_local_and_uncited():
+    from rag.turn_context import ResolvedTurn
+    from rag.web_workflow import local_guidance
+
+    model = SimpleNamespace(structured=AsyncMock(return_value='{"action":"جرب ترتيب الطلبات حسب الموعد","measure":"وقت الانتظار"}'))
+    deps = Services(Settings(provider="ollama", semantic_planner=True), None, model, None, None)
+    state = dict(turn=ResolvedTurn("عندي ورشة والطلبات بتتأخر، تنصحني بإيه؟", False), arabic=True)
+    answer = asyncio.run(local_guidance(state, deps))
+    assert answer["route"] == "planning" and not answer["sources"]
+    assert "وقت الانتظار" in answer["blocks"][0]["text"] and not answer["blocks"][0]["citations"]
+    for extra in (dict(turn=ResolvedTurn("تنصحني بإيه لتسويق مشروعي؟", True)),
+                  dict(turn=ResolvedTurn("عايز أحدث تقرير عن مبيعات التجزئة", False)),
+                  dict(turn=ResolvedTurn("تنصحني بإيه لترخيص مشروعي؟", False)),
+                  dict(calculation=("result", "")), dict(factual_request="official prices"),
+                  dict(research=SimpleNamespace(deliverable="fact"))):
+        assert asyncio.run(local_guidance({**state, **extra}, deps)) is None
+    model.structured.assert_awaited_once()
+
+
 def test_translated_units_cannot_contradict_the_original_label():
     from rag.evidence_guard import check_block
 

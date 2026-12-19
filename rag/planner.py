@@ -1,6 +1,6 @@
 """Plan a reply from the meaning of the latest turn, then execute approved arithmetic."""
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_CEILING
+from decimal import Decimal, ROUND_CEILING, localcontext
 import json
 import re
 from typing import Literal
@@ -39,7 +39,7 @@ PLANNING_INSTRUCTIONS = """You route questions for a small-business assistant. F
 Then choose calculate if they want a numerical result from their inputs, research if they need external facts or methods, mixed if both.
 When they also ask whether local demand can hit their calculated target, choose mixed and use the demand or location facet. A description of a planned discount as background does not request calculation.
 If they ask whether figures can be combined, use calculate and label incompatibility. Missing operands are allowed. Do not supply numbers or choose indices yet.
-Choose the closest operation in the list, based on what is asked rather than words around the figures:
+Only choose an operation that exactly answers the request. For a decision or an unsupported combination use research with operation none. Figures can be background.
 surplus = cash in minus cash out, or starting cash minus a one-time outgoing payment. Questions about a cash deficit are signed surplus and must use surplus.
 contribution = money left per sale after variable cost.
 margin = contribution / sale price as a percentage; markup = contribution / unit cost as a percentage.
@@ -79,11 +79,19 @@ COUNT_WORDS.update({
     "خمسميه":500,"ستميه":600,"سبعميه":700,"تمانميه":800,"تسعميه":900,
 })
 COUNT_WORDS.update({k[:-2]+"ون": v for k,v in list(COUNT_WORDS.items()) if 20 <= v <= 90 and k.endswith("ين")})
+for stem, value in {"حد":11,"اتن":12,"تلت":13,"تلات":13,"اربع":14,"خمس":15,
+                    "ست":16,"سبع":17,"تمن":18,"تمان":18,"تسع":19}.items():
+    COUNT_WORDS[stem+"اشر"]=value
+    COUNT_WORDS[stem+"اشر"+"ه"]=value
+    if value>=13:
+        COUNT_WORDS[stem+"تاشر"]=value
+        COUNT_WORDS[stem+"تاشره"]=value
+TEENS = "|".join(k for k,v in COUNT_WORDS.items() if 10 <= v < 20)
 UNITS = "|".join(k for k,v in COUNT_WORDS.items() if v < 10)
 TENS = "|".join(k for k,v in COUNT_WORDS.items() if 20 <= v <= 90)
 WORDS = "|".join(sorted(COUNT_WORDS, key=len, reverse=True))
 HUNDREDS = "|".join(k for k,v in COUNT_WORDS.items() if v >= 100)
-SMALL = rf"(?:(?:{UNITS})\s+و\s*(?:{TENS})|{TENS}|{UNITS}|عشره?|اتناشر|حداشر)"
+SMALL = rf"(?:(?:{UNITS})\s+و\s*(?:{TENS})|{TENS}|{TEENS}|{UNITS})"
 GROUP = rf"(?:(?:{HUNDREDS})(?:\s+و\s*(?:{SMALL}))?|{SMALL})"
 MONEY_WORDS = re.compile(
     rf"(?<!\w)(?P<count>{GROUP})\s+(?:(?P<scale>الاف|الف|ملايين|مليون|مليار)\b"
@@ -92,23 +100,37 @@ MONEY_WORDS = re.compile(
 )
 
 
+def _word_value(words):
+    return sum(COUNT_WORDS[part] for part in re.split(r"\s+و\s*", words))
+
+
 def _written_money(match):
-    def group(words):
-        return sum(COUNT_WORDS[part] for part in re.split(r"\s+و\s*", words))
-    total = group(match["count"]) * SCALE.get(match["scale"], 1)
+    total = _word_value(match["count"]) * SCALE.get(match["scale"], 1)
     if match["tail"]:
-        total += group(match["tail"])
+        total += _word_value(match["tail"])
     return str(total) + ("" if match["scale"] else " ")
 
 
 def normalize_amounts(text):
     """Normalize complete money spans only. Never salvage a suffix of a malformed amount."""
     clean = normalize(text)
+    # Only lexically established dual forms. A suffix alone would change words
+    # like "تأمين" and "تمويل" or read plural numerals as counts.
+    clean = DUAL.sub(_dual_amount,clean)
+    clean = re.sub(r"(?<!\w)([ء-ي]{3,})(ين|ان)\b", _repeated_noun, clean)
+    clean = _currency_names(clean)
     for token in re.findall(r"\d+(?:[.,]\d+)+", clean):
         if not re.fullmatch(NUMBER, token):
             raise ValueError("ambiguous separators")
+    # In colloquial Egyptian "تمن" is also "price". Only expand it as eight
+    # before a plural scale, never before an item or a single currency unit.
+    clean = re.sub(r"(?<!\w)تمن\s*(?:تلاف|الاف)\b", "تمان الاف", clean)
     clean = re.sub(rf"(?<!\w)({UNITS})\s*(?:تلاف|الاف)\b", r"\1 الاف", clean)
+    clean = re.sub(r"(?<=\d)\s*تلاف\b", " الاف", clean)
     clean = MONEY_WORDS.sub(_written_money, clean)
+    # A complete compound cardinal or teen can quantify an arbitrary noun.
+    clean = re.sub(rf"(?<!\w)(?:{TEENS}|(?:{UNITS})\s+و\s*(?:{TENS}))(?=\s+[ء-ي])",
+                   lambda m: str(_word_value(m[0])),clean)
     if re.search(rf"(?<!\w)(?:{WORDS}|\w+اشر|\w+ميه|\w+مائه)\s+(?:و\s*)?(?:\d+|الف|مليون|مليار)\s*(?:الف|الاف|مليون|جنيه|دولار)\b", clean):
         raise ValueError("incomplete number phrase")
     if re.search(r"\b\w+(?:اشر|ين|مائه|ميه)\s+(?:الف|الاف|مليون|مليار)\b", clean):
@@ -116,14 +138,46 @@ def normalize_amounts(text):
     return clean
 
 
+DUAL_STEMS = {"يوم":"يوم","شهر":"شهر","اسبوع":"اسبوع","سنت":"سنه","عام":"سنه","ساعت":"ساعه",
+              "قطعت":"قطعه","وحدت":"وحده","شخص":"شخص","عميل":"عميل",
+              "تذكرت":"تذكره","حفل":"حفل","جلست":"جلسه",
+              "متر":"متر","لتر":"لتر","طن":"طن","دفعت":"دفعه"}
+DUAL = re.compile(rf"(?<!\w)(?P<link>[وف]?)(?P<stem>{'|'.join(DUAL_STEMS)})(?:ين|ان)\b")
+
+
+def _dual_amount(m):
+    if re.search(r"(?:\d|اتنين|اثنين|اتنان|اثنان)\s*$",m.string[:m.start()]):
+        return m[0]
+    return m["link"]+"2 "+DUAL_STEMS[m["stem"]]
+
+
+def _repeated_noun(m):
+    stem = m[1]
+    if stem in SCALE or stem in CURRENCY or m[0] in COUNT_WORDS:
+        return m[0]
+    return "2 "+stem if re.search(rf"\b\d+ {stem}\b", m.string[:m.start()]) else m[0]
+
+
+def _currency_names(text):
+    return re.sub(r"جنيه\s+(?:ال)?(استرليني|بريطاني|مصري)\b",r"جنيه \1",text)
+
+
 CURRENCY = {"جنيه":"EGP","egp":"EGP","ج":"EGP","دولار":"USD","usd":"USD","$":"USD","يورو":"EUR",
-            "eur":"EUR","€":"EUR","درهم":"AED","aed":"AED","ريال":"SAR","sar":"SAR"}
+            "eur":"EUR","€":"EUR","درهم":"AED","aed":"AED","ريال":"SAR","sar":"SAR",
+            "جنيه استرليني":"GBP","استرليني":"GBP","جنيه بريطاني":"GBP","gbp":"GBP","£":"GBP",
+            "جنيه مصري":"EGP","pounds sterling":"GBP","pound sterling":"GBP"}
+CURRENCY_PATTERN = "|".join(re.escape(s) for s in sorted(CURRENCY,key=len,reverse=True))
+
+
+def named_currencies(text):
+    return {CURRENCY[m[1]] for m in re.finditer(
+        rf"(?<![a-zء-ي])(?:ال)?({CURRENCY_PATTERN})(?![a-zء-ي])",_currency_names(normalize(text).lower())) if m[1]!="ج"}
 AMOUNTS = re.compile(
-    rf"(?<!\w)(?:و(?=(?:نص|نصف|ربع|الف|مليون|مليار)))?(?P<prefix>[$€]|(?:EGP|USD|AED|EUR|SAR)\s+)?\s*(?P<minus>[-−])?(?:"
+    rf"(?<!\w)(?:و(?=(?:نص|نصف|ربع|الف|مليون|مليار)))?(?P<prefix>[$€£]|(?:EGP|USD|AED|EUR|SAR|GBP)\s+)?\s*(?P<minus>[-−])?(?:"
     rf"(?P<number>{NUMBER})(?:\s*(?P<scale>{'|'.join(SCALE)})(?!\w))?"
     rf"|(?:(?P<word>{'|'.join(COUNT_WORDS)})\s+(?=(?:الاف|ملايين|مليار|مليون|الف))|(?P<fraction>نص|نصف|ربع)\s+)?(?P<one>الفين|مليونين|مليارين|الاف|ملايين|الف|مليون|مليار))"
     rf"(?:\s*و\s*(?P<extra_fraction>نص|نصف|ربع)(?!\w|\s+(?:الف|مليون|مليار)))?"
-    rf"(?:\s*(?P<unit>جنيه|دولار|يورو|درهم|ريال|egp|usd|eur|aed|sar|ج|%|٪|percent|بالمئه)(?!\w))?(?!\w|[.,]\d)",
+    rf"(?:\s*(?P<unit>{CURRENCY_PATTERN}|%|٪|percent|بالمئه)(?!\w))?(?!\w|[.,]\d)",
     re.I,
 )
 PERCENT_UNITS = {"%", "٪", "percent", "بالمئه"}
@@ -209,6 +263,20 @@ class Amount:
     installment_count: bool = False
 
 
+def _amount_value(match):
+    sign = -1 if match["minus"] else 1
+    scale = (match["scale"] or match["one"] or "").lower()
+    dual = {"الفين":"الف","مليونين":"مليون","مليارين":"مليار"}
+    fraction = {"نص":Decimal(".5"),"نصف":Decimal(".5"),"ربع":Decimal(".25")}
+    regular = Decimal((match["number"] or ("2" if scale in dual else "1")).replace(",", ""))
+    if match["word"]:
+        regular = Decimal(COUNT_WORDS[match["word"]])
+    if match["fraction"]:
+        regular = fraction[match["fraction"]]
+    regular += fraction.get(match["extra_fraction"], Decimal(0))
+    return regular * sign * SCALE.get(dual.get(scale,scale), 1)
+
+
 def collect_amounts(question, previous, *, right_context=26):
     amounts = []
     for turn, text in enumerate([question, *reversed(previous)], 1):
@@ -221,17 +289,7 @@ def collect_amounts(question, previous, *, right_context=26):
         for i, match in enumerate(matches):
             if match["number"] and len(match["number"]) > 16:
                 continue
-            sign = -1 if match["minus"] else 1
-            scale = (match["scale"] or match["one"] or "").lower()
-            dual = {"الفين":"الف","مليونين":"مليون","مليارين":"مليار"}
-            fraction = {"نص":Decimal(".5"),"نصف":Decimal(".5"),"ربع":Decimal(".25")}
-            regular = Decimal((match["number"] or ("2" if scale in dual else "1")).replace(",", ""))
-            if match["word"]:
-                regular = Decimal(COUNT_WORDS[match["word"]])
-            if match["fraction"]:
-                regular = fraction[match["fraction"]]
-            regular += fraction.get(match["extra_fraction"], Decimal(0))
-            value = regular * sign * SCALE.get(dual.get(scale,scale), 1)
+            value = _amount_value(match)
             currency = CURRENCY.get((match["unit"] or match["prefix"] or "").strip().lower(), "")
             literal = text[match.start():match.end()].strip()
             left = max(matches[i-1].end() if i else 0, match.start()-44)
@@ -249,6 +307,105 @@ def collect_amounts(question, previous, *, right_context=26):
             amounts.append((turn, Amount(value, literal, currency, (match["unit"] or "").lower() in PERCENT_UNITS,
                                          context, time_unit, cadence, installment_count)))
     return amounts[:32]
+
+
+_PLUS = re.compile(r"\+|＋|\b(?:زائد|زايد|بلس|plus)\b", re.I)
+_SUM_PREFIX = re.compile(r"^(?:احسب(?:لي| لي)?|اجمع(?:لي| لي)?|مجموع|ناتج|what is|calculate|sum)\s*:?\s+", re.I)
+_SCALED_WORDS = re.compile(
+    rf"(?P<count>{GROUP})\s+(?P<scale>الاف|الف|ملايين|مليون|مليار)(?P<tail>\s+و\s*(?:نص|نصف|ربع)\b.*)"
+)
+_BARE_THOUSANDS = re.compile(rf"(?P<scale>الفين|الف)\s+و\s*(?P<tail>{GROUP})(?P<unit>\s+(?:{CURRENCY_PATTERN}))?", re.I)
+_SUM_END = re.compile(r"\s*(?:=\s*)?(?:ب?كام|يساوي كام|يساوي كم|كم)?[?؟!]*$")
+
+
+def _exact_number(value):
+    whole, _, fraction = f"{value:,f}".partition(".")
+    fraction = fraction.rstrip("0")
+    return whole + ("." + fraction if fraction else "")
+
+
+def explicit_sum(question):
+    """Evaluate only complete additive expressions, independent of history or role inference."""
+    parts = _PLUS.split(question)
+    if len(parts) < 2:
+        return None
+    ar = bool(re.search(r"[\u0600-\u06ff]", question))
+    invalid = ("اكتب كل رقم في الجمع بوحدته وافصل الأرقام بعلامة +."
+               if ar else "Supply each amount with its unit, separated by +.")
+    mismatch = ("المبالغ بعملات مختلفة. وحّد العملة الأول." if ar else "Use a single currency for the sum.")
+    terms = []
+    currencies = set()
+    error = ""
+    for i, raw in enumerate(parts):
+        span = raw.strip()
+        if i == 0:
+            prefix = _SUM_PREFIX.match(span.translate(TRANSLATION))
+            if prefix:
+                span = span[prefix.end():].strip()
+        if i == len(parts) - 1:
+            span = _SUM_END.sub("", span).strip().removesuffix(".")
+        term = normalize(span)
+        if not term:
+            error = invalid
+            continue
+        if re.fullmatch(GROUP, term):
+            term = str(_word_value(term))
+        elif scaled := _SCALED_WORDS.fullmatch(term):
+            # Keep the scale attached to the fraction as in "5 thousand and a half".
+            term = f"{_word_value(scaled['count'])} {scaled['scale']}{scaled['tail']}"
+        elif thousands := _BARE_THOUSANDS.fullmatch(term):
+            base = 2000 if thousands["scale"] == "الفين" else 1000
+            term = str(base + _word_value(thousands["tail"])) + (thousands["unit"] or "")
+        try:
+            token = normalize_amounts(term)
+        except ValueError:
+            error = invalid
+            continue
+        match = AMOUNTS.fullmatch(token)
+        if not match:
+            # Leave free text, sub-questions and other operations to the normal graph.
+            amount = AMOUNTS.match(token)
+            if amount and re.fullmatch(
+                rf"(?:{'|'.join(TIME_UNITS.values())}|{'|'.join(CADENCES.values())}|قسط|اقساط|instal{{1,2}}ments?)",
+                token[amount.end():].strip(), re.I,
+            ):
+                error = ("وحّد نوع الأرقام والفترة قبل الجمع." if ar
+                         else "Confirm compatible units and periods before adding.")
+                continue
+            if re.fullmatch(r"[\d.,\s]+", token):
+                error = invalid
+                continue
+            return None
+        if match["number"] and len(match["number"]) > 16:
+            error = invalid
+            continue
+        if (match["unit"] or "").lower() in PERCENT_UNITS:
+            error = ("حدّد أساس النسبة المئوية قبل الجمع." if ar
+                     else "Specify the base for the percentage before adding it.")
+        for mark in (match["prefix"], match["unit"]):
+            if mark and mark.strip().lower() in CURRENCY:
+                currencies.add(CURRENCY[mark.strip().lower()])
+        terms.append((span, _amount_value(match)))
+    if len(parts) > 32:
+        return None, ("قسّم الجمع لمجموعات بحد أقصى 32 رقم." if ar else "Use at most 32 terms per sum.")
+    if error or len(currencies) > 1:
+        return None, error or mismatch
+    currency = next(iter(currencies), "")
+    unit = currency_name(currency, ar)
+    # A term has at most 16 numeric characters plus a scale up to 10^9.
+    # Preserve fractional digits even when small and large terms are mixed.
+    with localcontext() as ctx:
+        ctx.prec = 48
+        total = sum((v for _, v in terms), Decimal(0))
+    formula = " + ".join(_exact_number(v) if v >= 0 else f"({_exact_number(v)})" for _, v in terms)
+    result = _exact_number(total) + (" " + unit if unit else "")
+    text = (f"المجموع {result}. الحسبة هي \u2066{formula}\u2069." if ar
+            else f"The total is {result}. Calculation: {formula}.")
+    receipt = dict(kind="expense_total", validation="validated", value=str(total), currency=currency, unit=unit,
+                   formula=formula, inputs={f"term_{i}": str(v) for i, (_, v) in enumerate(terms, 1)},
+                   spans={f"term_{i}": raw for i, (raw, _) in enumerate(terms, 1)},
+                   assumptions=[])
+    return receipt, text
 
 
 def planning_prompt(question, previous, amounts):
@@ -576,7 +733,7 @@ def check_unit_prices(plan, amounts):
     monied = sum(turn == 1 and not amount.percent for turn, amount in amounts)
     if monied == 2 and all(len(matches) == 1 for matches in explicit_roles.values()):
         operands = {role: matches[0] for role, matches in explicit_roles.items()}
-        return plan.model_copy(update={"operands": operands, "issue": "none"})
+        return plan.model_copy(update={"operands": operands})
     return plan
 
 
@@ -766,11 +923,7 @@ def execute(plan, amounts, question, *, receipt=None):
                     if arabic else "This calculation requires an amount of money in place of a duration or installment count.")
     if any(picked[role].time_unit or picked[role].installment_count for role in {"quantity","rate"} & set(roles)):
         return "", issue_messages["ambiguity"][lang]
-    named_units = {
-        currency for pattern, currency in ((r"جنيه|\begp\b","EGP"),(r"دولار|\busd\b|\$","USD"),
-           (r"يورو|\beur\b|€","EUR"),(r"درهم|\baed\b","AED"),(r"ريال|\bsar\b","SAR"))
-        if re.search(pattern, question,re.I)
-    }
+    named_units = named_currencies(question)
     units = {a.currency for a in chosen if a.currency} | named_units
     relevant_text = question if not any(turn > 1 and amount in chosen for turn,amount in amounts) else " ".join(
         (question, *(amount.context for amount in chosen)))
@@ -782,6 +935,29 @@ def execute(plan, amounts, question, *, receipt=None):
         return "", issue_messages["period"][lang]
     if len(units)>1:
         return "", issue_messages["currency"][lang]
+    if operation == "surplus":
+        # A valid subtraction needs affirmative evidence for BOTH flow directions.
+        from .facts import extract_facts, incompatible
+
+        if incompatible(extract_facts(question)) in {"basis", "period"}:
+            return "", issue_messages["period"][lang]
+        def prefix(role):
+            a = picked[role]
+            return a.context.partition(a.literal)[0].lower()
+
+        if not (re.search(r"مبيعات|ايراد|دخل|مقبوض|تحصيل|حصلت|جمعت|قبضت|رصيد|احتياطي|معايا|"
+                          r"\b(?:sales|revenue|income|receipts|received|collected|balance|cash on hand)\b", prefix("income"))
+                and re.search(r"مصاريف|مصروف|تكاليف|مدفوع|دفعت|اتدفع|صرفت|نفقات|"
+                              r"\b(?:spent|expenses?|costs?|payments?|paid|outflows?)\b", prefix("cost"))):
+            return "", ("إيه اللي اتحصّل فعلًا وإيه اللي اتدفع عن نفس الفترة؟" if arabic else
+                        "Which cash was received and which was paid for the same period?")
+    if operation in {"margin", "markup", "contribution"}:
+        bases = set(re.findall(r"كرتون|علب|كيلو|جرام|قطعه|صندوق|لتر|\b(?:box|carton|kg|bag|litre|piece)s?\b", normalize(question), re.I))
+        if len(bases) > 1 or re.search(r"\d+\s*(?:قطعه|علبه|pieces?|units?)\b", normalize(question), re.I):
+            return "", ("محتاج سعر البيع والتكلفة لنفس الوحدة، أو معامل التحويل بينهم." if arabic else
+                        "Give the price and cost for the same unit or their conversion factor.")
+    if operation == "runway" and re.search(r"دوره|دفعه|batch|cycle", basis, re.I) and months and not picked.get("burn", chosen[-1]).cadence:
+        return "", issue_messages["period"][lang]
     currency = next(iter(units),"")
     amounts_by_role = {role:picked[role].value for role in roles}
     v = amounts_by_role
@@ -880,7 +1056,7 @@ def execute(plan, amounts, question, *, receipt=None):
     if receipt is not None:
         if operation == "break_even":
             receipt["cadences"] = {role:picked[role].cadence for role in roles}
-        receipt.update(kind=operation,value=str(value),currency=currency,
+        receipt.update(kind=operation,validation="validated",value=str(value),currency=currency,
                        unit=suffix.strip() or ("units" if operation=="break_even" else ""),
                        formula=expression,inputs={k:str(v[k]) for k in roles},
                        spans={k:picked[k].literal for k in roles},
@@ -900,7 +1076,7 @@ def execute(plan, amounts, question, *, receipt=None):
 
 
 def currency_name(currency, arabic):
-    names = {"EGP":"جنيه","USD":"دولار","EUR":"يورو","AED":"درهم","SAR":"ريال"}
+    names = {"EGP":"جنيه","USD":"دولار","EUR":"يورو","AED":"درهم","SAR":"ريال","GBP":"جنيه إسترليني"}
     return names.get(currency, "") if arabic else currency
 
 
@@ -1026,6 +1202,9 @@ async def unified_plan(generator, question, history):
                     and binding.get("cost") == i
                 ):
                     issue = "ambiguity"
+    # A valid model array may contain more distinct roles than one executable plan permits.
+    if len(binding) > 7:
+        return None, amounts, "", None
     plan = Plan.model_validate(
         {**result.model_dump(exclude={"deliverable", "operands"}), "issue": issue, "operands": binding}
     )
@@ -1053,7 +1232,7 @@ async def unified_plan(generator, question, history):
             labelled = check_unit_prices(plan.model_copy(update={"operands": {}}), amounts).operands
         if len(labelled) == 2:
             plan = plan.model_copy(
-                update={"issue": "none" if plan.issue == "ambiguity" else plan.issue, "operands": labelled}
+                update={"operands": labelled}
             )
         elif result.operation != "surplus":
             plan = plan.model_copy(update={"issue": "ambiguity"})

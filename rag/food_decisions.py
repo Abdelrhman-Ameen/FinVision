@@ -1,12 +1,13 @@
 """Match expansion and food-service decisions to practical evidence."""
 
 import re
+from typing import NamedTuple
 
 from rag.data_tools.rag_library import searchable
 
 from .cash_plan import fmt, normalize
 from .generation import AnswerBlock, Draft
-from .planner import collect_amounts, currency_name, normalize_amounts
+from .planner import CURRENCY, collect_amounts, currency_name, normalize_amounts
 from .indicators import has_phrase
 
 
@@ -159,7 +160,7 @@ def food_brief(route: str | None, question: str, records: list[dict], draft: Dra
 # Recognize an opening action, independently of the name of the business.
 # Require a separately checked cash budget and refuse other common senses of "open".
 OPENING_ACTION = re.compile(
-    r"\b(?:و?(?:ه?افتح|هفتح|افتتاح|فتح|فاتح|ابدا|هابدا|هبدا|ه?اسس|ه?اطلق)|"
+    r"\b(?:و?(?:ه?افتح|هفتح|افتتاح|ل?فتح|فاتح|ابدا|هابدا|هبدا|ه?اسس|ه?اطلق)|"
     r"و?ه?اعمل(?=\s+(?:مشروع|نشاط|شغل|محل|مطعم|كافيه|متجر|مخبز|كشك)\b)|"
     r"open(?:ing)?|start(?:ing)?|launch(?:ing)?|set(?:ting)? up)\s+(?=[^\W\d_])", re.I,
 )
@@ -174,7 +175,7 @@ def opening_intent(text):
     return bool(OPENING_ACTION.search(text) and not OTHER_OPENING.search(text))
 
 
-BUDGET = re.compile(r"\b(?:و?معايا|و?عندي|و?ب?ميزاني(?:ه|تي)|و?ب?راس ?(?:ال)?مال(?:ي)?|budget|capital|i have)\b", re.I)
+BUDGET = re.compile(r"\b(?:و?معايا|و?عندي|و?ب?(?:ال)?ميزاني(?:ه|تي)|و?ب?راس ?(?:ال)?مال(?:ي)?|budget|capital|i have|i've got)\b", re.I)
 BUDGET_REPLY = re.compile(
     r"(?:(?:ايو[ها]?|اه|نعم|لا|قصدي|yes|no|actually)[ ،,]*)?"
     r"(?:(?:راس ?(?:ال)?مال(?:ي)?|ميزانيتي|الميزانيه|معايا|(?:my )?(?:budget|capital))"
@@ -190,6 +191,44 @@ ORDER_EN = "How much must you pay for operations or your first order including d
 SETUP_AR = "مقدم المكان والتجهيزات الأساسية هيكلفوك كام مع بعض؟"
 SETUP_EN = "How much will the premises and basic equipment cost upfront?"
 BUDGET_CONFIRMATION = re.compile(r"(?:ايوه|ايوا|اه|نعم|yes|yeah|correct)[ .!؟?]*", re.I)
+UNIT_AR = "المبلغ ده بأي عملة؟"
+UNIT_EN = "What currency is the budget in?"
+UNIT_REPLY = re.compile(
+    r"(?:(?:اقصد|قصدي|العمله|ب|بال|ال|in)\s*)?(?P<code>جنيه(?: (?:ال)?مصري)?|دولار(?: (?:ال)?امريكي)?|"
+    r"ريال(?: سعودي)?|درهم(?: اماراتي)?|يورو|ج|egp|usd|eur|sar|aed)"
+    r"(?:[ ،,]+و?\s*(?P<ready>المكان جاهز|المكان والتجهيزات جاهزين|المكان مش جاهز|معنديش مكان|لسه|ready|not ready))?[.!؟?]*", re.I,
+)
+ENOUGH = re.compile(
+    r"(?:(?:طب|طيب|يعني|هل|و|هو|الرقم|المبلغ|راس المال|الميزانيه|ده|دا|دي|كده|اصلا|فعلا|دول|لوحده|"
+    r"is|will|would|that|it|this|amount|budget|be|really)\s+)*"
+    r"(?:ه?يكفي|ه?تكفي|ينفع|كفايه|كافي|كافيه|enough|suffice)"
+    r"(?:\s+(?:ولا لا|ولا ايه|للبدايه|للمشروع|افتح بيه|ابدا بيه|to start|or not))?[ ؟?!.]*", re.I,
+)
+
+
+class OpeningBudget(NamedTuple):
+    subject: str
+    budget: str
+    arabic: bool
+    currency: str
+    premises: bool | str | None
+
+
+def _cash_context(text, literal):
+    """Bind a budget cue to the amount, excluding quantities such as stock or area."""
+    left, _, right = text.partition(literal)
+    if re.match(r"\s*(?:ه?[يت]كفي|كفايه|enough)\b", right, re.I) and re.fullmatch(
+        r"\s*(?:هل|طب|هو|is|would)?\s*", left, re.I
+    ):
+        return True
+    cue = list(BUDGET.finditer(left))
+    return bool(cue and re.fullmatch(
+        r"\s*(?:(?:حوالي|بس|نحو|تقريبا|قدرها|هو|هي|المتاح|of|about|is)\s*){0,2}[:=]?\s*",
+        left[cue[-1].end():], re.I,
+    ) and re.match(
+        r"\s*(?:$|[،,.؟?!()]|و\s*(?:عايز|عاوز|هفتح|افتح|نفسي|ناوي|حابب|بفكر|محتاج)|"
+        r"بس\b|هل\b|عشان\b|ل(?:فتح|بدء)|ه?افتح|هفتح|ابدا|عايز|عاوز|(?:ه?[يت]كفي|ينفع|كفايه|to|and|for|can|is)\b)", right, re.I,
+    ))
 
 
 def shop_budget(question, history, pending):
@@ -198,17 +237,28 @@ def shop_budget(question, history, pending):
     parent = question
     confirmation = bool(BUDGET_CONFIRMATION.fullmatch(current))
     premises = None
+    supplied_unit = ""
+    enough = bool(history and ENOUGH.fullmatch(current))
+    if history and pending in (UNIT_AR, UNIT_EN):
+        if match := UNIT_REPLY.fullmatch(current):
+            supplied_unit = CURRENCY[match["code"].lower().split()[0]]
+            if match["ready"]:
+                premises = match["ready"].lower() not in ("لسه", "المكان مش جاهز", "معنديش مكان", "not ready")
+        elif confirmation:
+            # A yes/no reply cannot identify a currency.
+            enough = True
     if pending in (PREMISES_AR, PREMISES_EN, READY_AR, READY_EN):
-        if confirmation or re.fullmatch(r"(?:متوفرين|موجودين|عندي المكان والتجهيزات|yes i do)[ .!]*", current, re.I):
+        if confirmation or re.fullmatch(r"(?:متوفرين|موجودين|عندي المكان والتجهيزات|المكان جاهز|yes i do)[ .!]*", current, re.I):
             premises = True
-        elif re.fullmatch(r"(?:لا|لسه|مش متوفرين|مش موجودين|no|not yet)[ .!]*", current, re.I):
+        elif re.fullmatch(r"(?:لا|لسه|مش متوفرين|مش موجودين|معنديش مكان|المكان مش جاهز|no|not yet)[ .!]*", current, re.I):
             premises = False
-    if premises is not None:
+    if premises is not None or enough or supplied_unit:
         if not history:
             return None
         parent = history[-1]
     elif confirmation or BUDGET_REPLY.fullmatch(current):
-        if not history or not (BUDGET.search(current) or BUDGET.search(normalize(pending))):
+        revising = pending in (UNIT_AR, UNIT_EN, PREMISES_AR, PREMISES_EN) and not confirmation
+        if not history or not (revising or BUDGET.search(current) or BUDGET.search(normalize(pending))):
             return None
         parent = history[-1]
         if (len(history) > 1 and BUDGET_REPLY.fullmatch(normalize(parent).strip())
@@ -217,64 +267,69 @@ def shop_budget(question, history, pending):
                 current = normalize(parent)
                 confirmation = False
             parent = history[-2]
-    elif not BUDGET.search(current) or re.search(r"\b(?:سيرش|ابحث|دور علي|search|browse)\b", current, re.I):
+    elif not opening_intent(current) or re.search(r"\b(?:سيرش|ابحث|دور علي|search|browse)\b", current, re.I):
         return None
-    original = normalize_amounts(parent)
+    try:
+        original = normalize_amounts(parent)
+    except ValueError:
+        return None
     if not opening_intent(original) or re.search(
-        r"شهري|ايجار|راتب|تسعير|قرض|ضريب|ترخيص|دراسه|ابحث|تحسب|احسب|monthly|\brent\b|license|loan|search|calculate",
+        r"شهري|ايجار|راتب|تسعير|قرض|ضريب|ترخيص|دراسه|ابحث|تحسب|احسب|تضخم|الفايده|سعر|تقرير|احصا|"
+        r"سيرش|دور علي|بيانات رسمي|monthly|\brent\b|license|loan|search|browse|calculate|inflation|interest rate|price|report",
         original, re.I,
     ):
         return None
     original_amounts = collect_amounts(parent, [])
-    if len(original_amounts) > 1 or (original_amounts and not BUDGET.search(original)):
+    if len(original_amounts) > 1:
         return None
-    amounts = original_amounts if confirmation or premises is not None else collect_amounts(current, [])
+    amounts = original_amounts if confirmation or premises is not None or enough or supplied_unit else collect_amounts(current, [])
     if len(amounts) != 1:
         return None
     amount = amounts[0][1]
-    if amount.percent or amount.time_unit or amount.cadence or amount.value < 0:
+    if amount.percent or amount.time_unit or amount.cadence or amount.installment_count or amount.value < 0:
         return None
-    unit = amount.currency or (original_amounts[0][1].currency if original_amounts else "")
-    if not unit:
-        return None
+    unit = supplied_unit or amount.currency or (original_amounts[0][1].currency if original_amounts else "")
     arabic = bool(re.search(r"[ء-ي]", parent))
-    budget = f"{fmt(amount.value)} {currency_name(unit, arabic)}"
+    budget = f"{fmt(amount.value)} {currency_name(unit, arabic)}".strip()
     # Store only one current value when the user corrects the budget.
     if original_amounts:
         old = original_amounts[0][1]
-        if old.percent or old.time_unit or old.cadence:
+        if old.percent or old.time_unit or old.cadence or old.installment_count or old.value < 0:
+            return None
+        if not (old.currency and BUDGET.search(original)) and not _cash_context(original, old.literal):
             return None
         if old.literal not in original:
             return None
         subject = parent if (old.value, old.currency) == (amount.value, unit) else original.replace(old.literal, budget, 1)
-        if pending in (PREMISES_AR, PREMISES_EN) and premises is None:
+        if enough:
+            premises = {ORDER_AR: True, ORDER_EN: True, SETUP_AR: False, SETUP_EN: False}.get(pending, "assess")
+        elif pending in (PREMISES_AR, PREMISES_EN) and premises is None:
             premises = "budget_confirmed"
     else:
-        subject = f"{parent} ({budget})"
-    return (subject, budget, arabic, premises) if len(subject) <= 900 else None
+        subject = f"{parent} {'ومعايا' if arabic else 'and I have'} {budget}"
+    return OpeningBudget(subject, budget, arabic, unit, premises) if len(subject) <= 900 else None
 
 
-def opening_budget_brief(subject, budget, arabic, premises, library):
-    keys = ["retail-lease-outlay"]
-    if "retail-test-paid-demand" in library.by_id:
-        keys.append("retail-test-paid-demand")
-    elif "food-location-demand" in library.by_id and has_phrase(searchable(subject), FOOD):
-        keys.append("food-location-demand")
-    records = [library.by_id[key] for key in keys if key in library.by_id]
-    if len(records) != len(keys):
-        return None
+def opening_budget_brief(opening, library, suggestion=""):
+    """Separate user inputs and hypothetical actions from any cited method."""
+    from .chat_answers import citation
+
+    _, budget, arabic, unit, premises = opening
     if arabic:
-        costs = (f"رأس مالك المتاح {budget}. عشان تعرف يكفي ولا لأ، اجمع مقدم المكان والتجهيزات "
-                 "وأي خامات أو بضاعة ومصاريف التشغيل لحد أول تحصيل. احسب بس البنود اللي تنطبق عليك واطرح الإجمالي من رأس المال. "
-                 "لو الناتج سالب، ده المبلغ الناقص قبل الافتتاح.")
-        demand = "قبل ما تلتزم بمصاريف ثابتة، جرّب عرض صغير وسجّل كام شخص دفع فعلاً مقابل المنتج أو الخدمة."
+        costs = (f"ممكن تبدأ بتجربة صغيرة في حدود {budget} لو المكان والتجهيزات متاحين، "
+                 "والبضاعة والتشغيل لحد أول تحصيل جوّه الميزانية. لو هتجهّز من الصفر، "
+                 "محتاجين نعرف مقدم المكان وتكلفة التجهيز قبل ما نقول إن المبلغ يكفي.")
         ask = PREMISES_AR
     else:
-        costs = (f"Your available budget is {budget}. Subtract the upfront lease payments, equipment, first "
-                 "materials or stock if needed and operating costs until receipts start. A negative result is the funding gap.")
-        demand = "Before committing to fixed costs, test a small offer and count customers who actually pay."
+        costs = (f"A small trial could fit within {budget} if the space and equipment are ready and the budget "
+                 "covers supplies and operations until the first receipts. For a full launch we need the upfront setup costs.")
         ask = PREMISES_EN
-    if premises == "budget_confirmed":
+    if premises == "assess":
+        costs = (f"لسه ما نقدرش نأكد إن {budget} تكفي للافتتاح. لو المقدم والتجهيزات هياخدوا المبلغ كله، "
+                 "مش هيفضل منه للتشغيل. لو المكان جاهز، قارن المبلغ بتكلفة أول طلبية والنقل والتشغيل لحد أول تحصيل."
+                 if arabic else f"We cannot confirm that {budget} is enough to open. If setup takes the whole budget, "
+                 "nothing remains for operations. If already equipped, compare it with supplies, delivery and costs until payment.")
+    elif premises == "budget_confirmed":
         costs = (f"ثبّتنا رأس المال عند {budget}. لو هتدفع منه للمكان والتجهيزات، احجز تكلفتهم الأول. "
                  "اللي يتبقى هو الحد الأقصى للبضاعة والنقل والتشغيل مع بعض."
                  if arabic else f"Budget confirmed at {budget}. Reserve upfront setup costs first. "
@@ -287,12 +342,21 @@ def opening_budget_brief(subject, budget, arabic, premises, library):
                  f"and operating expenses until the first receipts from {budget}. Count only unpaid costs.")
         ask = ORDER_AR if arabic else ORDER_EN
     elif premises is False:
+        costs = (f"خلينا نبدأ من الـ{budget} ونشوف هيتبقى كام بعد تجهيز المكان للبضاعة والتشغيل."
+                 if arabic else f"Start with {budget} and check what would remain after setup for stock and operations.")
         ask = SETUP_AR if arabic else SETUP_EN
-    texts = [costs, demand][:len(records)]
-    if premises is not None:
-        texts, records = texts[:1], records[:1]
-    blocks = [AnswerBlock(text=text, citations=[n]) for n, text in enumerate(texts, 1)]
-    return Draft(status="partial", blocks=blocks, limitations=ask), records
+    if not unit:
+        ask = UNIT_AR if arabic else UNIT_EN
+    blocks = [{"text": costs, "citations": []}]
+    if suggestion:
+        blocks.append({"text": suggestion, "citations": []})
+    sources = []
+    if premises in (None, False) and (card := library.by_id.get("retail-lease-outlay")):
+        method = card.get("application_ar" if arabic else "application_en")
+        if method:
+            sources.append(citation(1, card))
+            blocks.append({"text": method, "citations": [1]})
+    return dict(status="partial", route="opening_budget", blocks=blocks, limitations=ask, sources=sources, references=[])
 
 
 def opening_balance(question, history, pending):
@@ -306,7 +370,9 @@ def opening_balance(question, history, pending):
     if len(original) != 1 or len(costs) != 1:
         return None
     capital, cost = original[0][1], costs[0][1]
-    if not capital.currency or cost.currency and cost.currency != capital.currency:
+    if (not capital.currency or (cost.currency and cost.currency != capital.currency)
+            or capital.percent or capital.time_unit or capital.cadence or capital.value < 0
+            or cost.percent or cost.time_unit or cost.cadence or cost.value < 0):
         return None
     arabic = pending in (ORDER_AR, SETUP_AR)
     balance = capital.value - cost.value

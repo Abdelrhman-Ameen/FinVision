@@ -60,6 +60,21 @@ def chat_client(database, handler, key="unit-test-key", empty=False):
     return TestClient(application, base_url="http://localhost"), library
 
 
+def test_cpu_sum_under_model_pressure_and_local_window(database):
+    from time import monotonic
+    from unittest.mock import Mock
+    client, _ = chat_client(database, lambda *_: pytest.fail("CPU path should not call the model"))
+    with client:
+        client.app.state.capacity = Mock(locked=lambda: True)
+        request = {"question": "٨ + ١٧", "session": ""}
+        response = client.post("/api/chat", json=request)
+        assert response.json()["calculation"]["value"] == "25"
+        assert client.post("/api/chat", json={"question": "Explain my next sales plan"}).status_code == 429
+        client.app.state.chat_window.extend([monotonic()] * 120)
+        busy = client.post("/api/chat", json=request)
+        assert busy.status_code == 429 and int(busy.headers["retry-after"]) > 0
+
+
 def test_end_to_end_chat_has_numbered_trusted_sources_and_no_key_in_content(database):
     sent = []
 
@@ -944,6 +959,34 @@ def test_expansion_from_users_figures_and_followup(database):
         assert not library.queries
 
 
+def test_explicit_sum_ignores_history_and_never_calls_a_provider(database):
+    def unexpected(request):
+        pytest.fail("Explicit sums must stay local")
+
+    client, library = chat_client(database, unexpected)
+    with client:
+        response = client.post("/api/chat", json={
+            "question": "خمسة الاف + 4k +10",
+            "previous_questions": ["ميزانيتي 100000 جنيه"],
+            "pending_clarification": "أنهي مبلغ؟",
+        }, headers={"Accept": CHAT_EVENTS})
+        events = [json.loads(line) for line in response.text.splitlines()]
+        assert len(events) == 1 and events[0]["type"] == "result"
+        data = events[0]["data"]
+        assert data["block_types"] == ["verified_calculation"]
+        assert data["route"] == "calculation" and data["status"] == "answered"
+        assert "9,010" in data["blocks"][0]["text"]
+        receipt = data["calculation"]
+        assert receipt["formula"] == "5,000 + 4,000 + 10"
+        assert list(receipt["spans"].values()) == ["خمسة الاف", "4k", "10"]
+        assert list(receipt["inputs"].values()) == ["5000", "4000", "10"]
+        assert not data["context_update"]["pending_clarification"]
+        invalid = client.post("/api/chat", json={"question": "4k USD + 10 جنيه + 7"}).json()
+        assert invalid["route"] == "clarification"
+        assert "calculation" not in invalid and "verified_calculation" not in invalid["block_types"]
+        assert not library.queries
+
+
 def test_semantic_calculation_uses_verified_operands_and_bypasses_search(database):
     requests = []
     def provider(request):
@@ -1030,6 +1073,39 @@ def test_explicit_payment_correction_retains_the_separate_receipt():
     updated = check_cash_correction(reversed_roles, amounts, request)
     assert updated.operands == {"cost":1,"income":2}
     assert "57,000" in execute(updated, amounts, request)[0]
+
+
+def test_currency_pending_session_needs_no_evidence_or_external_requests(database):
+    client, library = chat_client(database, lambda _: pytest.fail("Expected local advice"), empty=True)
+    library.by_id.clear()
+    with client:
+        session = ""
+
+        def ask(question):
+            nonlocal session
+            response = client.post("/api/chat", json={"question": question, "session": session})
+            assert response.status_code == 200
+            data = response.json()
+            session = data["context_update"]["session"]
+            assert not data["sources"] and "web_search" not in data
+            return data
+
+        first = ask("معايا 5 الاف وعايز افتح محل سمك")
+        second = ask("هل الرقم ده اصلا يكفي؟")
+        for data in (first, second):
+            assert data["route"] == "opening_budget" and data["status"] == "partial"
+            assert "عملة" in data["limitations"] and data["block_types"] == ["guidance"]
+            assert "5,000" in data["blocks"][0]["text"] and "جنيه" not in str(data["blocks"])
+            assert "calculation" not in data
+        assert first["blocks"] != second["blocks"]
+        updated = ask("قصدي ٧ تلاف")
+        assert "7,000" in str(updated["blocks"]) and "5,000" not in str(updated["blocks"])
+        assert "7,000 دولار" in str(ask("دولار")["blocks"])
+        assert "مقدم" in ask("لا")["limitations"]
+        assert "مقدم" in ask("طب ده كفاية؟")["limitations"]
+        assert ask("٢٠٠٠")["calculation"]["value"] == "5000"
+        assert "5,000 دولار" in str(ask("فاضل كام؟")["blocks"])
+        assert not library.queries
 
 
 def test_opening_budget_keeps_the_subject_and_advances(database):

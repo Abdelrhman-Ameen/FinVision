@@ -9,6 +9,9 @@ import secrets
 from time import monotonic
 
 from .cash_plan import fmt, normalize
+from .response_policy import verified_receipt
+from .facts import hypothetical
+from .ledger import Ledger
 from .food_decisions import ORDER_AR, ORDER_EN, SETUP_AR, SETUP_EN
 from .planner import (
     BREAK_EVEN_REQUEST,
@@ -32,6 +35,7 @@ class OpeningExpense:
     def calculation(self):
         return {
             "kind": "opening_balance",
+            "validation": "validated",
             "currency": self.currency,
             "value": str(self.capital - self.cost),
             "formula": f"capital - {self.role}",
@@ -102,7 +106,7 @@ class OpeningExpense:
             )
             calc["inputs"]["proposed_cost"] = str(extra)
             calc.update(
-                kind="projected_balance", value=str(net), formula=calc["formula"] + " - proposed_cost"
+                kind="projected_balance", fact_status="hypothetical", value=str(net), formula=calc["formula"] + " - proposed_cost"
             )
         answer = calculated(msg, "", calc["kind"])
         answer["calculation"] = calc
@@ -164,6 +168,96 @@ class Snapshot:
     expense: OpeningExpense | None = None
     receipt: str = ""
     break_even: str = ""
+    scenario: str = ""
+    ledger: Ledger = Ledger()
+    allocation: str = ""
+    expression: str = ""
+    clarify_span: str = ""
+
+    def clarify_flow(self,question):
+        """Expand only a closed answer for the active session's pending span."""
+        from .facts import canonical,extract_facts
+        if not self.clarify_span or not self.history:
+            return None
+        choice = canonical(question).strip(".،!؟?")
+        roles={"ايراد":"إيراد","دخل":"إيراد","مصروف":"مصروف","مصروفات":"مصروف",
+               "expense":"expense","income":"income","cost":"cost"}
+        if choice not in roles:
+            return None
+        text=canonical(self.history[-1])
+        f=next((f for f in extract_facts(text) if f.span_id==self.clarify_span),None)
+        if not f:
+            return None
+        revised=text[:f.start]+" "+roles[choice]+" "+text[f.start:]
+        return revised if len(revised)<=900 else None
+
+    def period_result(self,question):
+        if self.allocation:
+            from .periods import lookup
+            from .business import scenario_answer
+            if report:=lookup(json.loads(self.allocation),question):
+                return scenario_answer(report)
+
+    def revise_scenario(self, question):
+        """Rebind a single explicit replacement, then recompute the entire program."""
+        from .facts import canonical, extract_facts
+        from .financial_program import calculate, InvalidProgram
+        from .business import answer, scenario_answer
+
+        if not self.scenario or not re.search(r"\b(?:بدل|instead of)\b", normalize(question), re.I):
+            return None
+        try:
+            text = canonical(question)
+            if not re.search(r"^(?:طب |طيب |و)?(?:لو |نفترض |تصحيح|غير |صحح |what if |if |correct|replace )", text):
+                return None
+            tentative = hypothetical(text)
+            changes = extract_facts(text)
+            original = extract_facts(self.scenario)
+            if len(changes) != 2 or changes[1].fact_status != "superseded":
+                raise InvalidProgram("replacement")
+            new, old = changes
+            matches = [f for f in original if f.role == old.role == new.role and f.value == old.value]
+            if len(matches) != 1:
+                raise InvalidProgram("ambiguous replacement")
+            source = matches[0]
+            if (any((x.currency and x.currency != source.currency)
+                    or (x.period_type != "unknown" and x.period_type != source.period_type)
+                    or (x.unit_basis != "total" and x.unit_basis != source.unit_basis) for x in changes)
+                    or source.unit_basis == "reciprocal"):
+                raise InvalidProgram("units")
+            base = canonical(self.scenario)
+            replacement = new.literal
+            if source.currency and not new.currency:
+                replacement += " " + source.currency
+            revised = base[:source.start] + replacement + base[source.end:]
+            updated = extract_facts(revised)
+            if len(updated) != len(original) or len(revised) > 900:
+                raise InvalidProgram("changed layout")
+            for a, b in zip(original, updated):
+                if ((a.role, a.currency, a.unit_basis, a.period_type) != (b.role, b.currency, b.unit_basis, b.period_type)
+                        or b.value != (new.value if a == source else a.value)):
+                    raise InvalidProgram("changed dimensions")
+            if self.expression:
+                from .expressions import validate
+                from .relations import local_plan
+                report=validate(self.expression,revised,updated,local_plan(revised,updated),
+                                bool(re.search("[ء-ي]",revised)))
+            else:
+                report = calculate(revised, updated)
+            if not report or not any(x["span_id"] == source.span_id for x in report["inputs"].values()):
+                raise InvalidProgram("unbound replacement")
+            for x in report["inputs"].values():
+                if x["span_id"] == source.span_id:
+                    x.update(previous=source.literal, status="hypothetical" if tentative else "corrected")
+            result = scenario_answer(report)
+            result["scenario_only"] = tentative
+            result["context_update"] = {"previous_questions": [revised], "pending_clarification": report["ask"]}
+            return result
+        except (ValueError, ArithmeticError):
+            prompt = ("حدّد قيمة قديمة واحدة موجودة في الحسبة وقيمتها الجديدة بنفس الوحدة والفترة."
+                      if re.search("[ء-ي]", question) else "Give one original value and its replacement in the same units.")
+            return dict(answer([], prompt, errors=["ambiguous_replacement"]), scenario_only=True,
+                        context_update={"previous_questions": list(self.history), "pending_clarification": self.pending})
 
     def correction(self, question):
         text = normalize(question)
@@ -237,21 +331,31 @@ class Snapshot:
         receipt = {}
         answer = calculated(*execute(plan, rebound, question, receipt=receipt), "break_even")
         if receipt:
+            if re.search(r"\b(?:لو|نفترض|if|suppose)\b", text, re.I):
+                receipt["fact_status"] = "hypothetical"
             answer["calculation"] = receipt
         else:
             answer["route"] = "clarification"
         return answer
 
     def verified_result(self, question):
-        if not self.receipt or not re.fullmatch(
-            r"(?:what was the last result|show (?:the |my )?last calculation|repeat the calculation|"
-            r"اخر (?:حساب|حسبه|نتيجه)(?: كانت? كام)?|وريني اخر حسبه|كرر الحسبه)[؟?.! ]*",
-            normalize(question).strip(),
-            re.I,
-        ):
+        text=normalize(question).lower()
+        recall=re.search(r"اخر|سابق|كرر|وريني|last|previous|repeat|recall",text)
+        subject=re.search(r"حسبه|حساب|نتيج|حصلت|result|calculation|answer",text)
+        if not recall or not subject or re.search(r"\d|[+*/]|احسب|اخصم|زود|اضف|subtract|add|instead|لو\b",text):
             return None
-
-        calc = json.loads(self.receipt)
+        try:
+            project=self.ledger.mentioned(text)
+        except ValueError:
+            return None
+        stored = self.receipt
+        if project:
+            stored = project.results[-1].receipt if project.results else ""
+        if not stored:
+            return None
+        calc=json.loads(stored)
+        if not verified_receipt(calc) or calc.get("fact_status")=="hypothetical":
+            return None
         ar = bool(re.search(r"[ء-ي]", question))
         unit = calc.get("unit") or calc.get("currency", "")
         label = "آخر نتيجة مؤكدة" if ar else "Last verified result"
@@ -259,9 +363,16 @@ class Snapshot:
         answer["calculation"] = calc
         return answer
 
-    def advance(self, question, answer):
+    def advance(self, question, answer, *, ledger=None):
         ctx = answer["context_update"]
-        reset = answer.get("route") == "opening_budget" or re.search(
+        calc = answer.get("calculation") or {}
+        if (hypothetical(question) and (calc or answer.get("analysis") or ledger is not None)
+                or "hypothetical" in (calc.get("fact_status"), calc.get("validation")) or answer.get("scenario_only")):
+            if calc:
+                calc["fact_status"] = "hypothetical"
+            answer["scenario_only"] = True
+            return self
+        reset = answer.get("route") in {"opening_budget", "business_analysis"} or re.search(
             r"مشروع (?:جديد|تاني)|new (?:business|project)", normalize(question), re.I
         )
         expense = None if reset else self.expense
@@ -273,23 +384,30 @@ class Snapshot:
             if role and len(amounts) == len(costs) == 1:
                 capital, cost = amounts[0][1], costs[0][1]
                 expense = OpeningExpense(capital.value, cost.value, capital.currency, role)
-                answer["calculation"] = expense.calculation()
+                calc = answer["calculation"] = expense.calculation()
         # History is untrusted conversation context. Only Python receipts become facts.
-        calc = answer.get("calculation", {})
         receipt = ""
         if (
             answer.get("route") in {"calculation", "calculation_and_retrieval"}
-            and calc.get("formula")
-            and calc.get("inputs")
+            and verified_receipt(calc)
             and Decimal(calc["value"]).is_finite()
         ):
             receipt = json.dumps(calc, ensure_ascii=False)
+        if not receipt and not reset and not calc and ledger is None and not answer.get("analysis") and ctx.get("previous_questions"):
+            receipt = self.receipt
         current = "" if reset else self.break_even
         if receipt and calc.get("kind") == "break_even":
             current = receipt
-        return Snapshot(
-            tuple(ctx["previous_questions"]), ctx["pending_clarification"], expense, receipt, current
-        )
+        history = tuple(ctx["previous_questions"])
+        scenario = history[-1] if history and answer.get("analysis") and answer.get("route") == "business_analysis" else ""
+        next_ledger = ledger if ledger is not None else self.ledger
+        if answer.get("route") == "opening_budget":
+            next_ledger = Ledger()
+        report=answer.get("analysis") or {}
+        allocation=json.dumps(report,ensure_ascii=False) if report.get("calendar") else ""
+        expression=report.get("expression","") if scenario and not allocation else ""
+        return Snapshot(history, ctx["pending_clarification"], expense, receipt, current, scenario, next_ledger,
+                        allocation,expression,answer.get("clarify_span",""))
 
 
 class Sessions:

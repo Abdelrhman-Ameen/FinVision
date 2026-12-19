@@ -14,6 +14,9 @@ from .retrieval import HybridRetriever
 from .settings import Settings
 from .turn_context import ResolvedTurn
 from .web_search import PublicContext
+from .reasoning import IntentPlan
+from .ledger import Ledger
+from .facts import Fact
 
 
 @dataclass(frozen=True)
@@ -27,6 +30,7 @@ class Services:
 
 
 class TurnInput(TypedDict):
+    ledger: Ledger
     raw_question: str
     market: str
     history: list[str]
@@ -34,6 +38,7 @@ class TurnInput(TypedDict):
 
 
 class TurnOutput(TypedDict, total=False):
+    updated: Ledger
     turn: ResolvedTurn
     answer: dict
     error: str
@@ -63,6 +68,8 @@ class ObservationTask(TypedDict):
 
 
 class ChatState(TurnInput, TurnOutput, total=False):
+    goal: IntentPlan | None
+    facts: tuple[Fact, ...]
     table_request: bool
     arabic: bool
     previous: list[str]

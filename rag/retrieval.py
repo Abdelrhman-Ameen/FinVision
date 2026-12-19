@@ -18,6 +18,32 @@ from .food_decisions import decision_route, search_profile
 
 
 DATABASE = "evidence.sqlite"
+
+# Logical collections over the same public index. A broad scenario tag alone
+# (especially scenario:tax) does not establish jurisdiction or topical relevance.
+_SPECIALTIES = {
+    "cost_accounting": "costs costing overhead contribution تكلفة تكاليف التكلفة محاسبة التكاليف تعادل",
+    "egypt_tax": "tax taxes taxation vat ضريبة ضرائب الضريبي الضريبية الضرايب القيمة المضافة",
+    "funding": "finance financing funding investment equity valuation تمويل استثمار تقييم شريك حصة",
+    "pricing": "price pricing markup discount تسعير سعر اسعار خصم",
+    "working_capital": "liquidity receivables inventory collection payable سيولة تحصيل مخزون موردين",
+}
+_VOCAB = {name: set(rag_library.words(words)) for name, words in _SPECIALTIES.items()}
+
+
+def specialties(text, country):
+    words = set(rag_library.words(text))
+    return {name for name, vocab in _VOCAB.items() if words & vocab
+            and (name != "egypt_tax" or country == "EGY")}
+
+
+def specialty_weight(wanted, row, country):
+    if not wanted:
+        return 1.0
+    matched = specialties(" ".join([row.get("title", ""), *row.get("terms", [])]), country) & wanted
+    if "egypt_tax" in wanted and ("egypt_tax" not in matched or "EGY" not in row.get("regions", [])):
+        return 0.85
+    return 1.15 if matched else 1.0
 VECTORS = "embeddings.npz"
 VECTOR_SCHEMA = "esis-evidence-v2"
 EMBEDDING_SCHEMA = f"{VECTOR_SCHEMA}:{REVISION}:{MAX_TOKENS}"
@@ -253,11 +279,12 @@ class HybridRetriever:
         scores = self.vectors[[i for i,_ in eligible]] @ embedding.T
         direct = scores[:, :1+len(goals)].max(axis=1)
         similarity = .65 * direct + .35 * scores.max(axis=1)
+        wanted = specialties(question, country)
         ranked = []
         for (_, r), vocab, cosine in zip(eligible, terms, similarity, strict=True):
             overlap = sum(1/(freq[t]**.5) for t in query & vocab)
             score = float(cosine) + .04*overlap + .012*(f"retail:{facet}" in r["terms"])
-            ranked.append((score, r))
+            ranked.append((score * specialty_weight(wanted, r, country), r))
         # Keep one direct candidate from each query before filling by combined score.
         pool = [eligible[i][1] for i in scores.argmax(axis=0)] if goals or operations else []
         pool.extend(r for _,r in sorted(ranked, key=lambda x: (-x[0], x[1]["id"])))
@@ -416,10 +443,12 @@ class HybridRetriever:
                 weight = 1.1 if not use_decision_profile else .55
                 if row["id"] not in combined or not use_decision_profile:
                     combined[row["id"]] += weight / (24 + rank)
+        wanted = specialties(question, country)
         best = sorted(
             combined,
             key=lambda identifier: (
                 -combined[identifier] * (1 + (rag_library.geography_boost(contextual[identifier], country) - 1) / 2)
+                * specialty_weight(wanted, contextual[identifier], country)
                 * (1.2 if contextual[identifier]["document_id"] in linked else 1.0),
                 identifier,
             ),

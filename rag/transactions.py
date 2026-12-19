@@ -59,8 +59,27 @@ def is_lot(q):
     )
 
 
+def lot_contract(q):
+    """The resale tool needs independently priced acquisition and disposal clauses."""
+    if not is_lot(q):
+        return False
+    parts=clauses(q)
+    events=[(normalize(part).lower(),[a for _,a in collect_amounts(part,[])]) for part in parts.values()]
+    priced=[text for text,items in events if len(items)==2 and not any(a.percent or a.time_unit for a in items)]
+    return (any(re.search(r"اشتري|مشتري|شاري|جبت|جايب|bought|purchased",t) for t in priced)
+            and any(re.search(r"بعت|بعنا|بيعت|باع|sold",t) for t in priced)
+            and all(len(items)<=2 and not any(a.percent or a.time_unit for a in items)
+                    and (not items or text in priced or re.search(
+                        r"دفع|اعلان|مصروف|صرف|تكاليف|نقل|شحن|معايا|مال|احتفظ|تالف|تلف|باظ|سليم|مخزون|باقي|expense|paid|capital|retained|stock|discard|damage|spoil",
+                        text)) for text,items in events))
+
+
 def clarify(ar, topic):
     prompts = {
+        "conservation": (
+            "الكمية المباعة أكبر من المشتراة. كان عندك مخزون أول المدة أو مشتريات إضافية؟",
+            "Sales exceed purchases. Was there opening inventory or another purchase?",
+        ),
         "units": (
             "كمية الشراء والبيع بوحدات مختلفة. وضّح الكميتين وسعر كل وحدة بنفس مقياس الوزن أو العدد.",
             "The purchase and sale use different units. Restate quantities and prices using one unit.",
@@ -117,7 +136,9 @@ def evaluate_lot(lot, amounts, q):
     if quantities - Counter(str(a.value) for a in amounts if not a.currency):
         return clarify(ar, "basis")
     n, buy, m, sell = [Decimal(raw[k]) for k in keys]
-    if n <= 0 or m > n:
+    if m > n:
+        return clarify(ar,"conservation")
+    if n <= 0:
         return clarify(ar, "basis")
     if n == m and (lot.stock_clause or any(LOSS_STATEMENT.fullmatch(x) for x in clauses(q).values())):
         return clarify(ar, "stock")
@@ -178,6 +199,7 @@ def evaluate_lot(lot, amounts, q):
         "cash_if_settled": str(cash),
         "currency": code,
         "inputs": raw,
+        "validation": "validated",
         "formula": "sold × sale_unit_price − (sold + discarded) × purchase_unit_price − expenses",
         "inventory": {
             "discarded": str(damaged),
@@ -460,7 +482,7 @@ def grouped_lots(question, amounts, parts):
         currency=code,
         inputs=dict(items=lines, fees=list(map(str, fees))),
         cash_if_settled=str(cash),
-        formula="sum(sold × sale − (bought − retained) × buy) − fees",
+        validation="validated", formula="sum(sold × sale − (bought − retained) × buy) − fees",
         assumptions=["أسعار البيع للوحدة وقيمة التالف صفر."],
     )
     return answer
@@ -472,6 +494,14 @@ async def compute_lot(model, question):
     if not 4 <= len(a) <= 13 or any(len(str(item.value)) > 13 for item in a):
         return clarify(ar, "basis")
     parts = clauses(question)
+    legs=[]
+    for part in parts.values():
+        values=[amount for _,amount in collect_amounts(part,[])]
+        if len(values)==2 and not values[0].currency and values[1].currency and not values[0].time_unit:
+            legs.append((normalize(part).lower(),values[0].value))
+    if (len(legs)==2 and re.search(r"اشتري|اشترينا|bought|purchased",legs[0][0]) and
+        re.search(r"بعت|باع|sold",legs[1][0]) and legs[1][1]>legs[0][1]):
+        return clarify(ar,"conservation")
     if grouped := grouped_lots(question, a, parts):
         return grouped
     inventory = {}

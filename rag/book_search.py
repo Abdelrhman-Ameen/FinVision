@@ -21,8 +21,10 @@ TRANSLATIONS = (
 
 
 def book_query(question: str) -> tuple[str, bool] | None:
+    from .business import numeric_request
+
     normalized = searchable(question)
-    if not has_phrase(normalized, BOOK_REQUEST):
+    if not has_phrase(normalized, BOOK_REQUEST) or numeric_request(question):
         return None
     translated = [terms for phrases, terms in TRANSLATIONS if has_phrase(normalized, phrases)]
     return " ".join([question, *translated]), has_phrase(normalized, TRANSLATIONS[0][0])

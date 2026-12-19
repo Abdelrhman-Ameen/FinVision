@@ -92,7 +92,7 @@ class PublicContext:
 
 PUBLIC_CONTEXT_TOPICS = (
     PublicContext(
-        r"سعر الفايده|سعر الفائده|policy rate|(?:(?:البنك|للبنك) المركزي|لجنه السياسه النقديه|central bank of egypt|cbe|monetary policy committee).*"
+        r"سعر (?:ال)?فايده|سعر (?:ال)?فائده|policy rate|(?:(?:البنك|للبنك) المركزي|لجنه السياسه النقديه|central bank of egypt|cbe|monetary policy committee).*"
         r"(?:اجتماع|قرار|بيان|الفايده|الفائده|meeting|decision|press release|policy rate|interest rate)|"
         r"(?:اجتماع|قرار|بيان|الفايده|الفائده|meeting|decision|press release|policy rate|interest rate).*"
         r"(?:(?:البنك|للبنك) المركزي|لجنه السياسه النقديه|central bank of egypt|cbe|monetary policy committee)",
@@ -588,12 +588,18 @@ IMF_API = "https://www.imf.org/external/datamapper/api/v1/"
 GDP_UNITS = {"NGDPDPC": "U.S. dollars per capita", "NGDPD": "Billions of U.S. dollars", "NGDP_RPCH": "Annual percent change"}
 
 
+def forecast_year(text,year):
+    today=date.today().year
+    return int(year)>today or (int(year)==today and bool(re.search(
+        r"forecast|projection|projected|expected|توقع|متوقع|تقدير",text,re.I)))
+
+
 def imf_projection_plan(question):
     """Return validated series, an explicit unsupported request, or None for other topics."""
     text = _normalized(question).lower()
     if (not re.search(r"\b(?:imf|weo|international monetary fund|صندوق النقد)", text)
             or not re.search(r"\b(?:gdp|الناتج المحلي|للناتج المحلي)\b", text)
-            or not any(int(y) > date.today().year for y in YEAR.findall(text))):
+            or not any(forecast_year(text,y) for y in YEAR.findall(text))):
         return None
     if re.search(r"€|\beur\b|euro|يورو|ريال|درهم|yuan|sterling|gbp|yen|جنيه|بالعمله|"
                  r"من غير|باستثناء|without|excluding|except|not (?:the )?imf|ليس|مش من", text):
@@ -623,7 +629,7 @@ def imf_gdp_request(question):
             or re.search(r"growth|نمو", text) and re.search(r"nominal|اسمي", text)):
         return None
     years = YEAR.findall(text)
-    if (len(years) != 1 or int(years[0]) <= date.today().year or _sensitive(text)
+    if (len(years) != 1 or not forecast_year(text,years[0]) or _sensitive(text)
             or not re.search(r"\b(?:gdp|الناتج المحلي|للناتج المحلي)\b", text)
             or not re.search(r"\b(?:imf|weo|international monetary fund|صندوق النقد(?: الدولي)?)\b", text)
             or re.search(r"per capita|ppp|parity|constant|local currency|egp|debt|share|ratio|compare|"

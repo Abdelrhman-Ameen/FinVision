@@ -247,9 +247,11 @@ function showAnswer(result, placeholder) {
   placeholder.replaceChildren();
   const labels = {reported_value:"قيمة من جدول منشور",verified_calculation:"حساب موثّق", calculation:"حساب", general_method:"طريقة عامة",
     official_data:"بيانات رسمية", private_fact:"من ملف الشركة", advisory_boundary:"حدود المساعدة",
-    cited_evidence:"دليل بمصدر", guidance:"إرشاد"};
+    financial_reasoning:"تحليل إرشادي", scenario_result:"حساب مشروط", assumption:"افتراضات الحساب",
+    user_stated_fact:"من كلامك", cited_evidence:"دليل بمصدر", guidance:"إرشاد"};
   for (const [index,block] of result.blocks.entries()) {
-    const label = labels[result.block_types?.[index] || block.kind];
+    const label = index === 0 && result.calculation?.fact_status === "hypothetical"
+      ? labels.scenario_result : labels[result.block_types?.[index] || block.kind];
     if (label) placeholder.append(element("small",label,"block-type"));
     const numbers = new Set(block.citations);
     const text = block.text.replace(/\s*\[\s*(\d+)\s*\]/g, (marker, number) =>
@@ -272,6 +274,41 @@ function showAnswer(result, placeholder) {
     developer.dir = "ltr";
     profile.append(developer);
     placeholder.append(profile);
+  }
+  if (result.analysis?.steps?.length) {
+    const details = element("details","","receipt");
+    details.append(element("summary","خطوات الحساب والافتراضات"));
+    const values = Object.fromEntries(Object.entries(result.analysis.inputs).map(([key, item]) =>
+      [key, item.unit === "divisor" ? item.value : item.literal]));
+    const operators = {add:"+",sub:"−",mul:"×",div:"÷",convert:"×",batches:"÷",allocate:"÷",reconcile:"≡"};
+    for (const step of result.analysis.steps) {
+      if (step.op === "cohort_payback") {
+        details.append(element("p","الرصيد التراكمي = رصيد الشهر السابق + الاشتراكات المحصّلة − مصروفات الشهر"));
+        for (const row of step.schedule) {
+          details.append(element("p", "شهر " + row.month + " · مشتركين " + row.active +
+            " · تحصيل " + row.revenue + " · رصيد " + row.balance));
+        }
+        continue;
+      }
+      const args = step.args.map(key => values[key] || key);
+      const formula = operators[step.op] ? args.join(" " + operators[step.op] + " ") :
+        step.op === "first_period" ? args.join(" + ") :
+        step.op === "months" ? args.join(" ÷ ") :
+        step.op === "annual_yield" ? args.join(" × ") :
+        step.op === "prorate" ? args.join(" × ") + " ÷ 12" :
+        step.op === "check_monthly" ? args[0] + " ≈ 12 × " + args[1] :
+        step.op === "needed" ? "⌈" + args.join(" ÷ ") + "⌉" :
+        step.op === "less" ? args[0] + " × (1 − " + args[1] + ")" :
+        step.op === "plus" ? args[0] + " × (1 + " + args[1] + ")" :
+        step.op === "complement" ? "1 − " + args[0] : step.op === "accepted" ? args[0] + " − 1" :
+        step.op === "ceil" ? "⌈" + args[0] + "⌉" : step.op;
+      values[step.id] = step.value;
+      const line = element("p", formula + " = " + step.value);
+      line.dir = "ltr";
+      details.append(line);
+    }
+    details.append(element("p",result.analysis.assumption));
+    placeholder.append(details);
   }
   if (result.calculation?.formula) {
     const receipt = element("details","","receipt");

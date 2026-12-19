@@ -62,6 +62,14 @@ Check `GET /api/status` for `public_tables` equal to 9. Without the table artifa
 
 Coverage is limited to selected CIRA, Taaleem and Egyptian planning ministry tables. Each new publisher needs explicit scope rules. To add a release, inspect the rendered PDF, verify headers, signs, scale, fiscal dates and units, and compare the extracted grid before approving its digest. Add bilingual descriptors, positive and incompatible-scope tests, and rerun ingestion and evaluation. A digest establishes version consistency only. Private spreadsheets stay in the company evidence workflow. Live indicators continue to use dated observations or official lookups.
 
+### Human review for document extraction
+
+The current [public PDF parser](data_tools/public_tables.py) uses Docling on pages with a text layer and disables OCR. The reviewed catalog binds a source hash, page and extracted grid digest. A local OCR package or model does not enable processing of scanned uploads.
+
+For future scanned evidence, require an explicit human decision before using OCR-derived financial cells. Keep the page crop, cell coordinates, untouched text, proposed normalized amount, sign, scale, currency, period and extraction version together in restricted storage. Show them side by side. Allow the authorized reviewer to approve, correct or reject each flagged value and sign the reviewed grid. OCR confidence can prioritize review but cannot authorize publication. Require review again if the source, grid, normalization or extractor changes. Withhold unreviewed or rejected evidence from calculations, citations and indexing. Keep private documents within the authorized company boundary. Approval for calculation grants no training permission.
+
+For typed chat, a complete explicit sum of up to 32 amounts is evaluated locally with Decimal. The answer shows the terms and total. Missing terms, different currencies and unsupported percentage additions require clarification. No OCR or human approval is needed for an unambiguous typed sum.
+
 ### Stage 2.10 reviewed feedback
 
 Use **الإبلاغ عن مشكلة** below a public answer. Select a category to submit. Both optional checkboxes start unchecked. Company uploads and conversational turns have no feedback ticket. A report creates a local review task. No submission calls an LLM, writes to the knowledge base, changes prompts, adjusts ranking or updates weights.
@@ -140,7 +148,7 @@ Run from the repository root with a local index, the configured Ollama model and
 
 ```powershell
 python -m pytest -q rag/tests
-foreach ($split in "core", "dev", "challenge", "transfer", "company") {
+foreach ($split in "core", "business", "dev", "challenge", "transfer", "company") {
     python -m rag.tests.decisions.reliability --split $split
     if ($LASTEXITCODE -ne 0) { throw "Failed split $split" }
 }
@@ -154,11 +162,59 @@ Only consider an adapter for recurring interpretation and tool-selection errors.
 
 ### Stage 3 experiment
 
-Start with a supervised QLoRA pilot on reviewed Egyptian Arabic and English examples covering financial reasoning, dialogue corrections and structured tool calls. Then evaluate retrieval-augmented fine-tuning (RAFT) with relevant passages, distractors and missing evidence. Compare base and tuned Qwen with and without retrieval. Keep the graph and tool contracts fixed when comparing the two complete systems.
+[Follow the Stage 3 plan](stage3_plan/README.md) after reviewing the [local Qwen diagnostics](stage3_plan/diagnostics.md). Preserve uncertainty and validate amounts before execution. Establish the safest untuned baseline, then consider a supervised planner-only BF16 LoRA experiment if the remaining errors justify it. Compare deployed artifacts with and without retrieval. Evaluate QLoRA and evidence-focused training separately only if warranted. See the [source audit](stage3_plan/sources.md), [customer data restrictions](stage3_plan/customer-data.md) and [release gates](stage3_plan/evaluation.md).
 
 Training is offline. The adapter is optional at inference time. LangGraph still orchestrates tools, Python calculates amounts, and cited retrieval or official APIs supply historical findings and current figures. Private company data stays outside training and public search.
 
 ## How FinChat routes a question
+
+One controller selects tools by financial relationship. A request about new subscriptions can use the same simulator for a repair service or a software business. Private ratios stay behind the company endpoint. No third party receives a workbook to select a tool.
+
+| Phase | Local implementation and limits |
+| --- | --- |
+| P0 · Baseline | [Representation experiment](tests/decisions/program_spike.py) compares arithmetic formats using an external synthetic manifest. [Generated cases](tests/decisions/composition.py) record the source fingerprint and seed for replay. |
+| P1 · Routing | [LangGraph](workflow.py) separates explicit arithmetic from research, advice, project updates and private profiles. A product name by itself should not select book retrieval. |
+| P2 · Source evidence | [Facts](facts.py) preserve source offsets, currency, period and status. [Relations](relations.py) identify local count, price, yield, flow and inventory evidence. Unit IDs are local to the turn. |
+| P3 · Program of Thought | On supported standalone compound requests Qwen proposes [named steps](thought.py) without another model call to classify operands. Duplicate values and [calendar allocations](periods.py) use explicit IDs. Only malformed or truncated proposals get one bounded structural retry. |
+| P4 · Typed Financial Expression Graph | The [compiler](expressions.py) lowers approved expressions to at most 32 steps. [Dimensions](typed_graph.py) check quantity and price denominators, conversions, compatible sums and source identities. The [executor](programs.py) evaluates with Decimal and exports a `finvision.expression.v2` trace. |
+| P5 · Validation | Check periods, currencies, rate scope, polarity for net flows, reused operands and missing evidence. Display reconciled auxiliary counts separately. An unresolved economic choice requires clarification. |
+| P6 · Human review and state | [Session](session.py) can ask for the direction of a single ambiguous posting, replay a correction and isolate a hypothetical turn. [Ledger](ledger.py) keeps supported facts in up to six project snapshots. Conditional scenarios stay separate from validated receipts. |
+| P7 · Coverage | [Objectives](objectives.py) can join independent local calculations with supported indicators or a method request. Report missing evidence per goal. [Public search](web_search.py) uses approved projections only. Private evidence and session data stay local. |
+| P8 · Evaluation | [Graph tests](tests/test_typed_graph.py) cover dimensions, accounting identities, grounded operands, confirmation and sign changes. [Live decision tests](tests/decisions/README.md) record fresh seeds and source fingerprints. Score the answer, trace and coverage separately. |
+
+```mermaid
+flowchart TD
+    In[User turn] --> Guard[Local privacy and session checks]
+    Guard --> Controller[LangGraph controller]
+    Controller --> State[Project and source spans]
+    State --> Evidence[Local relations and constraints]
+    Evidence --> Proposal[Qwen arithmetic steps or IDs]
+    Proposal --> Tree[Bounded expression compiler]
+    Tree -->|Malformed only, once| Proposal
+    Tree --> Check[Check dimensions, scope and coverage]
+    Check --> Calc[Conditional Decimal trace]
+    Check --> Ask[Clarify missing evidence]
+    Ask -->|User confirms| State
+    State --> Other[Scalar tools, advice and ledger]
+    Controller --> Fence[Approved public projection]
+    Fence --> Release[Official release validation]
+    Release --> Join[Check goal coverage]
+    Other --> Join
+    Calc --> Join
+    Join --> Reply[Answer with assumptions and missing inputs]
+```
+
+The arithmetic path discards model prose and never executes generated Python. A count times a per-unit price must yield money. A stated conversion can relate two different units. For example, `boxes × pieces/box × EUR/piece` yields EUR. A redundant production total can reconcile a count and a yield without being charged again. A conflicting total fails the check. See `analysis.inputs`, `steps`, `identities`, `coverage` and `outputs` for the evidence used.
+
+The server admits four concurrent chat requests and two private requests per process. The shared graph permits at most three inference calls per turn. Exact sums, certain state updates and invalid requests can complete without inference. Ambiguous intent, projects and advice may still need semantic interpretation. Neither dimensional consistency nor a correct Decimal result proves that the proposal captured the intended economic relationship. Unclear unit names, scope across sentences, missing exchange rates and unsupported goal combinations can require a follow-up. A partial response is not a complete pass.
+
+Equal-period schedules distinguish the period being queried from the number of payments. The local session can select another period from its last conditional schedule. An explicit installment count overrides an implicit count. Ambiguous first-period payments show the alternative as a separate assumption. Supported conversions are years to months or quarters, quarters to months and weeks to days. The tool does not infer fixed day counts for variable-length calendar periods, settle rounding differences, model interest, or handle irregular installments. Follow-ups expire with the session.
+
+Try **بدفع ٩٠٠٠ شهريا لتأجير ماكينة وممكن أشتريها بـ١٠٨٠٠٠، أنهي أفضل؟**, then **لو الإيجار 12000 بدل 9000؟**, then **تصحيح 6000 بدل 9000**. The equivalent rental periods are 12, 9 and 18 months. These are conditional comparisons. They exclude maintenance, resale and financing costs.
+
+For the optional company integration tests, set `FINVISION_INTEGRATION=1` and run `python -m pytest -q rag/tests tests` with the pinned ML commit, embedding models and local index available. The [mapping check](tests/test_business_reasoning.py) compares ordered ML feature IDs and names for tiers 2–5. It never loads a pickle. The 62-feature model is outside the importer contract.
+
+Future work includes the [parallel company report #42](https://github.com/Abdelrhman-Ameen/FinVision/issues/42) and a [Multi-LoRA evaluation #43](https://github.com/Abdelrhman-Ameen/FinVision/issues/43) after #41. The local chat does not require either. Shared deployment still needs authenticated access, tenant isolation, workload scheduling and a separate release evaluation.
 
 FastAPI validates the request and handles simple greetings. A verified opening balance can be recalled from a session snapshot. Other public requests enter one compiled [LangGraph workflow](workflow.py). The optional semantic planner helps interpret a question. The graph runs even when `RAG_SEMANTIC_PLANNER=0`.
 
@@ -179,7 +235,9 @@ flowchart TD
     Q --> R[Resolve context and missing inputs]
     R -->|Exact glossary request| A
     R -->|Two or three annual questions| P[Read each observation in parallel]
-    R -->|Opening budget or setup cost| A[Return answer and sources]
+    R -->|Opening budget| B[Keep the amount and ask for missing currency or costs]
+    B --> A[Return answer and sources]
+    R -->|Confirmed setup cost| A
     R -->|Public IMF GDP projection| I[Read WEO unit, edition and value]
     I -->|Verified| A
     I -->|Unavailable or incompatible| A
@@ -191,11 +249,24 @@ flowchart TD
     TC -->|Missing or ambiguous| A
     R -->|Other questions| O[Check dated observations]
     P --> O
-    O -->|Purchase and sale| B[Qwen labels event clauses]
-    B --> T[Validate roles, units and stock fate]
+    O -->|Purchase and sale| LOT[Qwen labels event clauses]
+    LOT --> T[Validate roles, units and stock fate]
     T -->|Missing or conflicting| A
     T -->|Verified| N[Compute lot result in Decimal]
     N --> A
+    O -->|Business question| GOAL[Extract requested outputs]
+    GOAL --> SPAN[Bind facts to input spans]
+    SPAN --> TOOL{Supported financial relation?}
+    TOOL -->|Yes| VALID[Validate labels and dimensions]
+    VALID -->|Conflict or missing inputs| ASK[Ask a focused question]
+    VALID -->|Valid| SIM[Calculate scenario and assumptions]
+    SIM --> A
+    ASK --> A
+    TOOL -->|Qualitative decision| GUIDE[Local method and optional Qwen suggestion]
+    GUIDE --> CHECK[Remove unsupported claims]
+    CHECK -->|Useful guidance| A
+    CHECK -->|Insufficient| ASK
+    TOOL -->|Other intent| C
     O -->|Other tasks| C[Calculate in Python]
     C -->|Research needed| D[Check direct evidence]
     D -->|No direct answer| L[Plan and retrieve locally]
@@ -215,10 +286,17 @@ flowchart TD
     C -->|Calculation only| A
     D -->|Direct answer| A
     L -->|Book or evidence card| A
+    L -->|Operational brainstorming| PILOT[Suggest a local experiment]
+    W -->|Unanswered planning request| PILOT
+    PILOT -->|Uncited guidance| A
     F -->|Supported| A
     A -->|Verified calculation or pending question| Q
     A --> UI
 ```
+
+**Planning with incomplete information.** Try **I have 5000 to open a repair shop**, then **Is that enough?**, **USD**, **no**, and **1200**. FinChat keeps the amount through the follow-up. A market selection never supplies the currency. The initial reply explains what could fit conditionally, even if no source card is available. After you specify the currency and identify the cost, Python can subtract it from the budget. The remaining cash alone cannot establish viability.
+
+With the local Ollama planner enabled, FinChat can suggest items to quote or a small operational experiment. These suggestions appear as uncited `guidance` and stay out of receipts and remembered user inputs. If the model times out or gives an invalid suggestion, the budget discussion can continue. A separate method block can cite a local practice card. Requests for official figures, prices, calculations and explicit web lookups keep their existing evidence and privacy checks.
 
 <details>
 <summary>Trace an example and inspect the actual graph</summary>
